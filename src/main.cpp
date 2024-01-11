@@ -13,6 +13,7 @@ ArduinoWiFiServer server(5556);
 
 // Prepare list of clients for opened connections
 WiFiClient clients[8];
+bool subscribed[8];
 
 void setup() {
 
@@ -42,11 +43,26 @@ void setup() {
     Serial.println(" 5556");
 }
 
+void print_bytes(int bytes, char* buf) {
+    if (bytes) {
+        Serial.printf("[%02d] ", bytes);
+        for (int i=0;i<bytes;i++) {
+            Serial.printf("|%02X", buf[i]);
+        }
+        Serial.println("|");
+    }
+}
+
+
+static long time_last = 0;
+static int msg_counter = 0;
+
 void loop() {
 
-    // Accept any new client without requiring them to send data first
+    // Accept new clients as soon as they have sent their greeting
     WiFiClient new_client = server.accept();
     if(new_client) {
+        Serial.print("New client!");
         for(byte i = 0; i < 8; i++) {
             if(!clients[i]) {
                 Serial.print("Received connection from client ");
@@ -56,16 +72,81 @@ void loop() {
                 Serial.print(":");
                 Serial.println(new_client.remotePort());
 
-                auto bytes_written = new_client.write(outgoing.signature, 10);
-                Serial.print(bytes_written);
-                Serial.println(" bytes written");
+                new_client.write(outgoing.signature, sizeof(outgoing.signature));
+                new_client.write(outgoing.version, sizeof(outgoing.version));
+                new_client.write(outgoing.mechanism, sizeof(outgoing.mechanism));
+                new_client.write(outgoing.as_server, sizeof(outgoing.as_server));
+                new_client.write(outgoing.filler, sizeof(outgoing.filler));
 
-                Serial.println(new_client.available());
+                // Read the greeting:
+                char zBuf[256];
+                int available = new_client.available();
+                Serial.print(available);
+                Serial.println(" bytes available to read");
+                int iBytes = new_client.readBytes(zBuf, 64); //read data into zBuf
+                print_bytes(iBytes, zBuf);
+
+                // Woohoo we got a greeting.
+
+                // Do NULL security handshake:
+                // flags (4)
+                // msg size (25),
+                // command size (5) and command (READY)
+                // property size (11) and property (Socket-Type)
+                // filler (3x 0), value size (3) and value (PUB)
+                const char handshake[27] = {0x04,
+                0x19,
+                0x05,0x52,0x45,0x41,0x44,0x59,
+                0x0B,0x53,0x6F,0x63,0x6B,0x65,0x74,0x2D,0x54,0x79,0x70,0x65,
+                0x00,0x00,0x00,0x03,0x50,0x55,0x42};
+
+                new_client.write(handshake, sizeof(handshake) + 2);
+
+                // Read handshake from subscriber
+                iBytes = new_client.readBytes(zBuf, 27); //read data into zBuf
+                print_bytes(iBytes, zBuf);
+
+                // Read subscription
+                const char subcmd[3] = {0x00, 0x01, 0x01};
+                iBytes = new_client.readBytes(zBuf, 3); //read data into zBuf
+                print_bytes(iBytes, zBuf);
+                if (memcmp(zBuf, subcmd, sizeof(subcmd)) == 0) {
+                    Serial.println("Received subscription command");
+                    subscribed[i] = true;
+                }
 
                 // Once we "accept", the client is no longer tracked by the server, store it in list of clients
                 clients[i] = new_client;
                 break;
             }
+        }
+    }
+
+    // Publish data!
+    if ((millis() - time_last) > 1000) {
+        time_last = millis();
+
+        for(byte i = 0; i < 8; i++) {
+            // Skip if we have no client or it has not subscribed:
+            if (!clients[i] || !clients[i].connected() || !subscribed[i]) {
+                continue;
+            }
+
+            // Check if there is a message waiting:
+            int available = clients[i].available();
+            if(available) {
+                Serial.print(available);
+                Serial.println(" available bytes");
+            }
+
+            Serial.print("Let's publish to client ");
+            Serial.println(i);
+
+            zmtp_msg_t msg = { 0 };
+            sprintf(msg.data, "zMessage-%04d", msg_counter++);
+            msg.size = 13;
+            zmtp_send(&clients[i], &msg);
+            Serial.println(msg.data);
         }
     }
 
@@ -75,13 +156,10 @@ void loop() {
             Serial.print("Disconnecting from client ");
             Serial.println(i);
 
-            Serial.println(clients[i].available());
-
             clients[i].stop();
-            Serial.println(clients[i].available());
 
             // FIXME produces crash - but without we have a disconnected lingering client in the array
-            clients[i].~WiFiClient();
+            clients[i] = WiFiClient();
         }
     }
 }
