@@ -49,12 +49,39 @@ void loop() {
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients[i]) {
-                new_client.print("Moin, client number: ");
-                new_client.println(i);
+                Serial.print("Received connection from client ");
+                Serial.print(i);
+                Serial.print(" at ");
+                Serial.print(new_client.remoteIP());
+                Serial.print(":");
+                Serial.println(new_client.remotePort());
+
+                auto bytes_written = new_client.write(outgoing.signature, 10);
+                Serial.print(bytes_written);
+                Serial.println(" bytes written");
+
+                Serial.println(new_client.available());
+
                 // Once we "accept", the client is no longer tracked by the server, store it in list of clients
                 clients[i] = new_client;
                 break;
             }
+        }
+    }
+
+    // Stop any clients which disconnect
+    for(byte i = 0; i < 8; i++) {
+        if (clients[i] && !clients[i].connected()) {
+            Serial.print("Disconnecting from client ");
+            Serial.println(i);
+
+            Serial.println(clients[i].available());
+
+            clients[i].stop();
+            Serial.println(clients[i].available());
+
+            // FIXME produces crash - but without we have a disconnected lingering client in the array
+            clients[i].~WiFiClient();
         }
     }
 }
