@@ -1,6 +1,7 @@
 #include <MsgPack.h>
 
 #include <ESP8266WiFi.h>
+#include <ArduinoWiFiServer.h>
 
 #include "zmtp.h"
 
@@ -8,7 +9,7 @@ const char* ssid = STASSID;
 const char* password = STAPSK;
 
 // Prepare one server listening to incoming subscriptions
-WiFiServer server(5556);
+ArduinoWiFiServer server(5556);
 
 // Prepare list of clients for opened connections
 WiFiClient clients[8];
@@ -48,11 +49,10 @@ void loop() {
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients[i]) {
-                newClient.print("Moin, client number: ");
-                newClient.println(i);
-                // Once we "accept", the client is no longer tracked by EthernetServer
-                // so we must store it into our list of clients
-                clients[i] = newClient;
+                new_client.print("Moin, client number: ");
+                new_client.println(i);
+                // Once we "accept", the client is no longer tracked by the server, store it in list of clients
+                clients[i] = new_client;
                 break;
             }
         }
