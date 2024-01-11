@@ -109,6 +109,9 @@ void loop() {
                 // Read handshake from subscriber
                 zmtp_recv(&new_client, &handshake);
                 print_msg(&handshake);
+                if(handshake.size == 25 && handshake.data[22] == 'S' && handshake.data[23] == 'U' && handshake.data[24] == 'B') {
+                    Serial.println("Yes, this is a SUB peer");
+                }
 
                 // Read subscription message
                 zmtp_msg_t msg = { 0 };
