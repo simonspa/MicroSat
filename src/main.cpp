@@ -1,3 +1,5 @@
+#include <string>
+
 // Define log level:
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
@@ -60,6 +62,26 @@ void print_msg(zmtp_msg_t* msg) {
     print_bytes(msg->size, msg->data);
 }
 
+void log(const std::string& logmsg) {
+    zmtp_msg_t msg = { 0 };
+    strcpy(msg.data, logmsg.c_str());
+    msg.size = logmsg.size();
+    Serial.print("Log message: ");
+    Serial.println(msg.data);
+
+    for(byte i = 0; i < 8; i++) {
+        // Skip if we have no client or it has not subscribed:
+        if (!clients[i] || !clients[i].connected() || !subscribed[i]) {
+            continue;
+        }
+
+        // Send message to this peer:
+        zmtp_send(&clients[i], &msg);
+
+        Serial.print("  - published to client ");
+        Serial.println(i);
+    }
+}
 
 static long time_last = 0;
 static int msg_counter = 0;
@@ -133,28 +155,8 @@ void loop() {
     if ((millis() - time_last) > 1000) {
         time_last = millis();
 
-        for(byte i = 0; i < 8; i++) {
-            // Skip if we have no client or it has not subscribed:
-            if (!clients[i] || !clients[i].connected() || !subscribed[i]) {
-                continue;
-            }
-
-            // Check if there is a message waiting:
-            int available = clients[i].available();
-            if(available) {
-                Serial.print(available);
-                Serial.println(" available bytes");
-            }
-
-            Serial.print("Let's publish to client ");
-            Serial.println(i);
-
-            zmtp_msg_t msg = { 0 };
-            sprintf(msg.data, "zMessage-%04d", msg_counter++);
-            msg.size = 13;
-            zmtp_send(&clients[i], &msg);
-            Serial.println(msg.data);
-        }
+        std::string msg = "This is test message #" + std::to_string(msg_counter++);
+        log(msg);
     }
 
     // Stop any clients which disconnect
