@@ -106,11 +106,11 @@ void loop() {
                 iBytes = new_client.readBytes(zBuf, 27); //read data into zBuf
                 print_bytes(iBytes, zBuf);
 
-                // Read subscription
-                const char subcmd[3] = {0x00, 0x01, 0x01};
-                iBytes = new_client.readBytes(zBuf, 3); //read data into zBuf
-                print_bytes(iBytes, zBuf);
-                if (memcmp(zBuf, subcmd, sizeof(subcmd)) == 0) {
+                // Read subscription message
+                zmtp_msg_t msg = { 0 };
+                zmtp_recv (&new_client, &msg);
+                print_bytes(msg.size, msg.data);
+                if(msg.size == 1 && msg.data[0] == 1) {
                     Serial.println("Received subscription command");
                     subscribed[i] = true;
                 }
