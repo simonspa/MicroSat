@@ -1,5 +1,8 @@
-#include <MsgPack.h>
+// Define log level:
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#include <DebugLog.h>
 
+#include <MsgPack.h>
 #include <ESP8266WiFi.h>
 #include <ArduinoWiFiServer.h>
 
