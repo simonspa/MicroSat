@@ -94,13 +94,18 @@ void loop() {
                 // command size (5) and command (READY)
                 // property size (11) and property (Socket-Type)
                 // filler (3x 0), value size (3) and value (PUB)
-                const char handshake[27] = {0x04,
-                0x19,
-                0x05,0x52,0x45,0x41,0x44,0x59,
-                0x0B,0x53,0x6F,0x63,0x6B,0x65,0x74,0x2D,0x54,0x79,0x70,0x65,
-                0x00,0x00,0x00,0x03,0x50,0x55,0x42};
+                zmtp_msg_t handshake = { 0 };
+                handshake.flags = 0x4; //command
+                handshake.size = 25;
+                memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00\x03\x50\x55\x42", 25);
 
-                new_client.write(handshake, sizeof(handshake) + 2);
+                // const char handshake[27] = {0x04,
+                // 0x19,
+                // 0x05,0x52,0x45,0x41,0x44,0x59,
+                // 0x0B,0x53,0x6F,0x63,0x6B,0x65,0x74,0x2D,0x54,0x79,0x70,0x65,
+                // 0x00,0x00,0x00,0x03,0x50,0x55,0x42};
+                zmtp_send(&new_client, &handshake);
+                // new_client.write(handshake, sizeof(handshake) + 2);
 
                 // Read handshake from subscriber
                 iBytes = new_client.readBytes(zBuf, 27); //read data into zBuf
