@@ -62,10 +62,24 @@ void print_msg(zmtp_msg_t* msg) {
 }
 
 void log(const std::string& logmsg) {
-    zmtp_msg_t msg = { 0 };
-    strcpy(msg.data, logmsg.c_str());
-    msg.size = logmsg.size();
-    LOG_INFO("Logging message:", msg.data);
+    // First frame: topic
+    std::string topic = "LOG/" + logmsg.substr(0,4);
+    zmtp_msg_t msg_topic { 0 };
+    strcpy(msg_topic.data, topic.c_str());
+    msg_topic.size = topic.size();
+    msg_topic.flags = '\x1'; // SNDMORE
+
+    // Second frame: header
+    zmtp_msg_t msg_header { 0 };
+    strcpy(msg_header.data, "HEADER");
+    msg_header.size = 6;
+    msg_header.flags = '\x1'; // SNDMORE
+
+    // Third frame: message    zmtp_msg_t msg = { 0 };
+    zmtp_msg_t msg_message { 0 };
+    strcpy(msg_message.data, logmsg.c_str());
+    msg_message.size = logmsg.size();
+    LOG_INFO("Logging message:", msg_message.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
@@ -74,12 +88,15 @@ void log(const std::string& logmsg) {
         }
 
         // Skip if the client does not have a matching subscription:
-        if(subscribed[i].find(logmsg.substr(0,4)) == subscribed[i].end()) {
+        auto pos = std::find_if(subscriptions[i].begin(), subscriptions[i].end(), [topic](auto const &s) { return (topic.rfind(s, 0) == 0); });
+        if(pos == subscriptions[i].end()) {
             continue;
         }
 
-        // Send message to this peer:
-        zmtp_send(&clients[i], &msg);
+        // Send multimessage to this peer:
+        zmtp_send(&clients[i], &msg_topic);
+        zmtp_send(&clients[i], &msg_header);
+        zmtp_send(&clients[i], &msg_message);
 
         LOG_DEBUG("  - published to client", i);
     }
