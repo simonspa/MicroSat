@@ -87,6 +87,7 @@ void CMDPPublisher::handle_connect() {
                 if(handshake.size == 25 && handshake.data[22] == 'S' && handshake.data[23] == 'U' && handshake.data[24] == 'B') {
                     LOG_DEBUG("Verified that remote peer is SUB socket, accepting.");
                     clients_[i] = new_client;
+                    clients_active_[i] = true;
                 }
 
                 break;
@@ -97,11 +98,14 @@ void CMDPPublisher::handle_connect() {
 
 void CMDPPublisher::handle_disconnect() {
     // Stop any clients which disconnect
+    // Unfortunately they seem to just vanish without requiring an explicit stopping. So we need another means to detect if
+    // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
-        if (clients_[i] && !clients_[i].connected()) {
+        if (clients_active_[i] && !clients_[i].connected()) {
             LOG_INFO("Disconnecting from client", i);
 
             clients_[i].stop();
+            clients_active_[i] = false;
             subscriptions_[i].clear();
             clients_[i] = WiFiClient();
             update_logging_level();
