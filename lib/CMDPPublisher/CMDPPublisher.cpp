@@ -9,14 +9,14 @@
 CMDPPublisher::CMDPPublisher(uint16_t port, NTPClient* ntp_client) : publisher_(port), time_client_(ntp_client) {}
 
 bool CMDPPublisher::begin() {
-    publisher_.begin();
+    CMDPPublisher::getInstance().publisher_.begin();
     return true;
 }
 
 bool CMDPPublisher::update() {
-    handle_connect();
-    handle_disconnect();
-    handle_messages();
+    CMDPPublisher::getInstance().handle_connect();
+    CMDPPublisher::getInstance().handle_disconnect();
+    CMDPPublisher::getInstance().handle_messages();
     return true;
 }
 

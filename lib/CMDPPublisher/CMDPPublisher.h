@@ -20,23 +20,23 @@ class CMDPPublisher {
             OFF = 6,
         };
 
-        /**
-         * \brief Constructor for a CMDPv1 publisher
-         * \details This class allow to publish CMDPv1 messages and receive topic subscriptions from multiple clients.
-         * A NTPClient pointer can be passed to allow sending of timestamps, if none is present, the time since start-up of
-         * the device will be sent.
-         *
-         * \param port Port to bind to
-         * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
-         */
-        CMDPPublisher(uint16_t port, NTPClient* ntp_client = nullptr);
+
+        static CMDPPublisher& getInstance() {
+            return getInstanceImpl();
+        }
+        static void init(uint16_t port, NTPClient* ntp_client) {
+            getInstanceImpl(port, ntp_client);
+        }
+
+        CMDPPublisher(CMDPPublisher const&) = delete;
+        void operator=(CMDPPublisher const&) = delete;
 
         /**
          * \brief Start the CMDP publisher
          * \details This method should be called in the setup() function of the main program.
          * \return Boolean indicating the success of the operation
          */
-        bool begin();
+        static bool begin();
 
         /**
          * \brief Updating of the CMDP publisher
@@ -47,7 +47,7 @@ class CMDPPublisher {
          *
          * \return Boolean indicating the success of the operation
          */
-        bool update();
+        static bool update();
 
         /**
          * \brief Send a log message via CMDP to all connected and subscribed peers
@@ -66,7 +66,26 @@ class CMDPPublisher {
          */
         void log(const Level level, const std::string& logmsg);
 
+        static Level getCurrentLevel() { return getInstance().lowest_subscription_level_; }
+
     private:
+
+        static CMDPPublisher& getInstanceImpl(uint16_t port = 0, NTPClient* ntp_client = nullptr) {
+            static CMDPPublisher instance{ port, ntp_client };
+            return instance;
+        }
+
+        /**
+         * \brief Constructor for a CMDPv1 publisher
+         * \details This class allow to publish CMDPv1 messages and receive topic subscriptions from multiple clients.
+         * A NTPClient pointer can be passed to allow sending of timestamps, if none is present, the time since start-up of
+         * the device will be sent.
+         *
+         * \param port Port to bind to
+         * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
+         */
+        CMDPPublisher(uint16_t port = 0, NTPClient* ntp_client = nullptr);
+
         //  ZMTP 3.0 greeting (64 bytes)
         typedef struct {
             byte signature [10];
@@ -117,3 +136,7 @@ class CMDPPublisher {
         // NTP Client pointer
         NTPClient* time_client_;
 };
+
+#define CMDPLOG(level, ...)                                                                                                 \
+    if(CMDPPublisher::Level::level <= CMDPPublisher::getCurrentLevel())                                                     \
+    CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __VA_ARGS__)
