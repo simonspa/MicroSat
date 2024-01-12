@@ -9,11 +9,47 @@ This is a repo with an implementation of the CMDP protocol for the ESP8266 micro
 implementation of the ZMQ library available for microcontroller platforms, this code implements a simplified version of the
 ZMTP 3.0 protocol for PUB sockets "manually".
 
-The repo is structured as follows:
+# Repository structure
+
+This is a PlatformIO project. Accordingly, the repo is structured as follows:
 
 * `src/` contains the main executable, an example of how to use the library
 * `lib/CMDPPublisher` contains the main library
 * `platformio.ini` contains the build parameters and platform description (here: ESP8266)
+
+# Protocol information
+
+This code only works for ZMTP v3 subscribers. Connections are set up as follows:
+
+* The peer connects.
+* The host sends the signature bits of the greeting and reads back the peer greeting from the socket. The signature for ZMTP 3.0 is the byte sequence `0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0x7F`.
+* The host sends its greeting version and reads the peer version from the socket. The version consists of two bytes, one for the major and one for the minor version, hence `3, 0`.
+* The host sends the remainder of the greeting sequence (mechanism, as-server flag, filler bytes) and reads the peer greeting from the socket. The connection mechanism chosen is the NULL security mechanism, hence the byte pattern is `'N', 'U', 'L', 'L', 0`. Both as-server and filler flags are `0` and fill the entire greeting to a total length of 64 bytes.
+
+After the host and peer have agreed on their greeting procedure, the handshake must be performed. The handshake is already a valid ZMQ message and consists of:
+
+* Flags (one byte)
+* Size of the message body (one byte for short messages)
+* Message body
+
+Reading a message from the socket therefore always first reads two bytes (flag and size) and then N bytes according to the size read.
+
+The handshake looks as follows:
+
+* Flags `0x4` to indicate that this is a command
+* Size `25`, twenty-five bytes of message body
+* Message body:
+    * 1 byte command size (`5`) followed by the command (`R`, `E`, `A`, `D`, `Y`)
+    * 1 byte property name size (`11`) followed by the property name (`Socket-Type`)
+    * 3 bytes of filler (`0, 0, 0`), property value size (`3`) and property value.
+
+The property value is `PUB` for the host and `SUB` for the connecting peer. After the host has sent its own handshake message,
+it reads the handshake message from the peer and verifies that the socket-type is `SUB`.
+
+With this sequence, a connection is established and the hist can send messages to the connected peer.
+
+
+# Building and flashing the code
 
 The project is built using PlatformIO:
 
