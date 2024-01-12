@@ -1,7 +1,7 @@
 #include <string>
 
 // Define log level:
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_INFO
 #include <DebugLog.h>
 
 #include <ESP8266WiFi.h>
