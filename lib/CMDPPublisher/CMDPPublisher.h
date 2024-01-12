@@ -10,6 +10,16 @@
 
 class CMDPPublisher {
     public:
+        enum class Level : int {
+            TRACE = 0,
+            DEBUG = 1,
+            INFO = 2,
+            WARNING = 3,
+            STATUS = 4,
+            CRITICAL = 5,
+            OFF = 6,
+        };
+
         /**
          * \brief Constructor for a CMDPv1 publisher
          * \details This class allow to publish CMDPv1 messages and receive topic subscriptions from multiple clients.
@@ -54,7 +64,8 @@ class CMDPPublisher {
          * \param level String setting the log level
          * \param logmsg Log message to be sent as payload
          */
-        void log(const std::string& level, const std::string& logmsg);
+        void log(const Level level, const std::string& logmsg);
+
     private:
         //  ZMTP 3.0 greeting (64 bytes)
         typedef struct {
@@ -79,6 +90,9 @@ class CMDPPublisher {
         // Clean up after client disconnect, clear subscriptions
         void handle_disconnect();
 
+        // Update the global logging level from the lowest subscription level we have
+        void update_logging_level();
+
         // Helper to receive ZMQ messages. First reads the message length and then accordingly many bytes
         static void zmtp_recv(WiFiClient* client, zmtp_msg_t *msg);
         // Helper to send ZMQ messages
@@ -89,12 +103,15 @@ class CMDPPublisher {
         // Print content of ZMQ message as bytes verbatim
         static void print_msg(zmtp_msg_t* msg);
 
+        std::string get_level_identifier(Level lvl);
+
         // Server listening to incoming subscriptions
         ArduinoWiFiServer publisher_;
 
         // List of clients for opened connections
         std::array<WiFiClient, 8> clients_;
         std::array<std::set<std::string>, 8> subscriptions_;
+        Level lowest_subscription_level_{Level::OFF};
 
         // NTP Client pointer
         NTPClient* time_client_;

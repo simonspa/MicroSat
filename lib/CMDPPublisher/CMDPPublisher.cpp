@@ -1,3 +1,5 @@
+#include <utility>
+
 #include "CMDPPublisher.h"
 
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
@@ -26,6 +28,7 @@ void CMDPPublisher::handle_connect() {
             if(!clients_[i]) {
                 // Make sure we clear old subscriptions:
                 subscriptions_[i].clear();
+                update_logging_level();
 
                 LOG_INFO("Received connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
 
@@ -101,6 +104,7 @@ void CMDPPublisher::handle_disconnect() {
             clients_[i].stop();
             subscriptions_[i].clear();
             clients_[i] = WiFiClient();
+            update_logging_level();
         }
     }
 }
@@ -119,6 +123,7 @@ void CMDPPublisher::handle_messages() {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
                 subscriptions_[i].insert(topic);
+                update_logging_level();
 
                 LOG_INFO("Client", i, "subscribed to topic: ", topic.c_str());
             } else if(msg.size >= 1 && msg.data[0] == 0) {
@@ -129,6 +134,7 @@ void CMDPPublisher::handle_messages() {
                 if(it != subscriptions_[i].end()) {
                     subscriptions_[i].erase(it);
                 }
+                update_logging_level();
 
                 LOG_INFO("Client", i, "unsubscribed from topic: ", topic.c_str());
             } else {
@@ -137,13 +143,43 @@ void CMDPPublisher::handle_messages() {
 
         }
     }
-
 }
 
+void CMDPPublisher::update_logging_level() {
 
-void CMDPPublisher::log(const std::string& level, const std::string& logmsg) {
+    // Loop over all logging levels, starting from low. By starting with the lowest level, we also cover situations where
+    // peers have only subscribed to the prefix but not to any topic
+    for(int i = 0; i < 6; i++) {
+        auto lvl = (Level)i;
+        auto topic = "LOG/" + get_level_identifier(lvl);
+
+        // Loop over all subscriptions and see if we have a match for this level:
+        for(byte i = 0; i < 8; i++) {
+            auto pos = std::find_if(subscriptions_[i].begin(), subscriptions_[i].end(), [topic](auto const &s) {
+                return (topic.rfind(s, 0) == 0);
+            });
+            if(pos != subscriptions_[i].end()) {
+                LOG_TRACE("Setting lowest subscription level to", get_level_identifier(lvl).c_str());
+                lowest_subscription_level_ = lvl;
+                return;
+            }
+        }
+    }
+
+    LOG_TRACE("Switching off logging");
+    lowest_subscription_level_ = Level::OFF;
+}
+
+void CMDPPublisher::log(const Level level, const std::string& logmsg) {
+
+    // check if we are above the minimum logging level:
+    if(level < lowest_subscription_level_) {
+        LOG_TRACE("Not logging, message level", get_level_identifier(level).c_str(), "below lowest level", get_level_identifier(lowest_subscription_level_).c_str());
+        return;
+    }
+
     // First frame: topic
-    std::string topic = "LOG/" + level;
+    std::string topic = "LOG/" + get_level_identifier(level);
     zmtp_msg_t msg_topic { 0 };
     strcpy(msg_topic.data, topic.c_str());
     msg_topic.size = topic.size();
@@ -170,7 +206,7 @@ void CMDPPublisher::log(const std::string& level, const std::string& logmsg) {
     msg_header.size = packer.size();
     msg_header.flags = '\x1'; // SNDMORE
 
-    // Third frame: message    zmtp_msg_t msg = { 0 };
+    // Third frame: message
     zmtp_msg_t msg_message { 0 };
     strcpy(msg_message.data, logmsg.c_str());
     msg_message.size = logmsg.size();
@@ -221,4 +257,17 @@ void CMDPPublisher::print_bytes(int bytes, char* buf) {
 
 void CMDPPublisher::print_msg(zmtp_msg_t* msg) {
     print_bytes(msg->size, msg->data);
+}
+
+std::string CMDPPublisher::get_level_identifier(CMDPPublisher::Level lvl){
+
+    switch(lvl) {
+    case Level::TRACE: return "TRACE";
+    case Level::DEBUG: return "DEBUG";
+    case Level::INFO: return "INFO";
+    case Level::WARNING: return "WARNING";
+    case Level::STATUS: return "STATUS";
+    case Level::CRITICAL: return "CRITICAL";
+    default: return "OFF";
+    }
 }
