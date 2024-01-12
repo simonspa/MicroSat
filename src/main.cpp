@@ -1,3 +1,5 @@
+#include <array>
+#include <set>
 #include <string>
 
 // Define log level:
@@ -17,8 +19,8 @@ const char* password = STAPSK;
 ArduinoWiFiServer server(5556);
 
 // Prepare list of clients for opened connections
-WiFiClient clients[8];
-bool subscribed[8];
+std::array<WiFiClient, 8> clients;
+std::array<std::set<std::string>, 8> subscribed;
 
 void setup() {
 
@@ -70,8 +72,13 @@ void log(const std::string& logmsg) {
     Serial.println(msg.data);
 
     for(byte i = 0; i < 8; i++) {
-        // Skip if we have no client or it has not subscribed:
-        if (!clients[i] || !clients[i].connected() || !subscribed[i]) {
+        // Skip if we have no client:
+        if (!clients[i] || !clients[i].connected()) {
+            continue;
+        }
+
+        // Skip if the client does not have a matching subscription:
+        if(subscribed[i].find(logmsg.substr(0,4)) != subscribed[i].end()) {
             continue;
         }
 
@@ -153,7 +160,7 @@ void loop() {
             // Do something with the messages:
             if(msg.size == 1 && msg.data[0] == 1) {
                 Serial.println("Received subscription command");
-                subscribed[i] = true;
+                // subscribed[i] = true;
             }
 
         }
