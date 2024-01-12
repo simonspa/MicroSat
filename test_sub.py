@@ -25,7 +25,7 @@ socket = context.socket(zmq.SUB)
 print ("Subscribe...")
 socket.setsockopt_string(zmq.SUBSCRIBE, topic)
 
-socket.connect ("tcp://%s:%s" % (ip, port))
+socket.connect("tcp://%s:%s" % (ip, port))
 
 print ("Subscribed!")
 
@@ -42,7 +42,8 @@ while True:
     sender = unpacker.unpack()
     time = unpacker.unpack()
     tags = unpacker.unpack()
-    payload = recv_msgs[2].decode('utf-8')
+    unpacker.feed(recv_msgs[2])
+    payload = unpacker.unpack()
 
     print(f'\nGot message with topic {topic}')
     print(f'Header:  {protocol[:4]}{ord(protocol[4])}')
