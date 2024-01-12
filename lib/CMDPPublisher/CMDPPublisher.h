@@ -71,9 +71,16 @@ class CMDPPublisher {
          * The MsgPack library is used to pack the header frame of the CMDP messages.
          *
          * \param level String setting the log level
+         * \param file The file name of the file containing the log message
+         * \param function The function containing the log message
+         * \param line The line number of the log message
          * \param logmsg Log message to be sent as payload
          */
-        void log(const Level level, const std::string& logmsg);
+        void log(const Level level,
+                 const std::string& file,
+                 const std::string& function,
+                 uint32_t line,
+                 const std::string& logmsg);
 
         static Level getCurrentLevel() { return getInstance().lowest_subscription_level_; }
 
@@ -146,6 +153,19 @@ class CMDPPublisher {
         NTPClient* time_client_;
 };
 
+#ifndef __FILE_NAME__
+/**
+ *  @brief Base name of the file without the directory
+ */
+#define __FILE_NAME__ (strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILE__)
+#endif
+
 #define CMDPLOG(level, ...)                                                                                                 \
     if(CMDPPublisher::Level::level >= CMDPPublisher::getCurrentLevel())                                                     \
-    CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __VA_ARGS__)
+    CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, "__func__", __LINE__, __VA_ARGS__)
+
+    // FIXME I can't get this to work. The __func__ info sits on flash storage, so we need to access it using FPSTR()
+    // otherwise the processor crashes.
+    // But doing so tells me that the __FlashStringHelper is incomplete when casting to const char*
+    // WHen using reinterpret_cast it compiles but again crashes.
+    // CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, std::string(static_cast<const char*>(FPSTR(__func__))), __LINE__, __VA_ARGS__)

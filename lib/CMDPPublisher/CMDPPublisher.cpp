@@ -185,7 +185,11 @@ void CMDPPublisher::update_logging_level() {
     lowest_subscription_level_ = Level::OFF;
 }
 
-void CMDPPublisher::log(const Level level, const std::string& logmsg) {
+void CMDPPublisher::log(const Level level,
+                        const std::string& file,
+                        const std::string& function,
+                        uint32_t line,
+                        const std::string& logmsg) {
 
     // check if we are above the minimum logging level:
     if(level < lowest_subscription_level_) {
