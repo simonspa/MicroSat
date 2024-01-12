@@ -15,6 +15,8 @@
 const char* ssid = STASSID;
 const char* password = STAPSK;
 
+std::string hostname = "esp8266satellite";
+
 // Prepare one server listening to incoming subscriptions
 ArduinoWiFiServer server(5556);
 
@@ -31,6 +33,7 @@ void setup() {
     LOG_INFO("Connecting to ", ssid);
 
     // Connecting to WiFi
+    WiFi.setHostname(hostname.c_str());
     WiFi.begin(ssid, password);
 
     while (WiFi.status() != WL_CONNECTED) {
