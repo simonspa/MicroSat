@@ -25,3 +25,24 @@ $ pio device monitor -b 115200
 
 A subscriber python script is provided as `test_sub.py`, but any CMDPv1-compliant client should be able to subscribe and
 receive log messages.
+
+Before compilation, the desired wifi credentials have to be added to the main program:
+
+```diff
+diff --git a/src/main.cpp b/src/main.cpp
+index febe1b1..46f9692 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -9,6 +9,12 @@
+ #include <WiFiUdp.h>
+ #include <CMDPPublisher.h>
+ 
++#ifndef STASSID
++#define STASSID "MyWiFiSSID"
++#define STAPSK "my-cleartext-password"
++#endif
++
++
+ const char* ssid = STASSID;
+ const char* password = STAPSK;
+```
