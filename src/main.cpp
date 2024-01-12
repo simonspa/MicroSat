@@ -68,5 +68,6 @@ void loop() {
         CMDPLOG(INFO, "This is test message #" + std::to_string(++msg_counter));
         CMDPLOG(WARNING, "Thos shall we not go #" + std::to_string(++msg_counter));
         CMDPLOG(STATUS, "That is an pineapple #" + std::to_string(++msg_counter));
+        CMDPLOG(TRACE, "I'm tracing things. How often? Like #" + std::to_string(++msg_counter));
     }
 }
