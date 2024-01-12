@@ -10,6 +10,8 @@
 #include <MsgPack.h>
 #include <ESP8266WiFi.h>
 #include <ArduinoWiFiServer.h>
+#include <NTPClient.h>
+#include <WiFiUdp.h>
 
 #include "zmtp.h"
 
@@ -17,6 +19,10 @@ const char* ssid = STASSID;
 const char* password = STAPSK;
 
 std::string hostname = "esp8266satellite";
+
+// Prepare NTP client to get current time
+WiFiUDP ntpUDP;
+NTPClient timeClient(ntpUDP);
 
 // Prepare one server listening to incoming subscriptions
 ArduinoWiFiServer server(5556);
@@ -49,6 +55,9 @@ void setup() {
     Serial.println();
     LOG_INFO("Connected to WiFi network.");
     LOG_INFO("To access the server, connect with ZMQ SUB client to ", ip, ": 5556");
+
+    // Start NTP client
+    timeClient.begin();
 }
 
 void print_bytes(int bytes, char* buf) {
@@ -77,8 +86,11 @@ void log(const std::string& level, const std::string& logmsg) {
     zmtp_msg_t msg_header { 0 };
     MsgPack::str_t protocol = "CMDP\01";
     MsgPack::str_t sender = WiFi.hostname();
+    MsgPack::object::timespec timestamp = {
+        .tv_sec  = timeClient.getEpochTime(), /* int64_t  */
+        .tv_nsec = 0  /* uint32_t */
+    };
     MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{{"one", "hm"}, {"two", "maybe"}, {"three", "tomorrow"}};
-    int64_t timestamp = 0;
 
     // serialize to msgpack
     MsgPack::Packer packer;
@@ -118,6 +130,8 @@ static long time_last = 0;
 static int msg_counter = 0;
 
 void loop() {
+    // Update local time
+    timeClient.update();
 
     // Accept new clients as soon as they have sent their greeting
     WiFiClient new_client = server.accept();
