@@ -1,4 +1,5 @@
 #include <array>
+#include <map>
 #include <set>
 #include <string>
 
@@ -72,10 +73,18 @@ void log(const std::string& level, const std::string& logmsg) {
     msg_topic.size = topic.size();
     msg_topic.flags = '\x1'; // SNDMORE
 
-    // Second frame: header
+    // Second frame: header, msgpack
     zmtp_msg_t msg_header { 0 };
-    strcpy(msg_header.data, "HEADER");
-    msg_header.size = 6;
+    MsgPack::str_t protocol = "CMDP\01";
+    MsgPack::str_t sender = WiFi.hostname();
+    MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{{"one", "hm"}, {"two", "maybe"}, {"three", "tomorrow"}};
+    int64_t timestamp = 0;
+
+    // serialize to msgpack
+    MsgPack::Packer packer;
+    packer.serialize(protocol, sender, timestamp, tags);
+    memcpy(msg_header.data, packer.data(), packer.size());
+    msg_header.size = packer.size();
     msg_header.flags = '\x1'; // SNDMORE
 
     // Third frame: message    zmtp_msg_t msg = { 0 };
