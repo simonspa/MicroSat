@@ -133,11 +133,14 @@ void CMDPPublisher::log(const std::string& level, const std::string& logmsg) {
     zmtp_msg_t msg_header { 0 };
     MsgPack::str_t protocol = "CMDP\01";
     MsgPack::str_t sender = WiFi.hostname();
-    int64_t epoch = (time_client_ ? time_client_->getEpochTime() : 0);
-    MsgPack::object::timespec timestamp = {
-        .tv_sec  = epoch, /* int64_t  */
-        .tv_nsec = 0  /* uint32_t */
-    };
+
+    MsgPack::object::timespec timestamp;
+    if(time_client_) {
+        timestamp = {time_client_->getEpochTime(), 0};
+    } else {
+        int64_t ts = millis();
+        timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
+    }
     MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{{"one", "hm"}, {"two", "maybe"}, {"three", "tomorrow"}};
 
     // serialize to msgpack
