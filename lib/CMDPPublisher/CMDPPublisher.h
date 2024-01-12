@@ -149,5 +149,5 @@ class CMDPPublisher {
 };
 
 #define CMDPLOG(level, ...)                                                                                                 \
-    if(CMDPPublisher::Level::level <= CMDPPublisher::getCurrentLevel())                                                     \
+    if(CMDPPublisher::Level::level >= CMDPPublisher::getCurrentLevel())                                                     \
     CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __VA_ARGS__)
