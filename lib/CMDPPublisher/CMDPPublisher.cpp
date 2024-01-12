@@ -1,0 +1,199 @@
+#include "CMDPPublisher.h"
+
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#include <DebugLog.h>
+#include <MsgPack.h>
+
+CMDPPublisher::CMDPPublisher(uint16_t port, NTPClient* ntp_client) : publisher_(port), time_client_(ntp_client) {}
+
+bool CMDPPublisher::begin() {
+    publisher_.begin();
+    return true;
+}
+
+bool CMDPPublisher::update() {
+    handle_connect();
+    handle_disconnect();
+    handle_messages();
+    return true;
+}
+
+void CMDPPublisher::handle_connect() {
+    // Accept new clients as soon as they have sent their greeting
+    WiFiClient new_client = publisher_.accept();
+    if(new_client) {
+        for(byte i = 0; i < 8; i++) {
+            if(!clients_[i]) {
+                // Make sure we clear old subscriptions:
+                subscriptions_[i].clear();
+
+                LOG_INFO("Received connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
+
+                // Send greeting (64 octets)
+                static zmtp_greeting_t outgoing = {
+                    { 0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0x7F },
+                    { 3, 0 },
+                    { 'N', 'U', 'L', 'L', 0 },
+                    { 0 },
+                    { 0 }
+                };
+
+                new_client.write(outgoing.signature, sizeof(outgoing.signature));
+                new_client.write(outgoing.version, sizeof(outgoing.version));
+                new_client.write(outgoing.mechanism, sizeof(outgoing.mechanism));
+                new_client.write(outgoing.as_server, sizeof(outgoing.as_server));
+                new_client.write(outgoing.filler, sizeof(outgoing.filler));
+
+                // Read the greeting, 64 bits
+                char zBuf[256];
+                int iBytes = new_client.readBytes(zBuf, 64);
+                print_bytes(iBytes, zBuf);
+
+                // Do NULL security handshake:
+                zmtp_msg_t handshake = { 0 };
+                handshake.flags = 0x4; //command
+                handshake.size = 25;
+                // Message content:
+                // command size (5) and command ("READY")
+                // property size (11) and property ("Socket-Type")
+                // filler (3x 0), value size (3) and value ("PUB")
+                memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00\x03\x50\x55\x42", 25);
+                zmtp_send(&new_client, &handshake);
+
+                // Read handshake from subscriber
+                zmtp_recv(&new_client, &handshake);
+                print_msg(&handshake);
+                if(handshake.size == 25 && handshake.data[22] == 'S' && handshake.data[23] == 'U' && handshake.data[24] == 'B') {
+                    LOG_INFO("Verified that remote peer is SUB socket, accepting.");
+                    clients_[i] = new_client;
+                }
+
+                break;
+            }
+        }
+    }
+}
+
+void CMDPPublisher::handle_disconnect() {
+    // Stop any clients which disconnect
+    for(byte i = 0; i < 8; i++) {
+        if (clients_[i] && !clients_[i].connected()) {
+            LOG_INFO("Disconnecting from client", i);
+
+            clients_[i].stop();
+            subscriptions_[i].clear();
+            clients_[i] = WiFiClient();
+        }
+    }
+}
+
+void CMDPPublisher::handle_messages() {
+    // Work with any client that wants something
+    for(byte i = 0; i < 8; i++) {
+        if (clients_[i] && clients_[i].connected() && clients_[i].available()) {
+            // Read message
+            zmtp_msg_t msg = { 0 };
+            zmtp_recv (&clients_[i], &msg);
+            print_msg(&msg);
+
+            // Do something with the messages:
+            if(msg.size >= 1 && msg.data[0] == 1) {
+                std::string topic;
+                topic.assign(msg.data + 1, msg.size - 1);
+                subscriptions_[i].insert(topic);
+
+                LOG_INFO("Client", i, "subscribed to topic: ", topic.c_str());
+            } else if(msg.size >= 1 && msg.data[0] == 0) {
+                std::string topic;
+                topic.assign(msg.data + 1, msg.size - 1);
+
+                auto it = subscriptions_[i].find(topic);
+                if(it != subscriptions_[i].end()) {
+                    subscriptions_[i].erase(it);
+                }
+
+                LOG_INFO("Client", i, "unsubscribed from topic: ", topic.c_str());
+            }
+
+        }
+    }
+
+}
+
+
+void CMDPPublisher::log(const std::string& level, const std::string& logmsg) {
+    // First frame: topic
+    std::string topic = "LOG/" + level;
+    zmtp_msg_t msg_topic { 0 };
+    strcpy(msg_topic.data, topic.c_str());
+    msg_topic.size = topic.size();
+    msg_topic.flags = '\x1'; // SNDMORE
+
+    // Second frame: header, msgpack
+    zmtp_msg_t msg_header { 0 };
+    MsgPack::str_t protocol = "CMDP\01";
+    MsgPack::str_t sender = WiFi.hostname();
+    int64_t epoch = (time_client_ ? time_client_->getEpochTime() : 0);
+    MsgPack::object::timespec timestamp = {
+        .tv_sec  = epoch, /* int64_t  */
+        .tv_nsec = 0  /* uint32_t */
+    };
+    MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{{"one", "hm"}, {"two", "maybe"}, {"three", "tomorrow"}};
+
+    // serialize to msgpack
+    MsgPack::Packer packer;
+    packer.serialize(protocol, sender, timestamp, tags);
+    memcpy(msg_header.data, packer.data(), packer.size());
+    msg_header.size = packer.size();
+    msg_header.flags = '\x1'; // SNDMORE
+
+    // Third frame: message    zmtp_msg_t msg = { 0 };
+    zmtp_msg_t msg_message { 0 };
+    strcpy(msg_message.data, logmsg.c_str());
+    msg_message.size = logmsg.size();
+    LOG_INFO("Logging message:", msg_message.data);
+
+    for(byte i = 0; i < 8; i++) {
+        // Skip if we have no client:
+        if (!clients_[i] || !clients_[i].connected()) {
+            continue;
+        }
+
+        // Skip if the client does not have a matching subscription:
+        auto pos = std::find_if(subscriptions_[i].begin(), subscriptions_[i].end(), [topic](auto const &s) { return (topic.rfind(s, 0) == 0); });
+        if(pos == subscriptions_[i].end()) {
+            continue;
+        }
+
+        // Send multimessage to this peer:
+        zmtp_send(&clients_[i], &msg_topic);
+        zmtp_send(&clients_[i], &msg_header);
+        zmtp_send(&clients_[i], &msg_message);
+
+        LOG_DEBUG("  - published to client", i);
+    }
+}
+
+void CMDPPublisher::zmtp_recv(WiFiClient* client, zmtp_msg_t *msg) {
+    client->readBytes((byte *)msg, 2);
+    client->readBytes(msg->data, msg->size);
+}
+
+void CMDPPublisher::zmtp_send(WiFiClient* client, zmtp_msg_t *msg) {
+    client->write((byte *)msg, msg->size + 2);
+    client->flush();
+}
+
+void CMDPPublisher::print_bytes(int bytes, char* buf) {
+    if (bytes) {
+        Serial.printf("[%02d] ", bytes);
+        for (int i=0;i<bytes;i++) {
+            Serial.printf("|%02X", buf[i]);
+        }
+        Serial.println("|");
+    }
+}
+
+void CMDPPublisher::print_msg(zmtp_msg_t* msg) {
+    print_bytes(msg->size, msg->data);
+}
