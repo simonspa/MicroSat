@@ -78,7 +78,7 @@ class CMDPPublisher {
          */
         void log(const Level level,
                  const std::string& file,
-                 const std::string& function,
+                 const __FlashStringHelper* function,
                  uint32_t line,
                  const std::string& logmsg);
 
@@ -162,10 +162,7 @@ class CMDPPublisher {
 
 #define CMDPLOG(level, ...)                                                                                                 \
     if(CMDPPublisher::Level::level >= CMDPPublisher::getCurrentLevel())                                                     \
-    CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, "__func__", __LINE__, __VA_ARGS__)
+    CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, FPSTR(__func__), __LINE__, __VA_ARGS__)
 
-    // FIXME I can't get this to work. The __func__ info sits on flash storage, so we need to access it using FPSTR()
-    // otherwise the processor crashes.
-    // But doing so tells me that the __FlashStringHelper is incomplete when casting to const char*
-    // WHen using reinterpret_cast it compiles but again crashes.
-    // CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, std::string(static_cast<const char*>(FPSTR(__func__))), __LINE__, __VA_ARGS__)
+// Some comment on __func__: this resides on flash storage, so we need to access it using FPSTR(). Copying it to string is
+// cumbersome, so passing through the pointer and creating the final object directly from the __FlashStringHelper pointer.

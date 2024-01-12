@@ -187,7 +187,7 @@ void CMDPPublisher::update_logging_level() {
 
 void CMDPPublisher::log(const Level level,
                         const std::string& file,
-                        const std::string& function,
+                        const __FlashStringHelper* function,
                         uint32_t line,
                         const std::string& logmsg) {
 
@@ -246,7 +246,7 @@ void CMDPPublisher::log(const Level level,
         payload_t payload{
             .msg = MsgPack::str_t(logmsg.c_str()),
             .file = MsgPack::str_t(file.c_str()),
-            .func = MsgPack::str_t(function.c_str()),
+            .func = MsgPack::str_t(function),
             .line = static_cast<int64_t>(line)
         };
         payload_packer.serialize(payload);
