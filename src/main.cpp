@@ -28,8 +28,7 @@ void setup() {
     Serial.begin(115200);
 
     Serial.println();
-    Serial.print("Connecting to ");
-    Serial.println(ssid);
+    LOG_INFO("Connecting to ", ssid);
 
     // Connecting to WiFi
     WiFi.begin(ssid, password);
@@ -44,10 +43,8 @@ void setup() {
 
     IPAddress ip = WiFi.localIP();
     Serial.println();
-    Serial.println("Connected to WiFi network.");
-    Serial.print("To access the server, connect with Telnet client to ");
-    Serial.print(ip);
-    Serial.println(" 5556");
+    LOG_INFO("Connected to WiFi network.");
+    LOG_INFO("To access the server, connect with ZMQ SUB client to ", ip, ": 5556");
 }
 
 void print_bytes(int bytes, char* buf) {
@@ -68,8 +65,7 @@ void log(const std::string& logmsg) {
     zmtp_msg_t msg = { 0 };
     strcpy(msg.data, logmsg.c_str());
     msg.size = logmsg.size();
-    Serial.print("Log message: ");
-    Serial.println(msg.data);
+    LOG_INFO("Logging message:", msg.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
@@ -85,8 +81,7 @@ void log(const std::string& logmsg) {
         // Send message to this peer:
         zmtp_send(&clients[i], &msg);
 
-        Serial.print("  - published to client ");
-        Serial.println(i);
+        LOG_DEBUG("  - published to client", i);
     }
 }
 
@@ -98,31 +93,21 @@ void loop() {
     // Accept new clients as soon as they have sent their greeting
     WiFiClient new_client = server.accept();
     if(new_client) {
-        Serial.print("New client!");
         for(byte i = 0; i < 8; i++) {
             if(!clients[i]) {
-                Serial.print("Received connection from client ");
-                Serial.print(i);
-                Serial.print(" at ");
-                Serial.print(new_client.remoteIP());
-                Serial.print(":");
-                Serial.println(new_client.remotePort());
+                LOG_INFO("Received connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
 
+                // Send greeting
                 new_client.write(outgoing.signature, sizeof(outgoing.signature));
                 new_client.write(outgoing.version, sizeof(outgoing.version));
                 new_client.write(outgoing.mechanism, sizeof(outgoing.mechanism));
                 new_client.write(outgoing.as_server, sizeof(outgoing.as_server));
                 new_client.write(outgoing.filler, sizeof(outgoing.filler));
 
-                // Read the greeting:
+                // Read the greeting, 64 bits
                 char zBuf[256];
-                int available = new_client.available();
-                Serial.print(available);
-                Serial.println(" bytes available to read");
-                int iBytes = new_client.readBytes(zBuf, 64); //read data into zBuf
+                int iBytes = new_client.readBytes(zBuf, 64);
                 print_bytes(iBytes, zBuf);
-
-                // Woohoo we got a greeting.
 
                 // Do NULL security handshake:
                 zmtp_msg_t handshake = { 0 };
@@ -139,11 +124,10 @@ void loop() {
                 zmtp_recv(&new_client, &handshake);
                 print_msg(&handshake);
                 if(handshake.size == 25 && handshake.data[22] == 'S' && handshake.data[23] == 'U' && handshake.data[24] == 'B') {
-                    Serial.println("Yes, this is a SUB peer");
+                    LOG_INFO("Verified that remote peer is SUB socket, accepting.");
+                    clients[i] = new_client;
                 }
 
-                // Once we "accept", the client is no longer tracked by the server, store it in list of clients
-                clients[i] = new_client;
                 break;
             }
         }
@@ -163,11 +147,7 @@ void loop() {
                 topic.assign(msg.data + 1, msg.size - 1);
                 subscribed[i].insert(topic);
 
-                Serial.print("Client ");
-                Serial.print(i);
-                Serial.print(" subscribed to topic \"");
-                Serial.print(topic.c_str());
-                Serial.println("\"");
+                LOG_INFO("Client", i, "subscribed to topic: ", topic.c_str());
             } else if(msg.size >= 1 && msg.data[0] == 0) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
@@ -177,11 +157,7 @@ void loop() {
                     subscribed[i].erase(it);
                 }
 
-                Serial.print("Client ");
-                Serial.print(i);
-                Serial.print(" unsubscribed from topic \"");
-                Serial.print(topic.c_str());
-                Serial.println("\"");
+                LOG_INFO("Client", i, "unsubscribed from topic: ", topic.c_str());
             }
 
         }
@@ -204,8 +180,7 @@ void loop() {
     // Stop any clients which disconnect
     for(byte i = 0; i < 8; i++) {
         if (clients[i] && !clients[i].connected()) {
-            Serial.print("Disconnecting from client ");
-            Serial.println(i);
+            LOG_INFO("Disconnecting from client", i);
 
             clients[i].stop();
             clients[i] = WiFiClient();
