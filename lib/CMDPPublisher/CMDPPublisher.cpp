@@ -14,6 +14,11 @@ CMDPPublisher& CMDPPublisher::getInstanceImpl(bool initialized, uint16_t port, N
     return instance;
 }
 
+void CMDPPublisher::init(uint16_t port, NTPClient* ntp_client) {
+    LOG_TRACE("Initializing CMDPPublisher");
+    getInstanceImpl(true, port, ntp_client);
+}
+
 bool CMDPPublisher::begin() {
     CMDPPublisher::getInstance().publisher_.begin();
     return true;

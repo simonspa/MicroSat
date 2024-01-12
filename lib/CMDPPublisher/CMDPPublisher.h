@@ -35,9 +35,7 @@ class CMDPPublisher {
          * \param port Port to bind to
          * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
          */
-        static void init(uint16_t port, NTPClient* ntp_client) {
-            getInstanceImpl(true, port, ntp_client);
-        }
+        static void init(uint16_t port, NTPClient* ntp_client);
 
         CMDPPublisher(CMDPPublisher const&) = delete;
         void operator=(CMDPPublisher const&) = delete;
