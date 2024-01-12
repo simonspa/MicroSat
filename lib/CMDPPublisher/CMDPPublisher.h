@@ -74,6 +74,23 @@ class CMDPPublisher {
          * \param file The file name of the file containing the log message
          * \param function The function containing the log message
          * \param line The line number of the log message
+         * \param name Name of the logger, added to the topic string
+         * \param logmsg Log message to be sent as payload
+         */
+        void log(const Level level,
+                 const std::string& file,
+                 const __FlashStringHelper* function,
+                 uint32_t line,
+                 const std::string& name,
+                 const std::string& logmsg);
+
+        /**
+         * \brief Send a log message via CMDP to all connected and subscribed peers
+         *
+         * \param level String setting the log level
+         * \param file The file name of the file containing the log message
+         * \param function The function containing the log message
+         * \param line The line number of the log message
          * \param logmsg Log message to be sent as payload
          */
         void log(const Level level,

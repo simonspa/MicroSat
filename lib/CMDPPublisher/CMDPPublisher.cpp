@@ -190,6 +190,15 @@ void CMDPPublisher::log(const Level level,
                         const __FlashStringHelper* function,
                         uint32_t line,
                         const std::string& logmsg) {
+    log(level, file, function, line, {}, logmsg);
+}
+
+void CMDPPublisher::log(const Level level,
+                        const std::string& file,
+                        const __FlashStringHelper* function,
+                        uint32_t line,
+                        const std::string& name,
+                        const std::string& logmsg) {
 
     // check if we are above the minimum logging level:
     if(level < lowest_subscription_level_) {
@@ -199,6 +208,11 @@ void CMDPPublisher::log(const Level level,
 
     // First frame: topic
     std::string topic = "LOG/" + get_level_identifier(level);
+    if(!name.empty()) {
+        topic += "/";
+        topic += name;
+    }
+
     zmtp_msg_t msg_topic { 0 };
     strcpy(msg_topic.data, topic.c_str());
     msg_topic.size = topic.size();
