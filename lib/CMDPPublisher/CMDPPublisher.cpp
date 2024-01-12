@@ -232,7 +232,6 @@ void CMDPPublisher::log(const Level level,
     if(level != Level::TRACE) {
         MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> payload{{"msg", MsgPack::str_t(logmsg.c_str())}};
         payload_packer.serialize(payload);
-        LOG_DEBUG("Logging message:", msg_payload.data);
     } else {
         // Add source location for TRACE
         struct payload_t {
@@ -254,6 +253,7 @@ void CMDPPublisher::log(const Level level,
 
     memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
     msg_payload.size = payload_packer.size();
+    LOG_TRACE("Prepared:", msg_payload.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
@@ -272,7 +272,7 @@ void CMDPPublisher::log(const Level level,
         zmtp_send(&clients_[i], &msg_header);
         zmtp_send(&clients_[i], &msg_payload);
 
-        LOG_DEBUG("  - published to client", i);
+        LOG_TRACE("   ...published to client", i);
     }
 }
 
