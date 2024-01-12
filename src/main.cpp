@@ -64,9 +64,9 @@ void print_msg(zmtp_msg_t* msg) {
     print_bytes(msg->size, msg->data);
 }
 
-void log(const std::string& logmsg) {
+void log(const std::string& level, const std::string& logmsg) {
     // First frame: topic
-    std::string topic = "LOG/" + logmsg.substr(0,4);
+    std::string topic = "LOG/" + level;
     zmtp_msg_t msg_topic { 0 };
     strcpy(msg_topic.data, topic.c_str());
     msg_topic.size = topic.size();
@@ -191,13 +191,13 @@ void loop() {
         time_last = millis();
 
         std::string msg1 = "This is test message #" + std::to_string(msg_counter++);
-        log(msg1);
+        log("INFO", msg1);
 
         std::string msg2 = "Thos shall we not go #" + std::to_string(msg_counter);
-        log(msg2);
+        log("INFO", msg2);
 
         std::string msg3 = "That is an pineapple #" + std::to_string(msg_counter);
-        log(msg3);
+        log("INFO", msg3);
     }
 
     // Stop any clients which disconnect
