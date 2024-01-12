@@ -20,7 +20,7 @@ ArduinoWiFiServer server(5556);
 
 // Prepare list of clients for opened connections
 std::array<WiFiClient, 8> clients;
-std::array<std::set<std::string>, 8> subscribed;
+std::array<std::set<std::string>, 8> subscriptions;
 
 void setup() {
 
@@ -95,6 +95,9 @@ void loop() {
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients[i]) {
+                // Make sure we clear old subscriptions:
+                subscriptions[i].clear();
+
                 LOG_INFO("Received connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
 
                 // Send greeting
@@ -145,16 +148,16 @@ void loop() {
             if(msg.size >= 1 && msg.data[0] == 1) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
-                subscribed[i].insert(topic);
+                subscriptions[i].insert(topic);
 
                 LOG_INFO("Client", i, "subscribed to topic: ", topic.c_str());
             } else if(msg.size >= 1 && msg.data[0] == 0) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
 
-                auto it = subscribed[i].find(topic);
-                if(it != subscribed[i].end()) {
-                    subscribed[i].erase(it);
+                auto it = subscriptions[i].find(topic);
+                if(it != subscriptions[i].end()) {
+                    subscriptions[i].erase(it);
                 }
 
                 LOG_INFO("Client", i, "unsubscribed from topic: ", topic.c_str());
@@ -183,6 +186,7 @@ void loop() {
             LOG_INFO("Disconnecting from client", i);
 
             clients[i].stop();
+            subscriptions[i].clear();
             clients[i] = WiFiClient();
         }
     }
