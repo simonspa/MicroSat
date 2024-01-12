@@ -9,8 +9,6 @@
 #include <WiFiUdp.h>
 #include <CMDPPublisher.h>
 
-#include "zmtp.h"
-
 const char* ssid = STASSID;
 const char* password = STAPSK;
 
