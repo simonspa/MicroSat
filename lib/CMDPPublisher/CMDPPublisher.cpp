@@ -38,16 +38,33 @@ void CMDPPublisher::handle_connect() {
                     { 0 }
                 };
 
+                zmtp_greeting_t incoming;
+
+                // Send our signature and read peer signature
                 new_client.write(outgoing.signature, sizeof(outgoing.signature));
+                int iBytes = new_client.readBytes(incoming.signature, sizeof(incoming.signature));
+                if(iBytes != sizeof(outgoing.signature) || memcmp(outgoing.signature, incoming.signature, 10)) {
+                    LOG_ERROR("Incompatible ZMTP signature");
+                    break;
+                }
+                LOG_DEBUG("Verified ZMTP signature match");
+
+                // Send and read versions - only compare major version
                 new_client.write(outgoing.version, sizeof(outgoing.version));
+                iBytes = new_client.readBytes(incoming.version, sizeof(incoming.version));
+                if(iBytes != sizeof(outgoing.version) || outgoing.version[0] != incoming.version[0]) {
+                    LOG_ERROR("Incompatible ZMTP version received:", incoming.version[0]);
+                    break;
+                }
+                LOG_DEBUG("Verified ZMTP version match");
+
+                // Send and receive the remainder of the greeting
                 new_client.write(outgoing.mechanism, sizeof(outgoing.mechanism));
                 new_client.write(outgoing.as_server, sizeof(outgoing.as_server));
                 new_client.write(outgoing.filler, sizeof(outgoing.filler));
-
-                // Read the greeting, 64 bits
-                char zBuf[256];
-                int iBytes = new_client.readBytes(zBuf, 64);
-                print_bytes(iBytes, zBuf);
+                new_client.readBytes(incoming.mechanism, sizeof(incoming.mechanism));
+                new_client.readBytes(incoming.as_server, sizeof(incoming.as_server));
+                new_client.readBytes(incoming.filler, sizeof(incoming.filler));
 
                 // Do NULL security handshake:
                 zmtp_msg_t handshake = { 0 };
