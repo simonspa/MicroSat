@@ -21,11 +21,22 @@ class CMDPPublisher {
         };
 
 
+        /**
+         * \brief Return singleton instance of the logger
+         * \return Logger instance
+         */
         static CMDPPublisher& getInstance() {
             return getInstanceImpl();
         }
+
+        /**
+         * \brief Initialize the singleton logger instance
+         *
+         * \param port Port to bind to
+         * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
+         */
         static void init(uint16_t port, NTPClient* ntp_client) {
-            getInstanceImpl(port, ntp_client);
+            getInstanceImpl(true, port, ntp_client);
         }
 
         CMDPPublisher(CMDPPublisher const&) = delete;
@@ -70,10 +81,7 @@ class CMDPPublisher {
 
     private:
 
-        static CMDPPublisher& getInstanceImpl(uint16_t port = 0, NTPClient* ntp_client = nullptr) {
-            static CMDPPublisher instance{ port, ntp_client };
-            return instance;
-        }
+        static CMDPPublisher& getInstanceImpl(bool initialized = false, uint16_t port = 0, NTPClient* ntp_client = nullptr);
 
         /**
          * \brief Constructor for a CMDPv1 publisher
@@ -84,7 +92,7 @@ class CMDPPublisher {
          * \param port Port to bind to
          * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
          */
-        CMDPPublisher(uint16_t port = 0, NTPClient* ntp_client = nullptr);
+        CMDPPublisher(bool initialized = false, uint16_t port = 0, NTPClient* ntp_client = nullptr);
 
         //  ZMTP 3.0 greeting (64 bytes)
         typedef struct {
@@ -123,6 +131,9 @@ class CMDPPublisher {
         static void print_msg(zmtp_msg_t* msg);
 
         std::string get_level_identifier(Level lvl);
+
+        // Mark logger as initialized
+        bool initialized_{false};
 
         // Server listening to incoming subscriptions
         ArduinoWiFiServer publisher_;

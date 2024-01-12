@@ -6,7 +6,13 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CMDPPublisher::CMDPPublisher(uint16_t port, NTPClient* ntp_client) : publisher_(port), time_client_(ntp_client) {}
+CMDPPublisher::CMDPPublisher(bool initialized, uint16_t port, NTPClient* ntp_client) : initialized_(initialized), publisher_(port), time_client_(ntp_client) {}
+
+CMDPPublisher& CMDPPublisher::getInstanceImpl(bool initialized, uint16_t port, NTPClient* ntp_client) {
+    static CMDPPublisher instance{ initialized, port, ntp_client };
+    ASSERT(instance.initialized_ == true);
+    return instance;
+}
 
 bool CMDPPublisher::begin() {
     CMDPPublisher::getInstance().publisher_.begin();
