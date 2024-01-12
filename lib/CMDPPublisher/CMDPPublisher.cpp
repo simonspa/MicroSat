@@ -66,10 +66,11 @@ void CMDPPublisher::handle_connect() {
                 new_client.readBytes(incoming.as_server, sizeof(incoming.as_server));
                 new_client.readBytes(incoming.filler, sizeof(incoming.filler));
 
-                // Do NULL security handshake:
-                zmtp_msg_t handshake = { 0 };
-                handshake.flags = 0x4; //command
-                handshake.size = 25;
+                // Do NULL security handshake (0x4 for command, size 25)
+                zmtp_msg_t handshake = {
+                    .flags = 0x4,
+                    .size = 25
+                };
                 // Message content:
                 // command size (5) and command ("READY")
                 // property size (11) and property ("Socket-Type")
@@ -81,7 +82,7 @@ void CMDPPublisher::handle_connect() {
                 zmtp_recv(&new_client, &handshake);
                 print_msg(&handshake);
                 if(handshake.size == 25 && handshake.data[22] == 'S' && handshake.data[23] == 'U' && handshake.data[24] == 'B') {
-                    LOG_INFO("Verified that remote peer is SUB socket, accepting.");
+                    LOG_DEBUG("Verified that remote peer is SUB socket, accepting.");
                     clients_[i] = new_client;
                 }
 
@@ -130,6 +131,8 @@ void CMDPPublisher::handle_messages() {
                 }
 
                 LOG_INFO("Client", i, "unsubscribed from topic: ", topic.c_str());
+            } else {
+                LOG_WARN("Unknown message with size ", msg.size, "and flags", msg.data[0]);
             }
 
         }
@@ -171,7 +174,7 @@ void CMDPPublisher::log(const std::string& level, const std::string& logmsg) {
     zmtp_msg_t msg_message { 0 };
     strcpy(msg_message.data, logmsg.c_str());
     msg_message.size = logmsg.size();
-    LOG_INFO("Logging message:", msg_message.data);
+    LOG_DEBUG("Logging message:", msg_message.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
