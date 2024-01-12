@@ -3,6 +3,9 @@ import sys
 import zmq
 import time
 import msgpack
+import signal
+import sys
+
 
 ip = "192.168.179.12"
 port = "5556"
@@ -21,6 +24,13 @@ if len(sys.argv) > 3:
 # Socket to talk to server
 context = zmq.Context()
 socket = context.socket(zmq.SUB)
+
+def signal_handler(sig, frame):
+    print('Disconnecting!')
+    socket.close();
+    sys.exit(0)
+
+signal.signal(signal.SIGINT, signal_handler)
 
 print ("Subscribe...")
 socket.setsockopt_string(zmq.SUBSCRIBE, topic)
