@@ -18,10 +18,10 @@ std::string hostname = "esp8266satellite";
 WiFiUDP ntpUDP;
 NTPClient timeClient(ntpUDP);
 
-// Prepare one server listening to incoming subscriptions
-CMDPPublisher logger(5556, &timeClient);
-
 void setup() {
+
+    // Prepare one server listening to incoming subscriptions
+    CMDPPublisher::init(5556, &timeClient);
 
     // Set up serial console
     Serial.begin(115200);
@@ -48,7 +48,7 @@ void setup() {
     timeClient.begin();
 
     // Start the server
-    logger.begin();
+    CMDPPublisher::begin();
 }
 
 static long time_last = 0;
@@ -59,14 +59,14 @@ void loop() {
     timeClient.update();
 
     // Update subscriptions etc
-    logger.update();
+    CMDPPublisher::update();
 
     // Publish data!
     if ((millis() - time_last) > 1000) {
         time_last = millis();
 
-        logger.log(CMDPPublisher::Level::INFO, "This is test message #" + std::to_string(msg_counter++));
-        logger.log(CMDPPublisher::Level::WARNING, "Thos shall we not go #" + std::to_string(msg_counter));
-        logger.log(CMDPPublisher::Level::STATUS, "That is an pineapple #" + std::to_string(msg_counter));
+        CMDPLOG(INFO, "This is test message #" + std::to_string(++msg_counter));
+        CMDPLOG(WARNING, "Thos shall we not go #" + std::to_string(++msg_counter));
+        CMDPLOG(STATUS, "That is an pineapple #" + std::to_string(++msg_counter));
     }
 }
