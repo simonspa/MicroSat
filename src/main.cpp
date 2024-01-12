@@ -78,7 +78,7 @@ void log(const std::string& logmsg) {
         }
 
         // Skip if the client does not have a matching subscription:
-        if(subscribed[i].find(logmsg.substr(0,4)) != subscribed[i].end()) {
+        if(subscribed[i].find(logmsg.substr(0,4)) == subscribed[i].end()) {
             continue;
         }
 
@@ -158,9 +158,30 @@ void loop() {
             print_msg(&msg);
 
             // Do something with the messages:
-            if(msg.size == 1 && msg.data[0] == 1) {
-                Serial.println("Received subscription command");
-                // subscribed[i] = true;
+            if(msg.size >= 1 && msg.data[0] == 1) {
+                std::string topic;
+                topic.assign(msg.data + 1, msg.size - 1);
+                subscribed[i].insert(topic);
+
+                Serial.print("Client ");
+                Serial.print(i);
+                Serial.print(" subscribed to topic \"");
+                Serial.print(topic.c_str());
+                Serial.println("\"");
+            } else if(msg.size >= 1 && msg.data[0] == 0) {
+                std::string topic;
+                topic.assign(msg.data + 1, msg.size - 1);
+
+                auto it = subscribed[i].find(topic);
+                if(it != subscribed[i].end()) {
+                    subscribed[i].erase(it);
+                }
+
+                Serial.print("Client ");
+                Serial.print(i);
+                Serial.print(" unsubscribed from topic \"");
+                Serial.print(topic.c_str());
+                Serial.println("\"");
             }
 
         }
@@ -170,8 +191,14 @@ void loop() {
     if ((millis() - time_last) > 1000) {
         time_last = millis();
 
-        std::string msg = "This is test message #" + std::to_string(msg_counter++);
-        log(msg);
+        std::string msg1 = "This is test message #" + std::to_string(msg_counter++);
+        log(msg1);
+
+        std::string msg2 = "Thos shall we not go #" + std::to_string(msg_counter);
+        log(msg2);
+
+        std::string msg3 = "That is an pineapple #" + std::to_string(msg_counter);
+        log(msg3);
     }
 
     // Stop any clients which disconnect
@@ -181,8 +208,6 @@ void loop() {
             Serial.println(i);
 
             clients[i].stop();
-
-            // FIXME produces crash - but without we have a disconnected lingering client in the array
             clients[i] = WiFiClient();
         }
     }
