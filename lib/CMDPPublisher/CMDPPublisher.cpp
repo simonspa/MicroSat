@@ -200,17 +200,20 @@ void CMDPPublisher::log(const Level level, const std::string& logmsg) {
     MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{{"one", "hm"}, {"two", "maybe"}, {"three", "tomorrow"}};
 
     // serialize to msgpack
-    MsgPack::Packer packer;
-    packer.serialize(protocol, sender, timestamp, tags);
-    memcpy(msg_header.data, packer.data(), packer.size());
-    msg_header.size = packer.size();
+    MsgPack::Packer header_packer;
+    header_packer.serialize(protocol, sender, timestamp, tags);
+    memcpy(msg_header.data, header_packer.data(), header_packer.size());
+    msg_header.size = header_packer.size();
     msg_header.flags = '\x1'; // SNDMORE
 
     // Third frame: message
-    zmtp_msg_t msg_message { 0 };
-    strcpy(msg_message.data, logmsg.c_str());
-    msg_message.size = logmsg.size();
-    LOG_DEBUG("Logging message:", msg_message.data);
+    zmtp_msg_t msg_payload { 0 };
+    MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> payload{{"msg", MsgPack::str_t(logmsg.c_str())}};
+    MsgPack::Packer payload_packer;
+    payload_packer.serialize(payload);
+    memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
+    msg_payload.size = payload_packer.size();
+    LOG_DEBUG("Logging message:", msg_payload.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
@@ -227,7 +230,7 @@ void CMDPPublisher::log(const Level level, const std::string& logmsg) {
         // Send multimessage to this peer:
         zmtp_send(&clients_[i], &msg_topic);
         zmtp_send(&clients_[i], &msg_header);
-        zmtp_send(&clients_[i], &msg_message);
+        zmtp_send(&clients_[i], &msg_payload);
 
         LOG_DEBUG("  - published to client", i);
     }
