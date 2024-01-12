@@ -227,12 +227,33 @@ void CMDPPublisher::log(const Level level,
 
     // Third frame: message
     zmtp_msg_t msg_payload { 0 };
-    MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> payload{{"msg", MsgPack::str_t(logmsg.c_str())}};
     MsgPack::Packer payload_packer;
-    payload_packer.serialize(payload);
+
+    if(level != Level::TRACE) {
+        MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> payload{{"msg", MsgPack::str_t(logmsg.c_str())}};
+        payload_packer.serialize(payload);
+        LOG_DEBUG("Logging message:", msg_payload.data);
+    } else {
+        // Add source location for TRACE
+        struct payload_t {
+            MsgPack::str_t key_msg {"msg"}; MsgPack::str_t msg;
+            MsgPack::str_t key_file {"filename"}; MsgPack::str_t file;
+            MsgPack::str_t key_func {"funcname"}; MsgPack::str_t func;
+            MsgPack::str_t key_line {"lineno"}; int64_t line;
+            MSGPACK_DEFINE_MAP(key_msg, msg, key_file, file, key_func, func, key_line, line);
+        };
+
+        payload_t payload{
+            .msg = MsgPack::str_t(logmsg.c_str()),
+            .file = MsgPack::str_t(file.c_str()),
+            .func = MsgPack::str_t(function.c_str()),
+            .line = static_cast<int64_t>(line)
+        };
+        payload_packer.serialize(payload);
+    }
+
     memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
     msg_payload.size = payload_packer.size();
-    LOG_DEBUG("Logging message:", msg_payload.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
