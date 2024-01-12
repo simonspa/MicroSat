@@ -5,8 +5,17 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Constellation CMDP Library for Microcontrollers
 
-This is a repo with an implementation of the CMDP protocol for the ESP8266 microcontroller. The project is built using
-PlatformIO:
+This is a repo with an implementation of the CMDP protocol for the ESP8266 microcontroller. Since there is no full
+implementation of the ZMQ library available for microcontroller platforms, this code implements a simplified version of the
+ZMTP 3.0 protocol for PUB sockets "manually".
+
+The repo is structured as follows:
+
+* `src/` contains the main executable, an example of how to use the library
+* `lib/CMDPPublisher` contains the main library
+* `platformio.ini` contains the build parameters and platform description (here: ESP8266)
+
+The project is built using PlatformIO:
 
 ```
 $ pip install platformio
