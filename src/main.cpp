@@ -135,19 +135,27 @@ void loop() {
                     Serial.println("Yes, this is a SUB peer");
                 }
 
-                // Read subscription message
-                zmtp_msg_t msg = { 0 };
-                zmtp_recv (&new_client, &msg);
-                print_msg(&msg);
-                if(msg.size == 1 && msg.data[0] == 1) {
-                    Serial.println("Received subscription command");
-                    subscribed[i] = true;
-                }
-
                 // Once we "accept", the client is no longer tracked by the server, store it in list of clients
                 clients[i] = new_client;
                 break;
             }
+        }
+    }
+
+    // Work with any client that wants something
+    for(byte i = 0; i < 8; i++) {
+        if (clients[i] && clients[i].connected() && clients[i].available()) {
+            // Read message
+            zmtp_msg_t msg = { 0 };
+            zmtp_recv (&clients[i], &msg);
+            print_msg(&msg);
+
+            // Do something with the messages:
+            if(msg.size == 1 && msg.data[0] == 1) {
+                Serial.println("Received subscription command");
+                subscribed[i] = true;
+            }
+
         }
     }
 
