@@ -209,11 +209,13 @@ void CMDPPublisher::zmtp_send(WiFiClient* client, zmtp_msg_t *msg) {
 
 void CMDPPublisher::print_bytes(int bytes, char* buf) {
     if (bytes) {
-        Serial.printf("[%02d] ", bytes);
+        char* line = new char[3 * bytes + 6];
+        sprintf(line, "[%02d] ", bytes);
         for (int i=0;i<bytes;i++) {
-            Serial.printf("|%02X", buf[i]);
+            sprintf(line + i*3 + 5, "|%02X", buf[i]);
         }
-        Serial.println("|");
+        sprintf(line + bytes*3 + 5, "|");
+        LOG_DEBUG(line);
     }
 }
 
