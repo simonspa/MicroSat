@@ -65,13 +65,8 @@ void loop() {
     if ((millis() - time_last) > 1000) {
         time_last = millis();
 
-        std::string msg1 = "This is test message #" + std::to_string(msg_counter++);
-        logger.log("INFO", msg1);
-
-        std::string msg2 = "Thos shall we not go #" + std::to_string(msg_counter);
-        logger.log("INFO", msg2);
-
-        std::string msg3 = "That is an pineapple #" + std::to_string(msg_counter);
-        logger.log("INFO", msg3);
+        logger.log("INFO", "This is test message #" + std::to_string(msg_counter++));
+        logger.log("WARNING", "Thos shall we not go #" + std::to_string(msg_counter));
+        logger.log("STATUS", "That is an pineapple #" + std::to_string(msg_counter));
     }
 }
