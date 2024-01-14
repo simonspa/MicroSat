@@ -52,21 +52,12 @@ class CHIRPManager {
             bool operator<(const RegisteredService& other) const;
         };
 
-
         /**
-         * \brief Return singleton instance of the CHIRP manager
-         * \return CHIRP manager instance
-         */
-        static CHIRPManager& getInstance() {
-            return getInstanceImpl();
-        }
-
-        /**
-         * \brief Initialize the singleton CHIRP manager instance
+         * \brief Constructor for a CHIRP manager
          *
-         * \param udpclient Pointer to the UDP client to use for CHIRPing
+         * \param udpclient UDP client to use for communication
          */
-        static void init(UDP* udpclient);
+        CHIRPManager(UDP& udpclient);
 
         CHIRPManager(CHIRPManager const&) = delete;
         void operator=(CHIRPManager const&) = delete;
@@ -78,7 +69,7 @@ class CHIRPManager {
          * \param port UDP port to listen on
          * \return Boolean indicating the success of the operation
          */
-        static bool begin(uint16_t port);
+        bool begin(uint16_t port);
 
         /**
          * \brief Updating of the CHIRP manager
@@ -87,7 +78,7 @@ class CHIRPManager {
          *
          * \return Boolean indicating the success of the operation
          */
-        static bool update();
+        bool update();
 
         /**
          * \brief Register a service offered by the host in the manager
@@ -122,16 +113,6 @@ class CHIRPManager {
         void UnregisterServices();
 
     private:
-
-        static CHIRPManager& getInstanceImpl(UDP* udpclient = nullptr);
-
-        /**
-         * \brief Constructor for a CHIRP manager
-         *
-         * \param port Port to bind to
-         */
-        CHIRPManager(UDP* udpclient = nullptr);
-
         /**
          * \brief Send a CHIRP broadcast
          *
@@ -147,9 +128,6 @@ class CHIRPManager {
          * CHIRP messages
          */
         void receive_messages();
-
-        // Mark manager as initialized
-        bool initialized_{false};
 
         UDP* udpclient_{nullptr};
 
