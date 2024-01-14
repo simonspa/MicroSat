@@ -3,6 +3,19 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
 
+#include <MD5Builder.h>
+
+MD5Builder _md5;
+
+std::string md5(std::string str) {
+  _md5.begin();
+  _md5.add(str.c_str());
+  _md5.calculate();
+  std::string hash(32, ' ');
+  _md5.getChars(hash.data());
+  return hash;
+}
+
 bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredService& other) const {
     // Sort first by service id
     if(identifier < other.identifier) {
@@ -15,7 +28,11 @@ bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredSe
     return port < other.port;
 }
 
-CHIRPManager::CHIRPManager(UDP& udpclient) : udpclient_(&udpclient) {}
+CHIRPManager::CHIRPManager(UDP& udpclient,
+                           const std::string& group_name,
+                           const std::string& host_name) : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {
+    LOG_DEBUG("Started CHIRPManager for host", host_name.c_str(), "(", host_id_.c_str(), ") in group", group_name.c_str(), "(", group_id_.c_str(), ")");
+}
 
 bool CHIRPManager::begin(uint16_t port) {
     udpclient_->begin(port);

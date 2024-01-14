@@ -59,8 +59,10 @@ class CHIRPManager {
          * \brief Constructor for a CHIRP manager
          *
          * \param udpclient UDP client to use for communication
+         * \param group_name Name of the Constellation this host belongs to
+         * \param host_name Name of this host as identified in the Constellation
          */
-        CHIRPManager(UDP& udpclient);
+        CHIRPManager(UDP& udpclient, const std::string& group_name, const std::string& host_name);
 
         CHIRPManager(CHIRPManager const&) = delete;
         void operator=(CHIRPManager const&) = delete;
@@ -132,10 +134,14 @@ class CHIRPManager {
          */
         void receive_messages();
 
+
         /** Set of registered services */
         std::set<RegisteredService> registered_services_;
 
         /** UDP client used for communication */
         UDP* udpclient_{nullptr};
 
+        // Identifier for this host, MD5-hashed group and host ids
+        std::string group_id_;
+        std::string host_id_;
 };
