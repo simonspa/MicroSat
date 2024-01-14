@@ -34,8 +34,8 @@ CHIRPManager::CHIRPManager(UDP& udpclient,
     LOG_DEBUG("Started CHIRPManager for host", host_name.c_str(), "(", host_id_.c_str(), ") in group", group_name.c_str(), "(", group_id_.c_str(), ")");
 }
 
-bool CHIRPManager::begin(uint16_t port) {
-    udpclient_->begin(port);
+bool CHIRPManager::begin() {
+    udpclient_->begin(CHIRP_PORT);
     return true;
 }
 

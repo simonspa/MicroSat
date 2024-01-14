@@ -2,8 +2,13 @@
 
 #include <set>
 #include <stdint.h>
+#include <string>
 
 #include <Udp.h>
+
+#define CHIRP_MESSAGE_LENGTH 42
+#define CHIRP_IDENTIFIER "CHIRP\x01"
+#define CHIRP_PORT 7123
 
 /**
  * \class CHIRPManager
@@ -71,10 +76,9 @@ class CHIRPManager {
          * \brief Start the CHIRP manager
          * \details This method should be called in the setup() function of the main program.
          *
-         * \param port UDP port to listen on
          * \return Boolean indicating the success of the operation
          */
-        bool begin(uint16_t port);
+        bool begin();
 
         /**
          * \brief Updating of the CHIRP manager
