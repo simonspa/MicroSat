@@ -1,6 +1,7 @@
 #pragma once
 
- #include <stdint.h>
+#include <set>
+#include <stdint.h>
 
 #include <Udp.h>
 
@@ -13,7 +14,7 @@
  * is limited to offering services but not consuming or discovering other services.
  */
 class CHIRPManager {
-    public:
+    private:
         /** CHIRP message type */
         enum class MessageType : uint8_t {
             /** A message with REQUEST type indicates that CHIRP hosts should reply with an OFFER */
@@ -25,6 +26,8 @@ class CHIRPManager {
             /** A message with DEPART type indicates that a service is no longer available */
             DEPART = '\x03',
         };
+
+    public:
 
         /** CHIRP service identifier */
         enum class ServiceIdentifier : uint8_t {
@@ -129,6 +132,10 @@ class CHIRPManager {
          */
         void receive_messages();
 
+        /** Set of registered services */
+        std::set<RegisteredService> registered_services_;
+
+        /** UDP client used for communication */
         UDP* udpclient_{nullptr};
 
 };
