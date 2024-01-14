@@ -3,17 +3,12 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
 
-#include <MD5Builder.h>
-
-MD5Builder _md5;
-
-std::string md5(std::string str) {
-  _md5.begin();
-  _md5.add(str.c_str());
-  _md5.calculate();
-  std::string hash(32, ' ');
-  _md5.getChars(hash.data());
-  return hash;
+MD5Builder md5(std::string str) {
+    MD5Builder _md5;
+    _md5.begin();
+    _md5.add(str.c_str());
+    _md5.calculate();
+    return _md5;
 }
 
 bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredService& other) const {
@@ -31,7 +26,7 @@ bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredSe
 CHIRPManager::CHIRPManager(UDP& udpclient,
                            const std::string& group_name,
                            const std::string& host_name) : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {
-    LOG_DEBUG("Started CHIRPManager for host", host_name.c_str(), "(", host_id_.c_str(), ") in group", group_name.c_str(), "(", group_id_.c_str(), ")");
+    LOG_DEBUG("Started CHIRPManager for host", host_name.c_str(), "in group", group_name.c_str());
 }
 
 bool CHIRPManager::begin() {
@@ -77,4 +72,25 @@ void CHIRPManager::UnregisterServices() {
 
 void CHIRPManager::send_message(MessageType type, RegisteredService service) {
 
+    LOG_DEBUG("Preparing to send CHIRP message of type", (uint8_t)type, "for service", (uint8_t)service.identifier);
+    // Prepare CHIRP beacon
+    uint8_t buffer[CHIRP_MESSAGE_LENGTH];
+    // Identifier
+    memcpy(buffer, CHIRP_IDENTIFIER, 6);
+    // Message type:
+    memcpy(buffer + 6, &type, 1);
+    // Group Id
+    group_id_.getBytes(buffer + 7);
+    // Host Id
+    host_id_.getBytes(buffer + 23);
+    // Service
+    memcpy(buffer + 39, &service.identifier, 1);
+    // Port
+    memcpy(buffer + 40, &service.port, 2);
+
+    LOG_DEBUG("Message:", String((char*)buffer));
+    // Wrap sending the packet to broadcast address:
+    udpclient_->beginPacket(IPAddress(255,255,255,255), CHIRP_PORT);
+    udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
+    udpclient_->endPacket();
 }

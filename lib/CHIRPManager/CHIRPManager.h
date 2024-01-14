@@ -5,6 +5,7 @@
 #include <string>
 
 #include <Udp.h>
+#include <MD5Builder.h>
 
 #define CHIRP_MESSAGE_LENGTH 42
 #define CHIRP_IDENTIFIER "CHIRP\x01"
@@ -146,6 +147,6 @@ class CHIRPManager {
         UDP* udpclient_{nullptr};
 
         // Identifier for this host, MD5-hashed group and host ids
-        std::string group_id_;
-        std::string host_id_;
+        MD5Builder group_id_;
+        MD5Builder host_id_;
 };
