@@ -207,7 +207,10 @@ void CMDPPublisher::log(const Level level,
     }
 
     // First frame: topic
-    std::string topic = "LOG/" + get_level_identifier(level);
+    std::string topic;
+    topic.reserve(4 + 8 + name.size() + 1);
+    topic += "LOG/";
+    topic += get_level_identifier(level);
     if(!name.empty()) {
         topic += "/";
         topic += name;
