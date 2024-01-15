@@ -137,9 +137,6 @@ class CMDPPublisher : public ZMTPSocket {
         // Host name of this CMDP publisher
         std::string host_name_{};
 
-        // Server listening to incoming subscriptions
-        ArduinoWiFiServer publisher_;
-
         // List of clients for opened connections
         std::array<WiFiClient, 8> clients_;
         std::array<bool, 8> clients_active_;

@@ -6,10 +6,13 @@
 #include <ArduinoWiFiServer.h>
 
 class ZMTPSocket {
-public:
-    ZMTPSocket() {};
-
 protected:
+    ZMTPSocket(uint16_t port) : publisher_(port) {};
+
+    bool begin();
+
+    WiFiClient query_clients();
+
     //  ZMTP 3.0 greeting (64 bytes)
     typedef struct {
         byte signature [10];
@@ -36,4 +39,9 @@ protected:
     static void print_bytes(int bytes, char* buf);
     // Print content of ZMQ message as bytes verbatim
     static void print_msg(zmtp_msg_t* msg);
+
+private:
+
+    // Server listening to incoming subscriptions
+    ArduinoWiFiServer publisher_;
 };

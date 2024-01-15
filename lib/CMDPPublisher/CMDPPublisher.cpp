@@ -6,7 +6,7 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CMDPPublisher::CMDPPublisher(const std::string& host_name, uint16_t port, NTPClient* ntp_client) : host_name_(host_name), publisher_(port), time_client_(ntp_client) {}
+CMDPPublisher::CMDPPublisher(const std::string& host_name, uint16_t port, NTPClient* ntp_client) : ZMTPSocket(port), host_name_(host_name), time_client_(ntp_client) {}
 
 CMDPPublisher& CMDPPublisher::getInstanceImpl(const std::string& host_name, uint16_t port, NTPClient* ntp_client) {
     static CMDPPublisher instance{ host_name, port, ntp_client };
@@ -20,8 +20,7 @@ void CMDPPublisher::init(const std::string& host_name, uint16_t port, NTPClient*
 }
 
 bool CMDPPublisher::begin() {
-    CMDPPublisher::getInstance().publisher_.begin();
-    return true;
+    return CMDPPublisher::getInstance().ZMTPSocket::begin();
 }
 
 bool CMDPPublisher::update() {
@@ -33,7 +32,7 @@ bool CMDPPublisher::update() {
 
 void CMDPPublisher::handle_connect() {
     // Accept new clients as soon as they have sent their greeting
-    WiFiClient new_client = publisher_.accept();
+    WiFiClient new_client = query_clients();
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients_[i]) {
@@ -41,66 +40,10 @@ void CMDPPublisher::handle_connect() {
                 subscriptions_[i].clear();
                 update_logging_level();
 
-                LOG_INFO("Received connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
+                LOG_INFO("Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
 
-                // Send greeting (64 octets)
-                static zmtp_greeting_t outgoing = {
-                    { 0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0x7F },
-                    { 3, 0 },
-                    { 'N', 'U', 'L', 'L', 0 },
-                    { 0 },
-                    { 0 }
-                };
-
-                zmtp_greeting_t incoming;
-
-                // Send our signature and read peer signature
-                new_client.write(outgoing.signature, sizeof(outgoing.signature));
-                int iBytes = new_client.readBytes(incoming.signature, sizeof(incoming.signature));
-                if(iBytes != sizeof(outgoing.signature) || memcmp(outgoing.signature, incoming.signature, 10)) {
-                    LOG_ERROR("Incompatible ZMTP signature");
-                    break;
-                }
-                LOG_DEBUG("Verified ZMTP signature match");
-
-                // Send and read versions - only compare major version
-                new_client.write(outgoing.version, sizeof(outgoing.version));
-                iBytes = new_client.readBytes(incoming.version, sizeof(incoming.version));
-                if(iBytes != sizeof(outgoing.version) || outgoing.version[0] != incoming.version[0]) {
-                    LOG_ERROR("Incompatible ZMTP version received:", incoming.version[0]);
-                    break;
-                }
-                LOG_DEBUG("Verified ZMTP version match");
-
-                // Send and receive the remainder of the greeting
-                new_client.write(outgoing.mechanism, sizeof(outgoing.mechanism));
-                new_client.write(outgoing.as_server, sizeof(outgoing.as_server));
-                new_client.write(outgoing.filler, sizeof(outgoing.filler));
-                new_client.readBytes(incoming.mechanism, sizeof(incoming.mechanism));
-                new_client.readBytes(incoming.as_server, sizeof(incoming.as_server));
-                new_client.readBytes(incoming.filler, sizeof(incoming.filler));
-
-                // Do NULL security handshake (0x4 for command, size 25)
-                zmtp_msg_t handshake = {
-                    .flags = 0x4,
-                    .size = 25
-                };
-                // Message content:
-                // command size (5) and command ("READY")
-                // property size (11) and property ("Socket-Type")
-                // filler (3x 0), value size (3) and value ("PUB")
-                memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00\x03\x50\x55\x42", 25);
-                zmtp_send(&new_client, &handshake);
-
-                // Read handshake from subscriber
-                zmtp_recv(&new_client, &handshake);
-                print_msg(&handshake);
-                if(handshake.size == 25 && handshake.data[22] == 'S' && handshake.data[23] == 'U' && handshake.data[24] == 'B') {
-                    LOG_DEBUG("Verified that remote peer is SUB socket, accepting.");
-                    clients_[i] = new_client;
-                    clients_active_[i] = true;
-                }
-
+                clients_[i] = new_client;
+                clients_active_[i] = true;
                 break;
             }
         }
