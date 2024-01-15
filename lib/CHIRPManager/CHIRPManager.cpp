@@ -107,9 +107,9 @@ void CHIRPManager::receive_messages() {
     group_id_.getBytes(my_group);
     if(memcmp(buffer + 7, my_group, 16)) {
         LOG_DEBUG("Received CHIRP beacon from different group ID - discarding");
+        return;
     }
     LOG_DEBUG("CHIRP beacon has matching group ID", group_id_.toString());
-
 
     // Read service id:
     auto service_id = ServiceIdentifier(buffer[39]);
