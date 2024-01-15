@@ -137,8 +137,11 @@ class CHIRPManager {
          *
          * \details This method will process received CHIRP broadcast messages such as REQUESTs and respond with appropriate
          * CHIRP messages
+         *
+         * \retval true If a CHIRP beacon was received and processed correctly
+         * \retval false If no CHIRP beacon was received or it was malformed
          */
-        void receive_messages();
+        bool receive_messages();
 
 
         /** Set of registered services */

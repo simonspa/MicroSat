@@ -36,8 +36,7 @@ bool CHIRPManager::begin() {
 }
 
 bool CHIRPManager::update() {
-    receive_messages();
-    return true;
+    return receive_messages();
 }
 
 bool CHIRPManager::RegisterService(ServiceIdentifier service_id, uint16_t port) {
@@ -71,15 +70,15 @@ void CHIRPManager::UnregisterServices() {
     registered_services_.clear();
 }
 
-void CHIRPManager::receive_messages() {
+bool CHIRPManager::receive_messages() {
     auto packet_size = udpclient_->parsePacket();
     if(!packet_size) {
-        return;
+        return false;
     }
 
     if(packet_size != CHIRP_MESSAGE_LENGTH) {
         LOG_DEBUG("Received UDP packet with incorrect message length", packet_size, "- discarding");
-        return;
+        return false;
     }
 
     // Read packet from buffer
@@ -90,7 +89,7 @@ void CHIRPManager::receive_messages() {
     // Verify the incoming packet:
     if(memcmp(buffer, CHIRP_IDENTIFIER, 6)) {
         LOG_DEBUG("Received UDP packet with incorrect protocol identifier - discarding");
-        return;
+        return false;
     }
     LOG_DEBUG("Received CHIRP beacon with identifier ", CHIRP_IDENTIFIER);
 
@@ -98,7 +97,7 @@ void CHIRPManager::receive_messages() {
     auto type = MessageType(buffer[6]);
     if(type != MessageType::REQUEST) {
         LOG_DEBUG("Received CHIRP beacon with message type", (uint8_t)type, "- discarding");
-        return;
+        return true;
     }
     LOG_DEBUG("CHIRP beacon type is", (uint8_t)type);
 
@@ -107,7 +106,7 @@ void CHIRPManager::receive_messages() {
     group_id_.getBytes(my_group);
     if(memcmp(buffer + 7, my_group, 16)) {
         LOG_DEBUG("Received CHIRP beacon from different group ID - discarding");
-        return;
+        return true;
     }
     LOG_DEBUG("CHIRP beacon has matching group ID", group_id_.toString());
 
@@ -121,6 +120,7 @@ void CHIRPManager::receive_messages() {
             send_message(MessageType::OFFER, service, udpclient_->remoteIP());
         }
     }
+    return true;
 }
 
 void CHIRPManager::send_message(MessageType type, RegisteredService service, IPAddress addr) {
