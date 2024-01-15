@@ -26,7 +26,8 @@ bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredSe
 CHIRPManager::CHIRPManager(UDP& udpclient,
                            const std::string& group_name,
                            const std::string& host_name) : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {
-    LOG_DEBUG("Started CHIRPManager for host", host_name.c_str(), "in group", group_name.c_str());
+    LOG_DEBUG("Started CHIRPManager for host", host_name.c_str(), "(", host_id_.toString(),
+              ") in group", group_name.c_str(), "(", group_id_.toString(), ")");
 }
 
 bool CHIRPManager::begin() {
@@ -77,7 +78,7 @@ void CHIRPManager::receive_messages() {
     }
 
     if(packet_size != CHIRP_MESSAGE_LENGTH) {
-        LOG_DEBUG("Received UDP packet with incorrect message length", packet_size, "discarding");
+        LOG_DEBUG("Received UDP packet with incorrect message length", packet_size, "- discarding");
         return;
     }
 
@@ -88,17 +89,26 @@ void CHIRPManager::receive_messages() {
 
     // Verify the incoming packet:
     if(memcmp(buffer, CHIRP_IDENTIFIER, 6)) {
-        LOG_DEBUG("Received UDP packet with incorrect protocol identifier, discarding");
+        LOG_DEBUG("Received UDP packet with incorrect protocol identifier - discarding");
         return;
     }
+    LOG_DEBUG("Received CHIRP beacon with identifier ", CHIRP_IDENTIFIER);
 
     // Read message type:
     auto type = MessageType(buffer[6]);
     if(type != MessageType::REQUEST) {
-        LOG_DEBUG("Received CHIRP packet with message type", (uint8_t)type, "- discarding");
+        LOG_DEBUG("Received CHIRP beacon with message type", (uint8_t)type, "- discarding");
+        return;
     }
+    LOG_DEBUG("CHIRP beacon type is", (uint8_t)type);
 
     // Compare group ID:
+    byte my_group[16];
+    group_id_.getBytes(my_group);
+    if(memcmp(buffer + 7, my_group, 16)) {
+        LOG_DEBUG("Received CHIRP beacon from different group ID - discarding");
+    }
+    LOG_DEBUG("CHIRP beacon has matching group ID", group_id_.toString());
 
 
     // Read service id:
