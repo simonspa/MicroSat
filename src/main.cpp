@@ -7,16 +7,21 @@
 #include <ESP8266WiFi.h>
 #include <NTPClient.h>
 #include <WiFiUdp.h>
+#include <CHIRPManager.h>
 #include <CMDPPublisher.h>
 
 const char* ssid = STASSID;
 const char* password = STAPSK;
 
 std::string hostname = "esp8266satellite";
+std::string groupname = "cnstln1";
 
 // Prepare NTP client to get current time
 WiFiUDP ntpUDP;
 NTPClient timeClient(ntpUDP);
+
+WiFiUDP chirpUDP;
+CHIRPManager chirper(chirpUDP, groupname, hostname);
 
 void setup() {
 
@@ -38,7 +43,6 @@ void setup() {
         Serial.print(".");
     }
 
-
     IPAddress ip = WiFi.localIP();
     Serial.println();
     LOG_INFO("Connected to WiFi network.");
@@ -49,6 +53,12 @@ void setup() {
 
     // Start the server
     CMDPPublisher::begin();
+
+    // Start the CHIRP manager:
+    chirper.begin();
+
+    // Register a service - this also sends the OFFER CHIRP beacon
+    chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, 5556);
 }
 
 static long time_last = 0;
@@ -57,6 +67,9 @@ static int msg_counter = 0;
 void loop() {
     // Update local time
     timeClient.update();
+
+    // Process CHIRP requests:
+    bool chup = chirper.update();
 
     // Update subscriptions etc
     CMDPPublisher::update();
