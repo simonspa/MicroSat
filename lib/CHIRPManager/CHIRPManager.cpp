@@ -70,7 +70,50 @@ void CHIRPManager::UnregisterServices() {
     registered_services_.clear();
 }
 
-void CHIRPManager::send_message(MessageType type, RegisteredService service) {
+void CHIRPManager::receive_messages() {
+    auto packet_size = udpclient_->parsePacket();
+    if(!packet_size) {
+        return;
+    }
+
+    if(packet_size != CHIRP_MESSAGE_LENGTH) {
+        LOG_DEBUG("Received UDP packet with incorrect message length", packet_size, "discarding");
+        return;
+    }
+
+    // Read packet from buffer
+    LOG_DEBUG("Received UDP packet of size", packet_size, "from", udpclient_->remoteIP());
+    uint8_t buffer[CHIRP_MESSAGE_LENGTH];
+    udpclient_->read(buffer, CHIRP_MESSAGE_LENGTH);
+
+    // Verify the incoming packet:
+    if(memcmp(buffer, CHIRP_IDENTIFIER, 6)) {
+        LOG_DEBUG("Received UDP packet with incorrect protocol identifier, discarding");
+        return;
+    }
+
+    // Read message type:
+    auto type = MessageType(buffer[6]);
+    if(type != MessageType::REQUEST) {
+        LOG_DEBUG("Received CHIRP packet with message type", (uint8_t)type, "- discarding");
+    }
+
+    // Compare group ID:
+
+
+    // Read service id:
+    auto service_id = ServiceIdentifier(buffer[39]);
+
+    // Try to find a matching service and send offer:
+    for(const auto& service : registered_services_) {
+        if(service.identifier == service_id) {
+            LOG_DEBUG("Found matching registered service, sending OFFER beacon");
+            send_message(MessageType::OFFER, service, udpclient_->remoteIP());
+        }
+    }
+}
+
+void CHIRPManager::send_message(MessageType type, RegisteredService service, IPAddress addr) {
 
     LOG_DEBUG("Preparing to send CHIRP message of type", (uint8_t)type, "for service", (uint8_t)service.identifier);
     // Prepare CHIRP beacon
@@ -90,7 +133,7 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service) {
 
     LOG_DEBUG("Message:", String((char*)buffer));
     // Wrap sending the packet to broadcast address:
-    udpclient_->beginPacket(IPAddress(255,255,255,255), CHIRP_PORT);
+    udpclient_->beginPacket(addr, CHIRP_PORT);
     udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
     udpclient_->endPacket();
 }

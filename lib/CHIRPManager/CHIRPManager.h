@@ -128,8 +128,9 @@ class CHIRPManager {
          *
          * \param type CHIRP broadcast message type
          * \param service Service with identifier and port
+         * \param addr Remote IP address to send or broadcast packet to
          */
-        void send_message(MessageType type, RegisteredService service);
+        void send_message(MessageType type, RegisteredService service, IPAddress addr = IPAddress(255,255,255,255));
 
         /**
          * \brief Receive and process a CHIRP broadcast
