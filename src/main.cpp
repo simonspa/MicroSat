@@ -1,3 +1,5 @@
+#include "config.h"
+
 #include <string>
 
 // Define log level:
@@ -9,12 +11,6 @@
 #include <WiFiUdp.h>
 #include <CHIRPManager.h>
 #include <CMDPPublisher.h>
-
-const char* ssid = STASSID;
-const char* password = STAPSK;
-
-std::string hostname = "esp8266satellite";
-std::string groupname = "cnstln1";
 
 // Prepare NTP client to get current time
 WiFiUDP ntpUDP;
@@ -32,11 +28,11 @@ void setup() {
     Serial.begin(115200);
 
     Serial.println();
-    LOG_INFO("Connecting to ", ssid);
+    LOG_INFO("Connecting to ", wifi_ssid);
 
     // Connecting to WiFi
     WiFi.setHostname(hostname.c_str());
-    WiFi.begin(ssid, password);
+    WiFi.begin(wifi_ssid, wifi_password);
 
     while (WiFi.status() != WL_CONNECTED) {
         delay(500);
@@ -69,7 +65,7 @@ void loop() {
     timeClient.update();
 
     // Process CHIRP requests:
-    bool chup = chirper.update();
+    chirper.update();
 
     // Update subscriptions etc
     CMDPPublisher::update();
