@@ -2,6 +2,7 @@
 
 #include <array>
 #include <set>
+#include <stdint.h>
 #include <string>
 
 #include "Arduino.h"
