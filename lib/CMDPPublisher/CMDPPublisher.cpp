@@ -6,17 +6,17 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CMDPPublisher::CMDPPublisher(bool initialized, uint16_t port, NTPClient* ntp_client) : initialized_(initialized), publisher_(port), time_client_(ntp_client) {}
+CMDPPublisher::CMDPPublisher(const std::string& host_name, uint16_t port, NTPClient* ntp_client) : host_name_(host_name), publisher_(port), time_client_(ntp_client) {}
 
-CMDPPublisher& CMDPPublisher::getInstanceImpl(bool initialized, uint16_t port, NTPClient* ntp_client) {
-    static CMDPPublisher instance{ initialized, port, ntp_client };
-    ASSERT(instance.initialized_ == true);
+CMDPPublisher& CMDPPublisher::getInstanceImpl(const std::string& host_name, uint16_t port, NTPClient* ntp_client) {
+    static CMDPPublisher instance{ host_name, port, ntp_client };
+    ASSERT(!instance.host_name_.empty());
     return instance;
 }
 
-void CMDPPublisher::init(uint16_t port, NTPClient* ntp_client) {
+void CMDPPublisher::init(const std::string& host_name, uint16_t port, NTPClient* ntp_client) {
     LOG_TRACE("Initializing CMDPPublisher");
-    getInstanceImpl(true, port, ntp_client);
+    getInstanceImpl(host_name, port, ntp_client);
 }
 
 bool CMDPPublisher::begin() {
@@ -220,9 +220,6 @@ void CMDPPublisher::log(const Level level,
 
     // Second frame: header, msgpack
     zmtp_msg_t msg_header { 0 };
-    MsgPack::str_t protocol = "CMDP\01";
-    MsgPack::str_t sender = WiFi.hostname();
-
     MsgPack::object::timespec timestamp;
     if(time_client_) {
         timestamp = {time_client_->getEpochTime(), 0};
@@ -230,11 +227,12 @@ void CMDPPublisher::log(const Level level,
         int64_t ts = millis();
         timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
     }
-    MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{{"one", "hm"}, {"two", "maybe"}, {"three", "tomorrow"}};
+    // Empty set of tags
+    MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{};
 
     // serialize to msgpack
     MsgPack::Packer header_packer;
-    header_packer.serialize(protocol, sender, timestamp, tags);
+    header_packer.serialize(CMDP_IDENTIFIER, host_name_.c_str(), timestamp, tags);
     memcpy(msg_header.data, header_packer.data(), header_packer.size());
     msg_header.size = header_packer.size();
     msg_header.flags = '\x1'; // SNDMORE

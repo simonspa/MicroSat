@@ -9,6 +9,8 @@
 #include <ArduinoWiFiServer.h>
 #include <NTPClient.h>
 
+#define CMDP_IDENTIFIER "CMDP\x01"
+
 class CMDPPublisher {
     public:
         enum class Level : int {
@@ -33,10 +35,11 @@ class CMDPPublisher {
         /**
          * \brief Initialize the singleton logger instance
          *
+         * \param host_name Name of the CMDP host
          * \param port Port to bind to
          * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
          */
-        static void init(uint16_t port, NTPClient* ntp_client);
+        static void init(const std::string& host_name, uint16_t port, NTPClient* ntp_client);
 
         CMDPPublisher(CMDPPublisher const&) = delete;
         void operator=(CMDPPublisher const&) = delete;
@@ -104,7 +107,7 @@ class CMDPPublisher {
 
     private:
 
-        static CMDPPublisher& getInstanceImpl(bool initialized = false, uint16_t port = 0, NTPClient* ntp_client = nullptr);
+        static CMDPPublisher& getInstanceImpl(const std::string& host_name = "", uint16_t port = 0, NTPClient* ntp_client = nullptr);
 
         /**
          * \brief Constructor for a CMDPv1 publisher
@@ -112,10 +115,11 @@ class CMDPPublisher {
          * A NTPClient pointer can be passed to allow sending of timestamps, if none is present, the time since start-up of
          * the device will be sent.
          *
+         * \param host_name Name of the CMDP host
          * \param port Port to bind to
          * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
          */
-        CMDPPublisher(bool initialized = false, uint16_t port = 0, NTPClient* ntp_client = nullptr);
+        CMDPPublisher(const std::string& host_name = "", uint16_t port = 0, NTPClient* ntp_client = nullptr);
 
         //  ZMTP 3.0 greeting (64 bytes)
         typedef struct {
@@ -155,8 +159,8 @@ class CMDPPublisher {
 
         std::string get_level_identifier(Level lvl);
 
-        // Mark logger as initialized
-        bool initialized_{false};
+        // Host name of this CMDP publisher
+        std::string host_name_{};
 
         // Server listening to incoming subscriptions
         ArduinoWiFiServer publisher_;

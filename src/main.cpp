@@ -26,7 +26,7 @@ CHIRPManager chirper(chirpUDP, groupname, hostname);
 void setup() {
 
     // Prepare one server listening to incoming subscriptions
-    CMDPPublisher::init(5556, &timeClient);
+    CMDPPublisher::init(hostname, 5556, &timeClient);
 
     // Set up serial console
     Serial.begin(115200);
