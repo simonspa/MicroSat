@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ZMTPSocket.h"
+
 #include <array>
 #include <set>
 #include <stdint.h>
@@ -11,7 +13,7 @@
 
 #define CMDP_IDENTIFIER "CMDP\x01"
 
-class CMDPPublisher {
+class CMDPPublisher : public ZMTPSocket {
     public:
         enum class Level : int {
             TRACE = 0,
@@ -22,7 +24,6 @@ class CMDPPublisher {
             CRITICAL = 5,
             OFF = 6,
         };
-
 
         /**
          * \brief Return singleton instance of the logger
@@ -121,22 +122,6 @@ class CMDPPublisher {
          */
         CMDPPublisher(const std::string& host_name = "", uint16_t port = 0, NTPClient* ntp_client = nullptr);
 
-        //  ZMTP 3.0 greeting (64 bytes)
-        typedef struct {
-            byte signature [10];
-            byte version [2];
-            byte mechanism [20];
-            byte as_server [1];
-            byte filler [31];
-        } zmtp_greeting_t;
-
-        //  ZMTP 2.0 or 3.0 short frame
-        typedef struct {
-            byte flags;
-            byte size;
-            char data [255];
-        } zmtp_msg_t;
-
         // Register new clients and perform handshake
         void handle_connect();
         // Handle all incoming messages from clients (subscriptions, unsubscription, ...)
@@ -146,16 +131,6 @@ class CMDPPublisher {
 
         // Update the global logging level from the lowest subscription level we have
         void update_logging_level();
-
-        // Helper to receive ZMQ messages. First reads the message length and then accordingly many bytes
-        static void zmtp_recv(WiFiClient* client, zmtp_msg_t *msg);
-        // Helper to send ZMQ messages
-        static void zmtp_send(WiFiClient* client, zmtp_msg_t *msg);
-
-        // Print bytes from buffer verbatim
-        static void print_bytes(int bytes, char* buf);
-        // Print content of ZMQ message as bytes verbatim
-        static void print_msg(zmtp_msg_t* msg);
 
         std::string get_level_identifier(Level lvl);
 
