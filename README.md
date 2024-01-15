@@ -1,11 +1,15 @@
 <!--
-SPDX-FileCopyrightText: 2024 DESY and the Constellarion authors
+SPDX-FileCopyrightText: 2024 DESY and the Constellation authors
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# Constellation CMDP Library for Microcontrollers
+# MicroSat
+## A Minimalist Implementation of a Constellation Satellite for Microcontrollers
 
-This is a repo with an implementation of the CMDP protocol for the ESP8266 microcontroller. Since there is no full
+This is repository contains a minimalist implementation of a Constellation satellite for microcontrollers of the ESP family.
+
+
+the CMDP protocol for the ESP8266 microcontroller. Since there is no full
 implementation of the ZMQ library available for microcontroller platforms, this code implements a simplified version of the
 ZMTP 3.0 protocol for PUB sockets "manually".
 
@@ -13,9 +17,13 @@ ZMTP 3.0 protocol for PUB sockets "manually".
 
 This is a PlatformIO project. Accordingly, the repo is structured as follows:
 
+* `include.config.h` is the configuration file which contains e.g WiFi credentials and host names
 * `src/` contains the main executable, an example of how to use the library
-* `lib/CMDPPublisher` contains the main library
+* `lib/ZMTPSocket` contains the very basic implementation of the ZMTP protocol for message exchange with ZeroMQ sockets
+* `lib/CMDPPublisher` contains the CMDP library for publishing log messages and statistics to the Constellation
+* `lib/CHRIP` contains a `OFFER`-only implementation of the CHIRP protocol
 * `platformio.ini` contains the build parameters and platform description (here: ESP8266)
+
 
 # Protocol information
 
