@@ -11,7 +11,11 @@ stages:
 before_script:
   - "pip install -U platformio"
 
-job:
+esp8266:
   stage: test
   script: "pio run -e nodemcuv2"
+
+esp32:
+  stage: test
+  script: "pio run -e esp32-poe-iso"
 
