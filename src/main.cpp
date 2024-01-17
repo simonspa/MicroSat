@@ -6,7 +6,14 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_INFO
 #include <DebugLog.h>
 
+#if defined(ESP8266)
 #include <ESP8266WiFi.h>
+#elif defined(ESP32)
+#include <WiFi.h>
+#else
+#error "Detected neither ESP8266 nor ESP32"
+#endif
+
 #include <NTPClient.h>
 #include <WiFiUdp.h>
 #include <CHIRPManager.h>
