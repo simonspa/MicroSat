@@ -3,7 +3,15 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
 
+#if defined(ESP8266)
 #include <ArduinoWiFiServer.h>
+using ZServer = ArduinoWiFiServer;
+#elif defined(ESP32)
+#include <WiFiServer.h>
+using ZServer = WiFiServer;
+#else
+#error "Detected neither ESP8266 nor ESP32"
+#endif
 
 class ZMTPSocket {
 protected:
@@ -42,5 +50,5 @@ private:
     } zmtp_greeting_t;
 
     // Server listening to incoming subscriptions
-    ArduinoWiFiServer publisher_;
+    ZServer publisher_;
 };
