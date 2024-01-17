@@ -7,8 +7,6 @@
 #include <stdint.h>
 #include <string>
 
-#include "Arduino.h"
-#include <ArduinoWiFiServer.h>
 #include <NTPClient.h>
 
 #define CMDP_IDENTIFIER "CMDP\x01"
