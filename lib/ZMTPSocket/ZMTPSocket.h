@@ -6,9 +6,11 @@
 #if defined(ESP8266)
 #include <ArduinoWiFiServer.h>
 using ZServer = ArduinoWiFiServer;
+using ZClient = WiFiClient;
 #elif defined(ESP32)
 #include <WiFiServer.h>
 using ZServer = WiFiServer;
+using ZClient = WiFiClient;
 #else
 #error "Detected neither ESP8266 nor ESP32"
 #endif
@@ -19,7 +21,7 @@ protected:
 
     bool begin();
 
-    WiFiClient query_clients();
+    ZClient query_clients();
 
     //  ZMTP 2.0 or 3.0 short frame
     typedef struct {
@@ -29,9 +31,9 @@ protected:
     } zmtp_msg_t;
 
     // Helper to receive ZMQ messages. First reads the message length and then accordingly many bytes
-    static void zmtp_recv(WiFiClient* client, zmtp_msg_t *msg);
+    static void zmtp_recv(ZClient* client, zmtp_msg_t *msg);
     // Helper to send ZMQ messages
-    static void zmtp_send(WiFiClient* client, zmtp_msg_t *msg);
+    static void zmtp_send(ZClient* client, zmtp_msg_t *msg);
 
     // Print bytes from buffer verbatim
     static void print_bytes(int bytes, char* buf);

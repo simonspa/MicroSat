@@ -5,8 +5,8 @@ bool ZMTPSocket::begin() {
     return true;
 }
 
-WiFiClient ZMTPSocket::query_clients() {
-    WiFiClient new_client = publisher_.accept();
+ZClient ZMTPSocket::query_clients() {
+    ZClient new_client = publisher_.accept();
     if(new_client) {
         LOG_DEBUG("Received connection from client at", new_client.remoteIP(), ":", new_client.remotePort());
 
@@ -70,12 +70,12 @@ WiFiClient ZMTPSocket::query_clients() {
     return {};
 }
 
-void ZMTPSocket::zmtp_recv(WiFiClient* client, zmtp_msg_t *msg) {
+void ZMTPSocket::zmtp_recv(ZClient* client, zmtp_msg_t *msg) {
     client->readBytes((byte *)msg, 2);
     client->readBytes(msg->data, msg->size);
 }
 
-void ZMTPSocket::zmtp_send(WiFiClient* client, zmtp_msg_t *msg) {
+void ZMTPSocket::zmtp_send(ZClient* client, zmtp_msg_t *msg) {
     client->write((byte *)msg, msg->size + 2);
     client->flush();
 }

@@ -32,7 +32,7 @@ bool CMDPPublisher::update() {
 
 void CMDPPublisher::handle_connect() {
     // Accept new clients as soon as they have sent their greeting
-    WiFiClient new_client = query_clients();
+    auto new_client = query_clients();
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients_[i]) {
@@ -61,7 +61,7 @@ void CMDPPublisher::handle_disconnect() {
             clients_[i].stop();
             clients_active_[i] = false;
             subscriptions_[i].clear();
-            clients_[i] = WiFiClient();
+            clients_[i] = ZClient();
             update_logging_level();
         }
     }
