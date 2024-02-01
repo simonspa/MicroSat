@@ -173,44 +173,35 @@ void CMDPPublisher::log(const Level level,
         int64_t ts = millis();
         timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
     }
-    // Empty set of tags
-    MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> tags{};
 
     // serialize to msgpack
     MsgPack::Packer header_packer;
-    header_packer.serialize(CMDP_IDENTIFIER, host_name_.c_str(), timestamp, tags);
+    if(level != Level::TRACE) {
+        header_packer.serialize(CMDP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t>{});
+    } else {
+        // Add source location for TRACE
+        struct payload_t {
+            MsgPack::str_t key_file {"filename"}; MsgPack::str_t file;
+            MsgPack::str_t key_func {"funcname"}; MsgPack::str_t func;
+            MsgPack::str_t key_line {"lineno"}; int64_t line;
+            MSGPACK_DEFINE_MAP(key_file, file, key_func, func, key_line, line);
+        };
+
+        payload_t payload{
+            .file = MsgPack::str_t(file.c_str()),
+            .func = MsgPack::str_t(function),
+            .line = static_cast<int64_t>(line)
+        };
+        header_packer.serialize(CMDP_IDENTIFIER, host_name_.c_str(), timestamp, payload);
+    }
     memcpy(msg_header.data, header_packer.data(), header_packer.size());
     msg_header.size = header_packer.size();
     msg_header.flags = '\x1'; // SNDMORE
 
     // Third frame: message
     zmtp_msg_t msg_payload { 0 };
-    MsgPack::Packer payload_packer;
-
-    if(level != Level::TRACE) {
-        MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> payload{{"msg", MsgPack::str_t(logmsg.c_str())}};
-        payload_packer.serialize(payload);
-    } else {
-        // Add source location for TRACE
-        struct payload_t {
-            MsgPack::str_t key_msg {"msg"}; MsgPack::str_t msg;
-            MsgPack::str_t key_file {"filename"}; MsgPack::str_t file;
-            MsgPack::str_t key_func {"funcname"}; MsgPack::str_t func;
-            MsgPack::str_t key_line {"lineno"}; int64_t line;
-            MSGPACK_DEFINE_MAP(key_msg, msg, key_file, file, key_func, func, key_line, line);
-        };
-
-        payload_t payload{
-            .msg = MsgPack::str_t(logmsg.c_str()),
-            .file = MsgPack::str_t(file.c_str()),
-            .func = MsgPack::str_t(function),
-            .line = static_cast<int64_t>(line)
-        };
-        payload_packer.serialize(payload);
-    }
-
-    memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
-    msg_payload.size = payload_packer.size();
+    strcpy(msg_payload.data, logmsg.c_str());
+    msg_payload.size = topic.size();
     LOG_TRACE("Prepared:", msg_payload.data);
 
     for(byte i = 0; i < 8; i++) {
