@@ -201,7 +201,7 @@ void CMDPPublisher::log(const Level level,
     // Third frame: message
     zmtp_msg_t msg_payload { 0 };
     strcpy(msg_payload.data, logmsg.c_str());
-    msg_payload.size = topic.size();
+    msg_payload.size = logmsg.size();
     LOG_TRACE("Prepared:", msg_payload.data);
 
     for(byte i = 0; i < 8; i++) {
