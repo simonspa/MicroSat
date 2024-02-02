@@ -46,7 +46,39 @@ This is a PlatformIO project. Accordingly, the repo is structured as follows:
 * `platformio.ini` contains the build parameters and platform description (here: ESP8266)
 
 
-# CMDPPublisher:
+# CHIRP
+
+This is a `OFFER`-only implementation of the Constellation Host Identification & Reconnaissance Protocol (CHIRP). It is not
+possible to discover other services or to send `REQUEST` beacons with this library. It can only send `OFFER` beacons, both
+upon startup and when receiving `REQUEST` beacons from other CHIRP hosts.
+
+One important limitation of microcontrollers is that we do not have a "clean shutdown" mechanism. The code will simply run
+until power is cut or the controller is reset via its hardware reset pin. Hence, this CHIRP-implementation *cannot* send
+`DEPART` beacons when a service is not available anymore.
+
+The CHIRP library can be used as follows:
+
+```cpp
+// UDP service
+WiFiUDP chirpUDP;
+// CHIRP service, groupname is the name of the Constellation, hostname the identifier of this machine:
+CHIRPManager chirper(chirpUDP, groupname, hostname);
+
+void setup() {
+    // Start the CHIRP manager:
+    chirper.begin();
+
+    // Register a service - this also sends the OFFER CHIRP beacon.
+    chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
+}
+
+void loop() {
+    // Process pending CHIRP requests:
+    chirper.update();
+}
+```
+
+# CMDPPublisher
 
 This a limited implementation of the Constellation Monitoring Distribution Protocol (CMDP) v1. It uses the `ZMTPSocket`
 implementation described in detail below.
