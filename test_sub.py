@@ -1,64 +1,50 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
+
+import argparse
 import sys
-import zmq
-import time
+
 import msgpack
-import signal
-import sys
+import zmq
 
+if __name__ == '__main__':
+    # Parse optional port
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--port', nargs='?', default=49152)
+    parser.add_argument('--ip', type=str, nargs='?', default="127.0.0.1")
+    parser.add_argument('--level', type=str, nargs='*', default="LOG")
+    options = parser.parse_args()
 
-ip = "192.168.179.12"
-port = "5556"
-topic = "LOG/"
+    # Prepare our context and subscriber
+    context = zmq.Context()
+    subscriber = zmq.Socket(context, zmq.SUB)
+    subscriber.connect(f'tcp://{options.ip}:{options.port}')
 
-if len(sys.argv) > 1:
-    ip = sys.argv[1]
+    # Subscribe to all LOG message
+    for lvl in options.level:
+        subscriber.setsockopt_string(zmq.SUBSCRIBE, lvl)
 
-if len(sys.argv) > 2:
-    port =  sys.argv[2]
-    int(port)
-
-if len(sys.argv) > 3:
-    topic =  sys.argv[3]
-    
-# Socket to talk to server
-context = zmq.Context()
-socket = context.socket(zmq.SUB)
-
-def signal_handler(sig, frame):
-    print('Disconnecting!')
-    socket.close();
-    sys.exit(0)
-
-signal.signal(signal.SIGINT, signal_handler)
-
-print ("Subscribe...")
-socket.setsockopt_string(zmq.SUBSCRIBE, topic)
-
-socket.connect("tcp://%s:%s" % (ip, port))
-
-print ("Subscribed!")
-
-while True:
-    recv_msgs = socket.recv_multipart()
-    if len(recv_msgs) != 3:
-        print('Failed receiving message')
-        sys.exit(1)
-
-    topic = recv_msgs[0].decode('utf-8')
-    unpacker = msgpack.Unpacker()
-    unpacker.feed(recv_msgs[1])
-    protocol = unpacker.unpack()
-    sender = unpacker.unpack()
-    time = unpacker.unpack()
-    tags = unpacker.unpack()
-    unpacker.feed(recv_msgs[2])
-    payload = unpacker.unpack()
-
-    print(f'\nGot message with topic {topic}')
-    print(f'Header:  {protocol[:4]}{ord(protocol[4])}')
-    print(f'Sender:  {sender}')
-    print(f'Time:    {time.to_datetime()}')
-    print(f'Tags:    {tags}')
-    print(f'Payload: {payload}')
-
+    print(f'Starting to listen to {options.port}')
+    while True:
+        # We except three frames
+        recv_msgs = subscriber.recv_multipart()
+        if len(recv_msgs) != 3:
+            print('Failed receiving message')
+            sys.exit(1)
+        # Read topic
+        topic = recv_msgs[0].decode('utf-8')
+        # Read header
+        unpacker_header = msgpack.Unpacker()
+        unpacker_header.feed(recv_msgs[1])
+        protocol = unpacker_header.unpack()
+        sender = unpacker_header.unpack()
+        time = unpacker_header.unpack()
+        tags = unpacker_header.unpack()
+        # Read payload
+        msg = recv_msgs[2].decode('utf-8')
+        # Print message
+        print(f'\nGot message with topic {topic}')
+        print(f'Header:  {protocol[:4]}{ord(protocol[4])}')
+        print(f'Sender:  {sender}')
+        print(f'Time:    {time.to_datetime()}')
+        print(f'Tags:    {tags}')
+        print(f'Message: {msg}')
