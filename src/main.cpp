@@ -48,8 +48,9 @@ void setup() {
 
     IPAddress ip = WiFi.localIP();
     Serial.println();
-    LOG_INFO("Connected to WiFi network.");
-    LOG_INFO("To access the server, connect with ZMQ SUB client to ", ip, ":", CMDPPublisher::getPort());
+    LOG_INFO("Connected to WiFi network", wifi_ssid);
+    LOG_INFO("To connect to CMDP, send a CHIRP request beacon to obtain the endpoint information");
+    LOG_INFO("Alternatively, connect directly to ", ip, ":", CMDPPublisher::getPort());
 
     // Start NTP client
     timeClient.begin();
