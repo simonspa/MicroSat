@@ -6,26 +6,91 @@ SPDX-License-Identifier: CC-BY-4.0
 # MicroSat
 ## A Minimalist Implementation of a Constellation Satellite for Microcontrollers
 
-This is repository contains a minimalist implementation of a Constellation satellite for microcontrollers of the ESP family.
+This is repository contains a minimalist implementation of a Constellation satellite for micro controllers of the ESP family.
 
 
-the CMDP protocol for the ESP8266 microcontroller. Since there is no full
-implementation of the ZMQ library available for microcontroller platforms, this code implements a simplified version of the
-ZMTP 3.0 protocol for PUB sockets "manually".
+# Building and flashing the code
+
+The project is built using PlatformIO:
+
+```
+$ pip install platformio
+
+# Install dependencies
+$ pio lib install hideakitai/DebugLog
+$ pio lib install hideakitai/MsgPack
+$ pio lib install arduino-libraries/NTPClient
+
+# Build the project
+$ pio run
+
+# Attach to serial port to see debug messages:
+$ pio device monitor -b 115200
+```
+
+A subscriber python script is provided as `test_sub.py`, but any CMDPv1-compliant client should be able to subscribe and
+receive log messages.
+
+Before compilation, the desired wifi credentials have to be added to the `include/config.h` file.
+
 
 # Repository structure
 
 This is a PlatformIO project. Accordingly, the repo is structured as follows:
 
-* `include.config.h` is the configuration file which contains e.g WiFi credentials and host names
-* `src/` contains the main executable, an example of how to use the library
-* `lib/ZMTPSocket` contains the very basic implementation of the ZMTP protocol for message exchange with ZeroMQ sockets
+* `include/config.h` is the configuration file which contains e.g WiFi credentials and host names
+* `lib/CHIRP` contains a `OFFER`-only implementation of the CHIRP protocol
 * `lib/CMDPPublisher` contains the CMDP library for publishing log messages and statistics to the Constellation
-* `lib/CHRIP` contains a `OFFER`-only implementation of the CHIRP protocol
+* `lib/ZMTPSocket` contains the very basic implementation of the ZMTP protocol for message exchange with ZeroMQ sockets
+* `src/` contains the main executable, an example of how to use the library
 * `platformio.ini` contains the build parameters and platform description (here: ESP8266)
 
 
-# Protocol information
+# CMDPPublisher:
+
+This a limited implementation of the Constellation Monitoring Distribution Protocol (CMDP) v1. It uses the `ZMTPSocket`
+implementation described in detail below.
+It is limited to publishing messages and cannot subscribe and receive messages from other CMDP hosts. There should only be
+one CMDPPublisher active, hence the library is implemented as a static instance which can be set up and initialized as:
+
+```cpp
+void setup() {
+    // hostname of this machine, optionally a NTPClient for timestamping:
+    CMDPPublisher::init(hostname, &timeClient);
+    // Starting the publisher
+    CMDPPublisher::begin();
+}
+```
+
+This code will allocate an ephemeral port for the communication and start a server listening on the socket. The port number
+can be obtained via `CMDPPublisher::getPort()` e.g. for passing it to a CHIRP publisher.
+
+The implementation provides logging macros which will automatically assemble CMDP messages and send them to all connected
+CMDP clients with corresponding subscriptions. CMDP messages below the lowest log subscription of any client are not
+assembled at all.
+
+```cpp
+void loop() {
+    // Needs to be called on every loop iteration to process new clients and subscriptions/unsubscriptions:
+    CMDPPublisher::update();
+
+    // Logging a message:
+    CMDPLOG(INFO, "This is a log message that will be distributed via CMDP");
+
+    // Optionally, a logger topic can be set:
+    CMDPLOG(WARNING, "SENSOR", "Something is up with the sensor reading");
+
+    // For TRACE log levels, code location information is automatically attached
+    CMDPLOG(TRACE, "There is a bug at this location that needs fixing");
+}
+```
+
+# ZMTPSocket
+
+Since there is no full implementation of the ZMQ library available for micro controller platforms, this code implements a simplified version of the ZMTP 3.0 protocol "manually".
+Currently, this is limited to providing a PUB socket, accepting SUB sockets as subscribers.
+
+## Protocol information
 
 This code only works for ZMTP v3 subscribers. Connections are set up as follows:
 
@@ -57,45 +122,3 @@ it reads the handshake message from the peer and verifies that the socket-type i
 With this sequence, a connection is established and the hist can send messages to the connected peer.
 
 
-# Building and flashing the code
-
-The project is built using PlatformIO:
-
-```
-$ pip install platformio
-
-# Install dependencies
-$ pio lib install hideakitai/DebugLog
-$ pio lib install hideakitai/MsgPack
-$ pio lib install arduino-libraries/NTPClient
-
-# Build the project
-$ pio run
-
-# Attach to serial port to see debug messages:
-$ pio device monitor -b 115200
-```
-
-A subscriber python script is provided as `test_sub.py`, but any CMDPv1-compliant client should be able to subscribe and
-receive log messages.
-
-Before compilation, the desired wifi credentials have to be added to the main program:
-
-```diff
-diff --git a/src/main.cpp b/src/main.cpp
-index febe1b1..46f9692 100644
---- a/src/main.cpp
-+++ b/src/main.cpp
-@@ -9,6 +9,12 @@
- #include <WiFiUdp.h>
- #include <CMDPPublisher.h>
- 
-+#ifndef STASSID
-+#define STASSID "MyWiFiSSID"
-+#define STAPSK "my-cleartext-password"
-+#endif
-+
-+
- const char* ssid = STASSID;
- const char* password = STAPSK;
-```
