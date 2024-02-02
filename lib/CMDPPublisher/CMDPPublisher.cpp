@@ -6,17 +6,17 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CMDPPublisher::CMDPPublisher(const std::string& host_name, uint16_t port, NTPClient* ntp_client) : ZMTPSocket(port), host_name_(host_name), time_client_(ntp_client) {}
+CMDPPublisher::CMDPPublisher(const std::string& host_name,NTPClient* ntp_client) : ZMTPSocket(), host_name_(host_name), time_client_(ntp_client) {}
 
-CMDPPublisher& CMDPPublisher::getInstanceImpl(const std::string& host_name, uint16_t port, NTPClient* ntp_client) {
-    static CMDPPublisher instance{ host_name, port, ntp_client };
+CMDPPublisher& CMDPPublisher::getInstanceImpl(const std::string& host_name, NTPClient* ntp_client) {
+    static CMDPPublisher instance{ host_name, ntp_client };
     ASSERT(!instance.host_name_.empty());
     return instance;
 }
 
-void CMDPPublisher::init(const std::string& host_name, uint16_t port, NTPClient* ntp_client) {
+void CMDPPublisher::init(const std::string& host_name, NTPClient* ntp_client) {
     LOG_TRACE("Initializing CMDPPublisher");
-    getInstanceImpl(host_name, port, ntp_client);
+    getInstanceImpl(host_name, ntp_client);
 }
 
 bool CMDPPublisher::begin() {
@@ -28,6 +28,10 @@ bool CMDPPublisher::update() {
     CMDPPublisher::getInstance().handle_disconnect();
     CMDPPublisher::getInstance().handle_messages();
     return true;
+}
+
+uint16_t CMDPPublisher::getPort() {
+    return CMDPPublisher::getInstance().ZMTPSocket::getPort();
 }
 
 void CMDPPublisher::handle_connect() {

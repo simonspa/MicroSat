@@ -35,10 +35,9 @@ class CMDPPublisher : public ZMTPSocket {
          * \brief Initialize the singleton logger instance
          *
          * \param host_name Name of the CMDP host
-         * \param port Port to bind to
          * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
          */
-        static void init(const std::string& host_name, uint16_t port, NTPClient* ntp_client);
+        static void init(const std::string& host_name, NTPClient* ntp_client);
 
         CMDPPublisher(CMDPPublisher const&) = delete;
         void operator=(CMDPPublisher const&) = delete;
@@ -60,6 +59,13 @@ class CMDPPublisher : public ZMTPSocket {
          * \return Boolean indicating the success of the operation
          */
         static bool update();
+
+        /**
+         * \brief Get the port this CMDP protocol is communicating over
+         *
+         * \return Used CMDP port
+         */
+        static uint16_t getPort();
 
         /**
          * \brief Send a log message via CMDP to all connected and subscribed peers
@@ -106,7 +112,7 @@ class CMDPPublisher : public ZMTPSocket {
 
     private:
 
-        static CMDPPublisher& getInstanceImpl(const std::string& host_name = "", uint16_t port = 0, NTPClient* ntp_client = nullptr);
+        static CMDPPublisher& getInstanceImpl(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
 
         /**
          * \brief Constructor for a CMDPv1 publisher
@@ -115,10 +121,9 @@ class CMDPPublisher : public ZMTPSocket {
          * the device will be sent.
          *
          * \param host_name Name of the CMDP host
-         * \param port Port to bind to
          * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
          */
-        CMDPPublisher(const std::string& host_name = "", uint16_t port = 0, NTPClient* ntp_client = nullptr);
+        CMDPPublisher(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
 
         // Register new clients and perform handshake
         void handle_connect();
