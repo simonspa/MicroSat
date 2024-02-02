@@ -17,9 +17,25 @@ using ZClient = WiFiClient;
 
 class ZMTPSocket {
 protected:
-    ZMTPSocket(uint16_t port) : publisher_(port) {};
+    /**
+     * \brief Constructor which takes a defined port to listen for messages on
+     *
+     * \param port Port to listen on for incoming ZMTP3 messages
+     */
+    explicit ZMTPSocket(uint16_t port) : port_(port), publisher_(port) {};
+
+    /**
+     * \brief Constructor which automatically assigns an ephemeral port to the socket according to the range defined by IANA
+     */
+    ZMTPSocket() : port_(random(49152, 65535)), publisher_(port_) {};
 
     bool begin();
+
+    /**
+     * \brief Return port used for this listener socket
+     * \return Port this socket binds to
+     */
+    uint16_t getPort() { return port_; }
 
     ZClient query_clients();
 
@@ -52,5 +68,6 @@ private:
     } zmtp_greeting_t;
 
     // Server listening to incoming subscriptions
+    uint16_t port_;
     ZServer publisher_;
 };
