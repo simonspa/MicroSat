@@ -29,7 +29,7 @@ CHIRPManager chirper(chirpUDP, groupname, hostname);
 void setup() {
 
     // Prepare one server listening to incoming subscriptions
-    CMDPPublisher::init(hostname, 5556, &timeClient);
+    CMDPPublisher::init(hostname, &timeClient);
 
     // Set up serial console
     Serial.begin(115200);
@@ -49,7 +49,7 @@ void setup() {
     IPAddress ip = WiFi.localIP();
     Serial.println();
     LOG_INFO("Connected to WiFi network.");
-    LOG_INFO("To access the server, connect with ZMQ SUB client to ", ip, ": 5556");
+    LOG_INFO("To access the server, connect with ZMQ SUB client to ", ip, ":", CMDPPublisher::getPort());
 
     // Start NTP client
     timeClient.begin();
@@ -61,7 +61,7 @@ void setup() {
     chirper.begin();
 
     // Register a service - this also sends the OFFER CHIRP beacon
-    chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, 5556);
+    chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
 }
 
 static long time_last = 0;
