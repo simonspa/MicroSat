@@ -56,18 +56,45 @@ ZClient ZMTPSocket::query_clients() {
         // command size (5) and command ("READY")
         // property size (11) and property ("Socket-Type")
         // filler (3x 0), value size (3) and value ("PUB")
-        memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00\x03\x50\x55\x42", 25);
+        memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00\x03", 22);
+        append_outgoing_socket_type(handshake.data + 22);
         zmtp_send(&new_client, &handshake);
 
         // Read handshake from subscriber
         zmtp_recv(&new_client, &handshake);
         print_msg(&handshake);
-        if(handshake.size == 25 && handshake.data[22] == 'S' && handshake.data[23] == 'U' && handshake.data[24] == 'B') {
-            LOG_DEBUG("Verified that remote peer is SUB socket, accepting.");
+        if(handshake.size == 25 && verify_incoming_socket_type(handshake.data + 22)) {
+            LOG_DEBUG("Verified that remote peer has correct socket type, accepting.");
             return new_client;
         }
     }
     return {};
+}
+
+bool ZMTPSocket::verify_incoming_socket_type(char *data) {
+    if(socket_in_ == Type::PUB) {
+        return (data[0] == 'P' && data[1] == 'U' && data[2] == 'B');
+    } else if(socket_in_ == Type::SUB) {
+        return (data[0] == 'S' && data[1] == 'U' && data[2] == 'B');
+    } else if(socket_in_ == Type::REQ) {
+        return (data[0] == 'R' && data[1] == 'E' && data[2] == 'Q');
+    } else if(socket_in_ == Type::REP) {
+        return (data[0] == 'R' && data[1] == 'E' && data[2] == 'P');
+    }
+
+    return false;
+}
+
+void ZMTPSocket::append_outgoing_socket_type(void *data) {
+    if(socket_out_ == Type::PUB) {
+        memcpy(data, "\x50\x55\x42", 3);
+    } else if(socket_out_ == Type::SUB) {
+        memcpy(data, "\x53\x55\x42", 3);
+    } else if(socket_out_ == Type::REQ) {
+        memcpy(data, "\x52\x45\x51", 3);
+    } else if(socket_out_ == Type::REP) {
+        memcpy(data, "\x52\x45\x50", 3);
+    }
 }
 
 void ZMTPSocket::zmtp_recv(ZClient* client, zmtp_msg_t *msg) {

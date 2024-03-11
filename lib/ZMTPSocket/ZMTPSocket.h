@@ -16,18 +16,26 @@ using ZClient = WiFiClient;
 #endif
 
 class ZMTPSocket {
+public:
+    enum class Type {
+        PUB,
+        SUB,
+        REQ,
+        REP
+    };
+
 protected:
     /**
      * \brief Constructor which takes a defined port to listen for messages on
      *
      * \param port Port to listen on for incoming ZMTP3 messages
      */
-    explicit ZMTPSocket(uint16_t port) : port_(port), publisher_(port) {};
+    explicit ZMTPSocket(Type incoming, Type outgoing, uint16_t port) : socket_in_(incoming), socket_out_(outgoing), port_(port), publisher_(port) {};
 
     /**
      * \brief Constructor which automatically assigns an ephemeral port to the socket according to the range defined by IANA
      */
-    ZMTPSocket() : port_(random(49152, 65535)), publisher_(port_) {};
+    ZMTPSocket(Type incoming, Type outgoing) : socket_in_(incoming), socket_out_(outgoing), port_(random(49152, 65535)), publisher_(port_) {};
 
     bool begin();
 
@@ -66,6 +74,23 @@ private:
         byte as_server [1];
         byte filler [31];
     } zmtp_greeting_t;
+
+    /**
+     * \brief Helper to inject correct socket type identifier into handshake data
+     * \param data Pointer to handshake data
+     */
+    void append_outgoing_socket_type(void *data);
+
+
+    /**
+     * \brief Helper to verify correct socket type identifier in received handshake data
+     * \param data Pointer to received handshake data
+     */
+    bool verify_incoming_socket_type(char *data);
+
+    // Types of ports:
+    Type socket_in_;
+    Type socket_out_;
 
     // Server listening to incoming subscriptions
     uint16_t port_;
