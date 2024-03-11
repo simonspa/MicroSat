@@ -24,6 +24,12 @@ public:
         REP
     };
 
+    /**
+     * \brief Return port used for this listener socket
+     * \return Port this socket binds to
+     */
+    uint16_t getPort() { return port_; }
+
 protected:
     /**
      * \brief Constructor which takes a defined port to listen for messages on
@@ -38,12 +44,6 @@ protected:
     ZMTPSocket(Type incoming, Type outgoing) : socket_in_(incoming), socket_out_(outgoing), port_(random(49152, 65535)), publisher_(port_) {};
 
     bool begin();
-
-    /**
-     * \brief Return port used for this listener socket
-     * \return Port this socket binds to
-     */
-    uint16_t getPort() { return port_; }
 
     ZClient query_clients();
 
