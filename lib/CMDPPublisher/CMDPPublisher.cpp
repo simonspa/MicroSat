@@ -6,7 +6,7 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CMDPPublisher::CMDPPublisher(const std::string& host_name,NTPClient* ntp_client) : ZMTPSocket(), host_name_(host_name), time_client_(ntp_client) {}
+CMDPPublisher::CMDPPublisher(const std::string& host_name,NTPClient* ntp_client) : ZMTPSocket(Type::SUB, Type::PUB), host_name_(host_name), time_client_(ntp_client) {}
 
 CMDPPublisher& CMDPPublisher::getInstanceImpl(const std::string& host_name, NTPClient* ntp_client) {
     static CMDPPublisher instance{ host_name, ntp_client };
