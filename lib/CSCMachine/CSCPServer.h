@@ -53,7 +53,7 @@ class CSCPServer : public ZMTPSocket {
         // Register new clients and perform handshake
         void handle_connect();
         // Handle all incoming request messages from clients
-        void handle_messages();
+        bool handle_messages();
         // Clean up after client disconnect
         void handle_disconnect();
 

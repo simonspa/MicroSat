@@ -13,8 +13,7 @@ bool CSCPServer::update() {
     handle_connect();
     handle_disconnect();
 
-    handle_messages();
-    return true;
+    return handle_messages();
 }
 
 void CSCPServer::handle_connect() {
@@ -48,10 +47,14 @@ void CSCPServer::handle_disconnect() {
     }
 }
 
-void CSCPServer::handle_messages() {
+bool CSCPServer::handle_messages() {
+    bool saw_message = false;
+
     // Work with any client that wants something
     for(byte i = 0; i < 8; i++) {
         if (clients_[i] && clients_[i].connected() && clients_[i].available()) {
+            saw_message = true;
+
             // Read message header
             zmtp_msg_t msg_head = { 0 };
             zmtp_recv (&clients_[i], &msg_head);
@@ -99,6 +102,7 @@ void CSCPServer::handle_messages() {
             send_reply(&clients_[i], MessageType::NOTIMPLEMENTED, "Nein");
         }
     }
+    return saw_message;
 }
 
 void CSCPServer::send_reply(ZClient *client, MessageType type, std::string reply) {
