@@ -8,12 +8,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 This is repository contains a minimalist implementation of a Constellation satellite for micro controllers of the ESP family.
 
-
 # Building and flashing the code
 
 The project is built using PlatformIO:
 
-```
+```bash
 $ pip install platformio
 
 # Install dependencies
@@ -33,7 +32,6 @@ receive log messages.
 
 Before compilation, the desired wifi credentials have to be added to the `include/config.h` file.
 
-
 # Repository structure
 
 This is a PlatformIO project. Accordingly, the repo is structured as follows:
@@ -44,7 +42,6 @@ This is a PlatformIO project. Accordingly, the repo is structured as follows:
 * `lib/ZMTPSocket` contains the very basic implementation of the ZMTP protocol for message exchange with ZeroMQ sockets
 * `src/` contains the main executable, an example of how to use the library
 * `platformio.ini` contains the build parameters and platform description (here: ESP8266)
-
 
 # CHIRP
 
@@ -144,9 +141,9 @@ The handshake looks as follows:
 * Flags `0x4` to indicate that this is a command
 * Size `25`, twenty-five bytes of message body
 * Message body:
-    * 1 byte command size (`5`) followed by the command (`R`, `E`, `A`, `D`, `Y`)
-    * 1 byte property name size (`11`) followed by the property name (`Socket-Type`)
-    * 3 bytes of filler (`0, 0, 0`), property value size (`3`) and property value.
+  * 1 byte command size (`5`) followed by the command (`R`, `E`, `A`, `D`, `Y`)
+  * 1 byte property name size (`11`) followed by the property name (`Socket-Type`)
+  * 3 bytes of filler (`0, 0, 0`), property value size (`3`) and property value.
 
 The property value is `PUB` for the host and `SUB` for the connecting peer. After the host has sent its own handshake message,
 it reads the handshake message from the peer and verifies that the socket-type is `SUB`.
