@@ -152,5 +152,3 @@ The property value is `PUB` for the host and `SUB` for the connecting peer. Afte
 it reads the handshake message from the peer and verifies that the socket-type is `SUB`.
 
 With this sequence, a connection is established and the hist can send messages to the connected peer.
-
-

@@ -18,4 +18,3 @@ esp8266:
 esp32:
   stage: test
   script: "pio run -e esp32-poe-iso"
-
