@@ -134,6 +134,9 @@ void CSCPServer::send_reply(ZClient *client, MessageType type, std::string reply
     print_msg(&msg_verb);
 
     // Send multimessage to this peer:
+    zmtp_msg_t empty { 0 };
+    empty.flags = '\x1'; // SNDMORE
+    zmtp_send(client, &empty);
     zmtp_send(client, &msg_header);
     zmtp_send(client, &msg_verb);
 }
