@@ -6,10 +6,11 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CMDPPublisher::CMDPPublisher(const std::string& host_name,NTPClient* ntp_client) : ZMTPSocket(Type::SUB, Type::PUB), host_name_(host_name), time_client_(ntp_client) {}
+CMDPPublisher::CMDPPublisher(const std::string& host_name, NTPClient* ntp_client)
+    : ZMTPSocket(Type::SUB, Type::PUB), host_name_(host_name), time_client_(ntp_client) {}
 
 CMDPPublisher& CMDPPublisher::getInstanceImpl(const std::string& host_name, NTPClient* ntp_client) {
-    static CMDPPublisher instance{ host_name, ntp_client };
+    static CMDPPublisher instance {host_name, ntp_client};
     ASSERT(!instance.host_name_.empty());
     return instance;
 }
@@ -44,7 +45,8 @@ void CMDPPublisher::handle_connect() {
                 subscriptions_[i].clear();
                 update_logging_level();
 
-                LOG_INFO("Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
+                LOG_INFO(
+                    "Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
 
                 clients_[i] = new_client;
                 clients_active_[i] = true;
@@ -59,7 +61,7 @@ void CMDPPublisher::handle_disconnect() {
     // Unfortunately they seem to just vanish without requiring an explicit stopping. So we need another means to detect if
     // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
-        if (clients_active_[i] && !clients_[i].connected()) {
+        if(clients_active_[i] && !clients_[i].connected()) {
             LOG_INFO("Disconnecting from client", i);
 
             clients_[i].stop();
@@ -74,10 +76,10 @@ void CMDPPublisher::handle_disconnect() {
 void CMDPPublisher::handle_messages() {
     // Work with any client that wants something
     for(byte i = 0; i < 8; i++) {
-        if (clients_[i] && clients_[i].connected() && clients_[i].available()) {
+        if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
             // Read message
-            zmtp_msg_t msg = { 0 };
-            zmtp_recv (&clients_[i], &msg);
+            zmtp_msg_t msg = {0};
+            zmtp_recv(&clients_[i], &msg);
             print_msg(&msg);
 
             // Do something with the messages:
@@ -102,7 +104,6 @@ void CMDPPublisher::handle_messages() {
             } else {
                 LOG_WARN("Unknown message with size ", msg.size, "and flags", msg.data[0]);
             }
-
         }
     }
 }
@@ -117,7 +118,7 @@ void CMDPPublisher::update_logging_level() {
 
         // Loop over all subscriptions and see if we have a match for this level:
         for(byte i = 0; i < 8; i++) {
-            auto pos = std::find_if(subscriptions_[i].begin(), subscriptions_[i].end(), [topic](auto const &s) {
+            auto pos = std::find_if(subscriptions_[i].begin(), subscriptions_[i].end(), [topic](auto const& s) {
                 return (topic.rfind(s, 0) == 0);
             });
             if(pos != subscriptions_[i].end()) {
@@ -149,7 +150,10 @@ void CMDPPublisher::log(const Level level,
 
     // check if we are above the minimum logging level:
     if(level < lowest_subscription_level_) {
-        LOG_TRACE("Not logging, message level", get_level_identifier(level).c_str(), "below lowest level", get_level_identifier(lowest_subscription_level_).c_str());
+        LOG_TRACE("Not logging, message level",
+                  get_level_identifier(level).c_str(),
+                  "below lowest level",
+                  get_level_identifier(lowest_subscription_level_).c_str());
         return;
     }
 
@@ -163,13 +167,13 @@ void CMDPPublisher::log(const Level level,
         topic += name;
     }
 
-    zmtp_msg_t msg_topic { 0 };
+    zmtp_msg_t msg_topic {0};
     strcpy(msg_topic.data, topic.c_str());
     msg_topic.size = topic.size();
     msg_topic.flags = '\x1'; // SNDMORE
 
     // Second frame: header, msgpack
-    zmtp_msg_t msg_header { 0 };
+    zmtp_msg_t msg_header {0};
     MsgPack::object::timespec timestamp;
     if(time_client_) {
         timestamp = {time_client_->getEpochTime(), 0};
@@ -181,9 +185,11 @@ void CMDPPublisher::log(const Level level,
     // serialize to msgpack
     MsgPack::Packer header_packer;
     if(level != Level::TRACE) {
-        header_packer.serialize(CMDP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t>{});
+        header_packer.serialize(
+            CMDP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {});
     } else {
         // Add source location for TRACE
+        // clang-format off
         struct payload_t {
             MsgPack::str_t key_file {"filename"}; MsgPack::str_t file;
             MsgPack::str_t key_func {"funcname"}; MsgPack::str_t func;
@@ -196,6 +202,7 @@ void CMDPPublisher::log(const Level level,
             .func = MsgPack::str_t(function),
             .line = static_cast<int64_t>(line)
         };
+        // clang-format on
         header_packer.serialize(CMDP_IDENTIFIER, host_name_.c_str(), timestamp, payload);
     }
     memcpy(msg_header.data, header_packer.data(), header_packer.size());
@@ -203,19 +210,20 @@ void CMDPPublisher::log(const Level level,
     msg_header.flags = '\x1'; // SNDMORE
 
     // Third frame: message
-    zmtp_msg_t msg_payload { 0 };
+    zmtp_msg_t msg_payload {0};
     strcpy(msg_payload.data, logmsg.c_str());
     msg_payload.size = logmsg.size();
     LOG_TRACE("Prepared:", msg_payload.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
-        if (!clients_[i] || !clients_[i].connected()) {
+        if(!clients_[i] || !clients_[i].connected()) {
             continue;
         }
 
         // Skip if the client does not have a matching subscription:
-        auto pos = std::find_if(subscriptions_[i].begin(), subscriptions_[i].end(), [topic](auto const &s) { return (topic.rfind(s, 0) == 0); });
+        auto pos = std::find_if(
+            subscriptions_[i].begin(), subscriptions_[i].end(), [topic](auto const& s) { return (topic.rfind(s, 0) == 0); });
         if(pos == subscriptions_[i].end()) {
             continue;
         }
@@ -229,7 +237,7 @@ void CMDPPublisher::log(const Level level,
     }
 }
 
-std::string CMDPPublisher::get_level_identifier(CMDPPublisher::Level lvl){
+std::string CMDPPublisher::get_level_identifier(CMDPPublisher::Level lvl) {
 
     switch(lvl) {
     case Level::TRACE: return "TRACE";

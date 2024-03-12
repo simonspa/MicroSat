@@ -6,7 +6,8 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CSCPServer::CSCPServer(const std::string& host_name, NTPClient* ntp_client) : ZMTPSocket(Type::REQ, Type::REP), host_name_(host_name), time_client_(ntp_client) {}
+CSCPServer::CSCPServer(const std::string& host_name, NTPClient* ntp_client)
+    : ZMTPSocket(Type::REQ, Type::REP), host_name_(host_name), time_client_(ntp_client) {}
 
 bool CSCPServer::update() {
     // Handshaking with new clients
@@ -22,7 +23,8 @@ void CSCPServer::handle_connect() {
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients_[i]) {
-                LOG_INFO("Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
+                LOG_INFO(
+                    "Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
 
                 clients_[i] = new_client;
                 clients_active_[i] = true;
@@ -37,7 +39,7 @@ void CSCPServer::handle_disconnect() {
     // Unfortunately they seem to just vanish without requiring an explicit stopping. So we need another means to detect if
     // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
-        if (clients_active_[i] && !clients_[i].connected()) {
+        if(clients_active_[i] && !clients_[i].connected()) {
             LOG_INFO("Disconnecting from client", i);
 
             clients_[i].stop();
@@ -52,12 +54,12 @@ bool CSCPServer::handle_messages() {
 
     // Work with any client that wants something
     for(byte i = 0; i < 8; i++) {
-        if (clients_[i] && clients_[i].connected() && clients_[i].available()) {
+        if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
             saw_message = true;
 
             // Read message header
-            zmtp_msg_t msg_head = { 0 };
-            zmtp_recv (&clients_[i], &msg_head);
+            zmtp_msg_t msg_head = {0};
+            zmtp_recv(&clients_[i], &msg_head);
             print_msg(&msg_head);
             LOG_TRACE("Received message header with flags", msg_head.flags);
 
@@ -69,13 +71,13 @@ bool CSCPServer::handle_messages() {
             }
 
             // Read message verb and unpack it
-            zmtp_msg_t msg_verb = { 0 };
-            zmtp_recv (&clients_[i], &msg_verb);
+            zmtp_msg_t msg_verb = {0};
+            zmtp_recv(&clients_[i], &msg_verb);
             print_msg(&msg_verb);
 
             MsgPack::Unpacker unpacker;
 
-            int type{};
+            int type {};
             MsgPack::str_t command;
             unpacker.feed((uint8_t*)msg_verb.data, msg_verb.size);
             unpacker.deserialize(type, command);
@@ -93,8 +95,8 @@ bool CSCPServer::handle_messages() {
             // Check SNDMORE flag:
             if((msg_verb.flags & 0x1) == 1) {
                 LOG_DEBUG("Message has payload:");
-                zmtp_msg_t msg_payload = { 0 };
-                zmtp_recv (&clients_[i], &msg_payload);
+                zmtp_msg_t msg_payload = {0};
+                zmtp_recv(&clients_[i], &msg_payload);
                 print_msg(&msg_payload);
             }
 
@@ -105,10 +107,10 @@ bool CSCPServer::handle_messages() {
     return saw_message;
 }
 
-void CSCPServer::send_reply(ZClient *client, MessageType type, std::string reply) {
+void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply) {
 
     // First frame: header, msgpack
-    zmtp_msg_t msg_header { 0 };
+    zmtp_msg_t msg_header {0};
     MsgPack::object::timespec timestamp;
     if(time_client_) {
         timestamp = {time_client_->getEpochTime(), 0};
@@ -119,13 +121,14 @@ void CSCPServer::send_reply(ZClient *client, MessageType type, std::string reply
 
     // serialize to msgpack
     MsgPack::Packer header_packer;
-    header_packer.serialize(CSCP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t>{});
+    header_packer.serialize(
+        CSCP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {});
     memcpy(msg_header.data, header_packer.data(), header_packer.size());
     msg_header.size = header_packer.size();
     msg_header.flags = '\x1'; // SNDMORE
 
     // Second frame: verb
-    zmtp_msg_t msg_verb { 0 };
+    zmtp_msg_t msg_verb {0};
     MsgPack::Packer verb_packer;
     verb_packer.serialize((int)type, reply.c_str());
     memcpy(msg_verb.data, verb_packer.data(), verb_packer.size());
@@ -134,7 +137,7 @@ void CSCPServer::send_reply(ZClient *client, MessageType type, std::string reply
     print_msg(&msg_verb);
 
     // Send multimessage to this peer:
-    zmtp_msg_t empty { 0 };
+    zmtp_msg_t empty {0};
     empty.flags = '\x1'; // SNDMORE
     zmtp_send(client, &empty);
     zmtp_send(client, &msg_header);

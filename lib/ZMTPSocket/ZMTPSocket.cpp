@@ -12,11 +12,11 @@ ZClient ZMTPSocket::query_clients() {
 
         // Send greeting (64 octets)
         static zmtp_greeting_t outgoing = {
-            { 0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0x7F },
-            { 3, 0 },
-            { 'N', 'U', 'L', 'L', 0 },
-            { 0 },
-            { 0 }
+            {0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0x7F},
+            {3, 0},
+            {'N', 'U', 'L', 'L', 0},
+            {0},
+            {0}
         };
 
         zmtp_greeting_t incoming;
@@ -48,10 +48,12 @@ ZClient ZMTPSocket::query_clients() {
         new_client.readBytes(incoming.filler, sizeof(incoming.filler));
 
         // Do NULL security handshake (0x4 for command, size 25)
+        // clang-format off
         zmtp_msg_t handshake = {
             .flags = 0x4,
             .size = 25
         };
+        // clang-format on
 
         // Outgoing message content:
         // command size (5) and command ("READY")
@@ -79,7 +81,7 @@ ZClient ZMTPSocket::query_clients() {
     return {};
 }
 
-bool ZMTPSocket::verify_incoming_socket_type(char *data) {
+bool ZMTPSocket::verify_incoming_socket_type(char* data) {
     if(socket_in_ == Type::PUB) {
         return (data[0] == 'P' && data[1] == 'U' && data[2] == 'B');
     } else if(socket_in_ == Type::SUB) {
@@ -93,7 +95,7 @@ bool ZMTPSocket::verify_incoming_socket_type(char *data) {
     return false;
 }
 
-void ZMTPSocket::append_outgoing_socket_type(void *data) {
+void ZMTPSocket::append_outgoing_socket_type(void* data) {
     if(socket_out_ == Type::PUB) {
         memcpy(data, "\x03\x50\x55\x42", 4);
     } else if(socket_out_ == Type::SUB) {
@@ -105,13 +107,13 @@ void ZMTPSocket::append_outgoing_socket_type(void *data) {
     }
 }
 
-void ZMTPSocket::zmtp_recv(ZClient* client, zmtp_msg_t *msg) {
-    client->readBytes((byte *)msg, 2);
+void ZMTPSocket::zmtp_recv(ZClient* client, zmtp_msg_t* msg) {
+    client->readBytes((byte*)msg, 2);
     client->readBytes(msg->data, msg->size);
 }
 
-void ZMTPSocket::zmtp_send(ZClient* client, zmtp_msg_t *msg) {
-    client->write((byte *)msg, msg->size + 2);
+void ZMTPSocket::zmtp_send(ZClient* client, zmtp_msg_t* msg) {
+    client->write((byte*)msg, msg->size + 2);
 
     // Flush as soon as there is no SNDMORE flag
     if(!(msg->flags & 0x1)) {
@@ -120,13 +122,13 @@ void ZMTPSocket::zmtp_send(ZClient* client, zmtp_msg_t *msg) {
 }
 
 void ZMTPSocket::print_bytes(int bytes, char* buf) {
-    if (bytes) {
+    if(bytes) {
         char* line = new char[3 * bytes + 6];
         sprintf(line, "[%02d] ", bytes);
-        for (int i=0;i<bytes;i++) {
-            sprintf(line + i*3 + 5, "|%02X", buf[i]);
+        for(int i = 0; i < bytes; i++) {
+            sprintf(line + i * 3 + 5, "|%02X", buf[i]);
         }
-        sprintf(line + bytes*3 + 5, "|");
+        sprintf(line + bytes * 3 + 5, "|");
         LOG_DEBUG(line);
     }
 }

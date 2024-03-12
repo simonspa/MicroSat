@@ -14,10 +14,10 @@
 #error "Detected neither ESP8266 nor ESP32"
 #endif
 
-#include <NTPClient.h>
-#include <WiFiUdp.h>
 #include <CHIRPManager.h>
 #include <CMDPPublisher.h>
+#include <NTPClient.h>
+#include <WiFiUdp.h>
 
 // Prepare NTP client to get current time
 WiFiUDP ntpUDP;
@@ -41,7 +41,7 @@ void setup() {
     WiFi.setHostname(hostname.c_str());
     WiFi.begin(wifi_ssid, wifi_password);
 
-    while (WiFi.status() != WL_CONNECTED) {
+    while(WiFi.status() != WL_CONNECTED) {
         delay(500);
         Serial.print(".");
     }
@@ -79,7 +79,7 @@ void loop() {
     CMDPPublisher::update();
 
     // Publish data!
-    if ((millis() - time_last) > 1000) {
+    if((millis() - time_last) > 1000) {
         time_last = millis();
 
         CMDPLOG(INFO, "SATELLITE", "This is test message #" + std::to_string(++msg_counter));

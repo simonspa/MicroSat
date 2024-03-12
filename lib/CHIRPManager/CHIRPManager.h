@@ -4,8 +4,8 @@
 #include <stdint.h>
 #include <string>
 
-#include <Udp.h>
 #include <MD5Builder.h>
+#include <Udp.h>
 
 #define CHIRP_MESSAGE_LENGTH 42
 #define CHIRP_IDENTIFIER "CHIRP\x01"
@@ -20,137 +20,135 @@
  * is limited to offering services but not consuming or discovering other services.
  */
 class CHIRPManager {
-    private:
-        /** CHIRP message type */
-        enum class MessageType : uint8_t {
-            /** A message with REQUEST type indicates that CHIRP hosts should reply with an OFFER */
-            REQUEST = '\x01',
+private:
+    /** CHIRP message type */
+    enum class MessageType : uint8_t {
+        /** A message with REQUEST type indicates that CHIRP hosts should reply with an OFFER */
+        REQUEST = '\x01',
 
-            /** A message with OFFER type indicates that service is available */
-            OFFER = '\x02',
+        /** A message with OFFER type indicates that service is available */
+        OFFER = '\x02',
 
-            /** A message with DEPART type indicates that a service is no longer available */
-            DEPART = '\x03',
-        };
+        /** A message with DEPART type indicates that a service is no longer available */
+        DEPART = '\x03',
+    };
 
-    public:
+public:
+    /** CHIRP service identifier */
+    enum class ServiceIdentifier : uint8_t {
+        /** The CONTROL service identifier indicates a CSCP (Constellation Satellite Control Protocol) service */
+        CONTROL = '\x01',
 
-        /** CHIRP service identifier */
-        enum class ServiceIdentifier : uint8_t {
-            /** The CONTROL service identifier indicates a CSCP (Constellation Satellite Control Protocol) service */
-            CONTROL = '\x01',
+        /** The HEARTBEAT service identifier indicates a CHBP (Constellation Heartbeat Broadcasting Protocol) service */
+        HEARTBEAT = '\x02',
 
-            /** The HEARTBEAT service identifier indicates a CHBP (Constellation Heartbeat Broadcasting Protocol) service */
-            HEARTBEAT = '\x02',
+        /** The MONITORING service identifier indicates a CMDP (Constellation Monitoring Distribution Protocol) service */
+        MONITORING = '\x03',
 
-            /** The MONITORING service identifier indicates a CMDP (Constellation Monitoring Distribution Protocol) service */
-            MONITORING = '\x03',
+        /** The DATA service identifier indicates a CDTP (Constellation Data Transmission Protocol) service */
+        DATA = '\x04',
+    };
 
-            /** The DATA service identifier indicates a CDTP (Constellation Data Transmission Protocol) service */
-            DATA = '\x04',
-        };
+    /** A service offered by the host and announced by the :cpp:class:`Manager` */
+    struct RegisteredService {
+        /** Service identifier of the offered service */
+        ServiceIdentifier identifier;
 
-        /** A service offered by the host and announced by the :cpp:class:`Manager` */
-        struct RegisteredService {
-            /** Service identifier of the offered service */
-            ServiceIdentifier identifier;
+        /** Port of the offered service */
+        uint16_t port;
 
-            /** Port of the offered service */
-            uint16_t port;
+        bool operator<(const RegisteredService& other) const;
+    };
 
-            bool operator<(const RegisteredService& other) const;
-        };
+    /**
+     * \brief Constructor for a CHIRP manager
+     *
+     * \param udpclient UDP client to use for communication
+     * \param group_name Name of the Constellation this host belongs to
+     * \param host_name Name of this host as identified in the Constellation
+     */
+    CHIRPManager(UDP& udpclient, const std::string& group_name, const std::string& host_name);
 
-        /**
-         * \brief Constructor for a CHIRP manager
-         *
-         * \param udpclient UDP client to use for communication
-         * \param group_name Name of the Constellation this host belongs to
-         * \param host_name Name of this host as identified in the Constellation
-         */
-        CHIRPManager(UDP& udpclient, const std::string& group_name, const std::string& host_name);
+    CHIRPManager(CHIRPManager const&) = delete;
+    void operator=(CHIRPManager const&) = delete;
 
-        CHIRPManager(CHIRPManager const&) = delete;
-        void operator=(CHIRPManager const&) = delete;
+    /**
+     * \brief Start the CHIRP manager
+     * \details This method should be called in the setup() function of the main program.
+     *
+     * \return Boolean indicating the success of the operation
+     */
+    bool begin();
 
-        /**
-         * \brief Start the CHIRP manager
-         * \details This method should be called in the setup() function of the main program.
-         *
-         * \return Boolean indicating the success of the operation
-         */
-        bool begin();
+    /**
+     * \brief Updating of the CHIRP manager
+     * \details This method handles all outgoing and incoming CHIRP messages and therefore needs to be called in every
+     * iteration of the main program loop() function.
+     *
+     * \return Boolean indicating the success of the operation
+     */
+    bool update();
 
-        /**
-         * \brief Updating of the CHIRP manager
-         * \details This method handles all outgoing and incoming CHIRP messages and therefore needs to be called in every
-         * iteration of the main program loop() function.
-         *
-         * \return Boolean indicating the success of the operation
-         */
-        bool update();
+    /**
+     * \brief Register a service offered by the host in the manager
+     *
+     * \details Calling this function sends a CHIRP broadcast with OFFER type, and registers the service such that the
+     * manager responds to CHIRP broadcasts with REQUEST type and the corresponding service identifier.
+     *
+     * \param service_id Service identifier of the offered service
+     * \param port Port of the offered service
+     * \retval true if the service was registered
+     * \retval false if the service was already registered
+     */
+    bool RegisterService(ServiceIdentifier service_id, uint16_t port);
 
-        /**
-         * \brief Register a service offered by the host in the manager
-         *
-         * \details Calling this function sends a CHIRP broadcast with OFFER type, and registers the service such that the
-         * manager responds to CHIRP broadcasts with REQUEST type and the corresponding service identifier.
-         *
-         * \param service_id Service identifier of the offered service
-         * \param port Port of the offered service
-         * \retval true if the service was registered
-         * \retval false if the service was already registered
-         */
-        bool RegisterService(ServiceIdentifier service_id, uint16_t port);
+    /**
+     * \brief Unregister a previously registered service offered by the host in the manager
+     *
+     * \details Calling this function sends a CHIRP broadcast with DEPART type and removes the service from manager.
+     *
+     * \param service_id Service identifier of the previously offered service
+     * \param port Port of the previously offered service
+     * \retval true If the service was unregistered
+     * \retval false If the service was never registered
+     */
+    bool UnregisterService(ServiceIdentifier service_id, uint16_t port);
 
-        /**
-         * \brief Unregister a previously registered service offered by the host in the manager
-         *
-         * \details Calling this function sends a CHIRP broadcast with DEPART type and removes the service from manager.
-         *
-         * \param service_id Service identifier of the previously offered service
-         * \param port Port of the previously offered service
-         * \retval true If the service was unregistered
-         * \retval false If the service was never registered
-         */
-        bool UnregisterService(ServiceIdentifier service_id, uint16_t port);
+    /**
+     * \brief Unregisters all offered services registered in the manager
+     *
+     * \details Equivalent to calling `UnregisterService` for every registered service.
+     */
+    void UnregisterServices();
 
-        /**
-         * \brief Unregisters all offered services registered in the manager
-         *
-         * \details Equivalent to calling `UnregisterService` for every registered service.
-         */
-        void UnregisterServices();
+private:
+    /**
+     * \brief Send a CHIRP broadcast
+     *
+     * \param type CHIRP broadcast message type
+     * \param service Service with identifier and port
+     * \param addr Remote IP address to send or broadcast packet to
+     */
+    void send_message(MessageType type, RegisteredService service, IPAddress addr = IPAddress(255, 255, 255, 255));
 
-    private:
-        /**
-         * \brief Send a CHIRP broadcast
-         *
-         * \param type CHIRP broadcast message type
-         * \param service Service with identifier and port
-         * \param addr Remote IP address to send or broadcast packet to
-         */
-        void send_message(MessageType type, RegisteredService service, IPAddress addr = IPAddress(255,255,255,255));
+    /**
+     * \brief Receive and process a CHIRP broadcast
+     *
+     * \details This method will process received CHIRP broadcast messages such as REQUESTs and respond with appropriate
+     * CHIRP messages
+     *
+     * \retval true If a CHIRP beacon was received and processed correctly
+     * \retval false If no CHIRP beacon was received or it was malformed
+     */
+    bool receive_messages();
 
-        /**
-         * \brief Receive and process a CHIRP broadcast
-         *
-         * \details This method will process received CHIRP broadcast messages such as REQUESTs and respond with appropriate
-         * CHIRP messages
-         *
-         * \retval true If a CHIRP beacon was received and processed correctly
-         * \retval false If no CHIRP beacon was received or it was malformed
-         */
-        bool receive_messages();
+    /** Set of registered services */
+    std::set<RegisteredService> registered_services_;
 
+    /** UDP client used for communication */
+    UDP* udpclient_ {nullptr};
 
-        /** Set of registered services */
-        std::set<RegisteredService> registered_services_;
-
-        /** UDP client used for communication */
-        UDP* udpclient_{nullptr};
-
-        // Identifier for this host, MD5-hashed group and host ids
-        MD5Builder group_id_;
-        MD5Builder host_id_;
+    // Identifier for this host, MD5-hashed group and host ids
+    MD5Builder group_id_;
+    MD5Builder host_id_;
 };

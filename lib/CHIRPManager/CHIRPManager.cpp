@@ -23,11 +23,17 @@ bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredSe
     return port < other.port;
 }
 
-CHIRPManager::CHIRPManager(UDP& udpclient,
-                           const std::string& group_name,
-                           const std::string& host_name) : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {
-    LOG_DEBUG("Started CHIRPManager for host", host_name.c_str(), "(", host_id_.toString(),
-              ") in group", group_name.c_str(), "(", group_id_.toString(), ")");
+CHIRPManager::CHIRPManager(UDP& udpclient, const std::string& group_name, const std::string& host_name)
+    : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {
+    LOG_DEBUG("Started CHIRPManager for host",
+              host_name.c_str(),
+              "(",
+              host_id_.toString(),
+              ") in group",
+              group_name.c_str(),
+              "(",
+              group_id_.toString(),
+              ")");
 }
 
 bool CHIRPManager::begin() {

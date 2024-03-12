@@ -36,12 +36,14 @@ protected:
      *
      * \param port Port to listen on for incoming ZMTP3 messages
      */
-    explicit ZMTPSocket(Type incoming, Type outgoing, uint16_t port) : socket_in_(incoming), socket_out_(outgoing), port_(port), publisher_(port) {};
+    explicit ZMTPSocket(Type incoming, Type outgoing, uint16_t port)
+        : socket_in_(incoming), socket_out_(outgoing), port_(port), publisher_(port) {};
 
     /**
      * \brief Constructor which automatically assigns an ephemeral port to the socket according to the range defined by IANA
      */
-    ZMTPSocket(Type incoming, Type outgoing) : socket_in_(incoming), socket_out_(outgoing), port_(random(49152, 65535)), publisher_(port_) {};
+    ZMTPSocket(Type incoming, Type outgoing)
+        : socket_in_(incoming), socket_out_(outgoing), port_(random(49152, 65535)), publisher_(port_) {};
 
     bool begin();
 
@@ -52,13 +54,13 @@ protected:
     typedef struct {
         byte flags;
         byte size;
-        char data [255];
+        char data[255];
     } zmtp_msg_t;
 
     // Helper to receive ZMQ messages. First reads the message length and then accordingly many bytes
-    static void zmtp_recv(ZClient* client, zmtp_msg_t *msg);
+    static void zmtp_recv(ZClient* client, zmtp_msg_t* msg);
     // Helper to send ZMQ messages
-    static void zmtp_send(ZClient* client, zmtp_msg_t *msg);
+    static void zmtp_send(ZClient* client, zmtp_msg_t* msg);
 
     // Print bytes from buffer verbatim
     static void print_bytes(int bytes, char* buf);
@@ -66,28 +68,26 @@ protected:
     static void print_msg(zmtp_msg_t* msg);
 
 private:
-
     //  ZMTP 3.0 greeting (64 bytes)
     typedef struct {
-        byte signature [10];
-        byte version [2];
-        byte mechanism [20];
-        byte as_server [1];
-        byte filler [31];
+        byte signature[10];
+        byte version[2];
+        byte mechanism[20];
+        byte as_server[1];
+        byte filler[31];
     } zmtp_greeting_t;
 
     /**
      * \brief Helper to inject correct socket type identifier into handshake data
      * \param data Pointer to handshake data
      */
-    void append_outgoing_socket_type(void *data);
-
+    void append_outgoing_socket_type(void* data);
 
     /**
      * \brief Helper to verify correct socket type identifier in received handshake data
      * \param data Pointer to received handshake data
      */
-    bool verify_incoming_socket_type(char *data);
+    bool verify_incoming_socket_type(char* data);
 
     // Types of ports:
     Type socket_in_;
