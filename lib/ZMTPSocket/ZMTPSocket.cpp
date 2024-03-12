@@ -112,7 +112,11 @@ void ZMTPSocket::zmtp_recv(ZClient* client, zmtp_msg_t *msg) {
 
 void ZMTPSocket::zmtp_send(ZClient* client, zmtp_msg_t *msg) {
     client->write((byte *)msg, msg->size + 2);
-    client->flush();
+
+    // Flush as soon as there is no SNDMORE flag
+    if(!(msg->flags & 0x1)) {
+        client->flush();
+    }
 }
 
 void ZMTPSocket::print_bytes(int bytes, char* buf) {
