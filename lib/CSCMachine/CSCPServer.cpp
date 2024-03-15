@@ -57,23 +57,32 @@ bool CSCPServer::handle_messages() {
         if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
             saw_message = true;
 
+            // Read delimiter frame:
+            zmtp_msg_t msg_delimiter = {0};
+            zmtp_recv(&clients_[i], &msg_delimiter);
+            LOG_TRACE("Received delimiter frame with flags", msg_delimiter.flags);
+            // Check that frame is empty and has SNDMORE flag
+            if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
+                LOG_WARN("Delimiter frame from client", i, "is not empty or is missing SNDMORE flag");
+                send_reply(&clients_[i], MessageType::ERROR, "Invalid delimiter frame");
+                continue;
+            }
             // Read message header
             zmtp_msg_t msg_head = {0};
             zmtp_recv(&clients_[i], &msg_head);
-            print_msg(&msg_head);
             LOG_TRACE("Received message header with flags", msg_head.flags);
+            print_msg(&msg_head);
 
             // Check for SNDMORE flag
             if((msg_head.flags & 0x1) != 1) {
                 LOG_WARN("Received message header via CSCP from client", i, "without SNDMORE flag");
-                send_reply(&clients_[i], MessageType::UNKNOWN, "Invalid header frame");
+                send_reply(&clients_[i], MessageType::ERROR, "Invalid header frame");
                 continue;
             }
 
             // Read message verb and unpack it
             zmtp_msg_t msg_verb = {0};
             zmtp_recv(&clients_[i], &msg_verb);
-            print_msg(&msg_verb);
 
             MsgPack::Unpacker unpacker;
 
@@ -86,11 +95,16 @@ bool CSCPServer::handle_messages() {
             if(type != (int)MessageType::REQUEST) {
                 // We only handle requests - what to reply? required for ZMQ state
                 LOG_WARN("Received message verb via CSCP from client", i, "that is not REQUEST type");
-                send_reply(&clients_[i], MessageType::UNKNOWN, "Invalid message verb, expecting REQUEST");
+                send_reply(&clients_[i], MessageType::ERROR, "Invalid message verb, expecting REQUEST");
                 continue;
             }
 
-            LOG_DEBUG("Received CSCP REQUEST message from client", i, "with command", command);
+            LOG_DEBUG(
+                "Received CSCP REQUEST message from client", i, "with command", command, "message flags", msg_verb.flags);
+            print_msg(&msg_verb);
+
+            // Transform to lower-case:
+            std::transform(command.begin(), command.end(), command.begin(), ::tolower);
 
             // Check SNDMORE flag:
             if((msg_verb.flags & 0x1) == 1) {

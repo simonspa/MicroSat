@@ -28,6 +28,8 @@ public:
         INVALID = '\x04',
         /** Command is entirely unknown */
         UNKNOWN = '\x05',
+        /** Ill-formed communication */
+        ERROR = '\x06',
     };
 
     /**
