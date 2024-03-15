@@ -16,6 +16,9 @@
 
 #include <CHIRPManager.h>
 #include <CMDPPublisher.h>
+#include <CSCPServer.h>
+#include <Satellite.h>
+
 #include <NTPClient.h>
 #include <WiFiUdp.h>
 
@@ -25,6 +28,8 @@ NTPClient timeClient(ntpUDP);
 
 WiFiUDP chirpUDP;
 CHIRPManager chirper(chirpUDP, groupname, hostname);
+
+Satellite satellite(hostname, &timeClient);
 
 void setup() {
 
@@ -48,9 +53,6 @@ void setup() {
 
     IPAddress ip = WiFi.localIP();
     Serial.println();
-    LOG_INFO("Connected to WiFi network", wifi_ssid);
-    LOG_INFO("To connect to CMDP, send a CHIRP request beacon to obtain the endpoint information");
-    LOG_INFO("Alternatively, connect directly to ", ip, ":", CMDPPublisher::getPort());
 
     // Start NTP client
     timeClient.begin();
@@ -58,11 +60,21 @@ void setup() {
     // Start the server
     CMDPPublisher::begin();
 
+    // Start satellite
+    satellite.begin();
+
     // Start the CHIRP manager:
     chirper.begin();
 
-    // Register a service - this also sends the OFFER CHIRP beacon
+    // Register services - this also sends the OFFER CHIRP beacons
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
+    chirper.RegisterService(CHIRPManager::ServiceIdentifier::CONTROL, satellite.getCommandPort());
+
+    LOG_INFO("Connected to WiFi network", wifi_ssid);
+    LOG_INFO("To connect, send a CHIRP request beacon to obtain the endpoint information");
+    LOG_INFO("Alternatively, connect directly to ", ip, "with the following ports:");
+    LOG_INFO("CMDP:", CMDPPublisher::getPort());
+    LOG_INFO("CSCP:", satellite.getCommandPort());
 }
 
 static long time_last = 0;
@@ -73,7 +85,9 @@ void loop() {
     timeClient.update();
 
     // Process CHIRP requests:
-    chirper.update();
+    bool chup = chirper.update();
+
+    bool csup = satellite.run_machine();
 
     // Update subscriptions etc
     CMDPPublisher::update();
@@ -83,7 +97,7 @@ void loop() {
         time_last = millis();
 
         CMDPLOG(INFO, "SATELLITE", "This is test message #" + std::to_string(++msg_counter));
-        CMDPLOG(WARNING, "Thos shall we not go #" + std::to_string(++msg_counter));
+        CMDPLOG(WARNING, "Those shall we not go #" + std::to_string(++msg_counter));
         CMDPLOG(STATUS, "That is an pineapple #" + std::to_string(++msg_counter));
         CMDPLOG(TRACE, "I'm tracing things. How often? Like #" + std::to_string(++msg_counter));
     }

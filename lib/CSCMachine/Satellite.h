@@ -1,10 +1,13 @@
 #pragma once
 
 #include <array>
+#include <map>
 #include <set>
 #include <stdint.h>
 #include <string>
 
+#include <NTPClient.h>
+#include "CSCPServer.h"
 #include "Fsm.h"
 
 class Satellite {
@@ -24,12 +27,24 @@ public:
         RESET = 9,
     };
 
-    Satellite();
+    static std::map<std::string, Trigger> commands;
 
-    void run_machine() { fsm_.run_machine(); }
-    void trigger(Trigger event) { fsm_.trigger((int)event); }
+    Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+
+    void begin() { cscp_server_.begin(); }
+
+    uint16_t getCommandPort() { return cscp_server_.getPort(); }
+
+    bool run_machine() {
+        fsm_.run_machine();
+        return cscp_server_.update();
+    }
+
+    bool trigger(const std::string& command);
 
 private:
+    void trigger(Trigger event);
+
     static void running();
 
     static void on_initialize();
@@ -41,6 +56,8 @@ private:
     static void on_interrupt();
     static void on_failure();
 
+    // Command receiver
+    CSCPServer cscp_server_;
     // Finite state machine
     Fsm fsm_;
 
