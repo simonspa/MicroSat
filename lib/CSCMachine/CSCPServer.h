@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Satellite.h"
 #include "ZMTPSocket.h"
 
 #include <array>
