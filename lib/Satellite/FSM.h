@@ -1,0 +1,112 @@
+#pragma once
+
+#include <Arduino.h>
+
+class FSM {
+public:
+    /**
+     * \class State
+     * \brief Describes a state of the finite state machine with entry and exit actions and state callback
+     */
+    class State {
+        friend class FSM;
+        friend class Transition;
+
+    public:
+        /**
+         * \brief Constructor for the state
+         *
+         * \param on_enter State entry action
+         * \param on_state State exit action
+         * \param on_exit State callback, called while remaining in this state
+         */
+        State(void (*on_enter)(), void (*on_state)(), void (*on_exit)());
+
+    private:
+        // Callbacks
+        void (*on_enter)();
+        void (*on_state)();
+        void (*on_exit)();
+    };
+
+    /**
+     * \brief Finite State machine
+     *
+     * \param initial_state Initial state of the FSM upon startup
+     */
+    FSM(State* initial_state);
+    ~FSM();
+
+    /**
+     * \brief Register a new transition for the state machine
+     *
+     * \param state_from State from which this transition can be triggered
+     * \param state_to State into which this transition leads
+     * \param event Trigger for this transition
+     * \param on_transition Transition action callback
+     */
+    void registerTransition(State* state_from, State* state_to, int event, void (*on_transition)());
+
+    /**
+     * \brief Trigger a transition
+     *
+     * \param event Transition trigger to be processed
+     * \return True if transition was successfully found and processed, else false
+     */
+    bool trigger(int event);
+
+    /**
+     * \brief Update routine for the state machine, this calls the state callbacks which are executed in every loop iteration
+     * while remaining in the respective state
+     */
+    void update();
+
+    /**
+     * \brief Return the current state of the FSM
+     * \return Current state
+     */
+    State* getState() { return m_current_state; };
+
+private:
+    /**
+     * \class Transition
+     * \brief Defines a transition between two states of the FSM with a trigger and an optional transition callback
+     */
+    class Transition {
+    public:
+        State* state_from;
+        State* state_to;
+        int event;
+        void (*on_transition)();
+    };
+
+    /**
+     * \brief Generator helper method to create new transitions
+     *
+     * \param state_from State from which this transition can be triggered
+     * \param state_to State into which this transition leads
+     * \param event Trigger for this transition
+     * \param on_transition Transition action callback
+     * \return Transition object
+     */
+    static Transition create_transition(State* state_from, State* state_to, int event, void (*on_transition)());
+
+    /**
+     * \brief Process transition from one to another state
+     * \details This method calls exit, transition and entry callbacks and changes the current state of the FSM
+     *
+     * \param transition Transition to be processed
+     */
+    void perform_transition(Transition* transition);
+
+private:
+    // Current FSM state
+    State* m_current_state;
+
+    // Registered transitions
+    Transition* m_transitions {NULL};
+    int m_num_transitions {0};
+
+    // Initialized flag
+    bool m_initialized {false};
+};
