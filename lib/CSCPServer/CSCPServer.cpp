@@ -124,7 +124,11 @@ bool CSCPServer::handle_messages() {
 
 void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply) {
 
-    // First frame: header, msgpack
+    // First frame: empty delimiter
+    zmtp_msg_t empty {0};
+    empty.flags = '\x1'; // SNDMORE
+
+    // Second frame: header, msgpack
     zmtp_msg_t msg_header {0};
     MsgPack::object::timespec timestamp;
     if(time_client_) {
@@ -142,7 +146,7 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
     msg_header.size = header_packer.size();
     msg_header.flags = '\x1'; // SNDMORE
 
-    // Second frame: verb
+    // Third frame: verb
     zmtp_msg_t msg_verb {0};
     MsgPack::Packer verb_packer;
     verb_packer.serialize((int)type, reply.c_str());
@@ -152,8 +156,6 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
     print_msg(&msg_verb);
 
     // Send multimessage to this peer:
-    zmtp_msg_t empty {0};
-    empty.flags = '\x1'; // SNDMORE
     zmtp_send(client, &empty);
     zmtp_send(client, &msg_header);
     zmtp_send(client, &msg_verb);
