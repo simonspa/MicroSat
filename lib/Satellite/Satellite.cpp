@@ -3,7 +3,7 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
 
-std::map<std::string, Satellite::Trigger> Satellite::commands {
+std::map<std::string, Satellite::Trigger> Satellite::transitions {
     {"initialize", Satellite::Trigger::INITIALIZE},
     {"launch",     Satellite::Trigger::LAUNCH    },
     {"land",       Satellite::Trigger::LAND      },
@@ -15,46 +15,44 @@ std::map<std::string, Satellite::Trigger> Satellite::commands {
 
 Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp_server_(host_name, ntp_client), fsm_(&NEW) {
     // Set up transitions:
-    fsm_.add_transition(&NEW, &INIT, (int)Trigger::INITIALIZE, &on_initialize);
-    fsm_.add_transition(&INIT, &ORBIT, (int)Trigger::LAUNCH, &on_launch);
-    fsm_.add_transition(&ORBIT, &INIT, (int)Trigger::LAND, &on_land);
-    fsm_.add_transition(&ORBIT, &RUN, (int)Trigger::START, &on_start);
-    fsm_.add_transition(&RUN, &ORBIT, (int)Trigger::STOP, &on_stop);
+    fsm_.registerTransition(&NEW, &INIT, (int)Trigger::INITIALIZE, &on_initialize);
+    fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::LAUNCH, &on_launch);
+    fsm_.registerTransition(&ORBIT, &INIT, (int)Trigger::LAND, &on_land);
+    fsm_.registerTransition(&ORBIT, &RUN, (int)Trigger::START, &on_start);
+    fsm_.registerTransition(&RUN, &ORBIT, (int)Trigger::STOP, &on_stop);
 
     // Failure mode transitions:
-    fsm_.add_transition(&ORBIT, &SAFE, (int)Trigger::INTERRUPT, &on_interrupt);
-    fsm_.add_transition(&RUN, &SAFE, (int)Trigger::INTERRUPT, &on_interrupt);
+    fsm_.registerTransition(&ORBIT, &SAFE, (int)Trigger::INTERRUPT, &on_interrupt);
+    fsm_.registerTransition(&RUN, &SAFE, (int)Trigger::INTERRUPT, &on_interrupt);
 
-    fsm_.add_transition(&NEW, &ERROR, (int)Trigger::FAILURE, &on_failure);
-    fsm_.add_transition(&INIT, &ERROR, (int)Trigger::FAILURE, &on_failure);
-    fsm_.add_transition(&ORBIT, &ERROR, (int)Trigger::FAILURE, &on_failure);
-    fsm_.add_transition(&RUN, &ERROR, (int)Trigger::FAILURE, &on_failure);
-    fsm_.add_transition(&SAFE, &ERROR, (int)Trigger::FAILURE, &on_failure);
+    fsm_.registerTransition(&NEW, &ERROR, (int)Trigger::FAILURE, &on_failure);
+    fsm_.registerTransition(&INIT, &ERROR, (int)Trigger::FAILURE, &on_failure);
+    fsm_.registerTransition(&ORBIT, &ERROR, (int)Trigger::FAILURE, &on_failure);
+    fsm_.registerTransition(&RUN, &ERROR, (int)Trigger::FAILURE, &on_failure);
+    fsm_.registerTransition(&SAFE, &ERROR, (int)Trigger::FAILURE, &on_failure);
 
     // Recovery transitions - nothing to do from SAFE to INIT
-    fsm_.add_transition(&SAFE, &INIT, (int)Trigger::RECOVER, NULL);
+    fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::RECOVER, NULL);
     // Recovery transitions - same to do as initialization from ERROR to INIT
-    fsm_.add_transition(&ERROR, &INIT, (int)Trigger::RESET, &on_initialize);
+    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::RESET, &on_initialize);
 }
 
-bool Satellite::trigger(const std::string& command) {
-    auto cmd = commands.find(command);
+std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command) {
 
+    auto cmd = transitions.find(command);
     // Command not found
-    if(cmd == commands.end()) {
-        return false;
+    if(cmd == transitions.end()) {
+        return {CSCPServer::MessageType::UNKNOWN, "Unknown transition or command"};
     }
+    // FIXME log here
 
     // Trigger transition
-    // FIXME log here
-    // FIXME catch invalid transitions!
-    fsm_.trigger((int)cmd->second);
-    return true;
-}
+    LOG_DEBUG("Triggering transition ", (int)cmd->second);
+    if(!fsm_.trigger((int)cmd->second)) {
+        return {CSCPServer::MessageType::INVALID, "Invalid transition for current state"};
+    }
 
-void Satellite::trigger(Trigger event) {
-    LOG_DEBUG("Triggering transition ", (int)event);
-    fsm_.trigger((int)event);
+    return {CSCPServer::MessageType::SUCCESS, "."};
 }
 
 void Satellite::running() {

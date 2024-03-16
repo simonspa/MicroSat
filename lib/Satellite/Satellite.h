@@ -8,11 +8,11 @@
 
 #include <NTPClient.h>
 #include "CSCPServer.h"
-#include "Fsm.h"
+#include "FSM.h"
 
 class Satellite {
-    friend Fsm;
-    friend State;
+    friend FSM;
+    friend FSM::State;
 
 public:
     enum class Trigger : int {
@@ -27,7 +27,7 @@ public:
         RESET = 9,
     };
 
-    static std::map<std::string, Trigger> commands;
+    static std::map<std::string, Trigger> transitions;
 
     Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
 
@@ -35,16 +35,14 @@ public:
 
     uint16_t getCommandPort() { return cscp_server_.getPort(); }
 
-    bool run_machine() {
-        fsm_.run_machine();
+    bool update() {
+        fsm_.update();
         return cscp_server_.update();
     }
 
-    bool trigger(const std::string& command);
+    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
 
 private:
-    void trigger(Trigger event);
-
     static void running();
 
     static void on_initialize();
@@ -59,15 +57,15 @@ private:
     // Command receiver
     CSCPServer cscp_server_;
     // Finite state machine
-    Fsm fsm_;
+    FSM fsm_;
 
     // Steady states:
-    State NEW {NULL, NULL, NULL};
-    State INIT {NULL, NULL, NULL};
-    State ORBIT {NULL, NULL, NULL};
-    State RUN {NULL, &running, NULL};
-    State SAFE {NULL, NULL, NULL};
-    State ERROR {NULL, NULL, NULL};
+    FSM::State NEW {NULL, NULL, NULL};
+    FSM::State INIT {NULL, NULL, NULL};
+    FSM::State ORBIT {NULL, NULL, NULL};
+    FSM::State RUN {NULL, &running, NULL};
+    FSM::State SAFE {NULL, NULL, NULL};
+    FSM::State ERROR {NULL, NULL, NULL};
 
     // Transitional states:
 };
