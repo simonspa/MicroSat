@@ -87,7 +87,7 @@ void loop() {
     // Process CHIRP requests:
     bool chup = chirper.update();
 
-    bool csup = satellite.run_machine();
+    bool csup = satellite.update();
 
     // Update subscriptions etc
     CMDPPublisher::update();
