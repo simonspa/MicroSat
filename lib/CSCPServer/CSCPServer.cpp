@@ -114,8 +114,9 @@ bool CSCPServer::handle_messages() {
                 print_msg(&msg_payload);
             }
 
-            // FIXME do things with the request!
-            send_reply(&clients_[i], MessageType::NOTIMPLEMENTED, "Nein");
+            // Run callback for this command and then process the reply:
+            auto reply = callback_(std::string(command.c_str()));
+            send_reply(&clients_[i], reply.first, reply.second);
         }
     }
     return saw_message;
