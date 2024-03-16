@@ -32,6 +32,8 @@ public:
         ERROR = '\x06',
     };
 
+    using Reply = std::pair<MessageType, std::string>;
+
     /**
      * \brief Constructor for a CSCP Server (REP socket)
      *
@@ -39,6 +41,10 @@ public:
      * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
      */
     CSCPServer(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+
+    template <typename fct, typename obj> void setCallback(fct function_pointer, obj object_pointer) {
+        callback_ = std::bind(function_pointer, object_pointer, std::placeholders::_1);
+    }
 
     /**
      * \brief Updating of the CSCP server
@@ -65,6 +71,9 @@ private:
 
     // Host name of this CMDP publisher
     std::string host_name_ {};
+
+    // Callback for incoming command messages
+    std::function<Reply(const std::string& cmd)> callback_;
 
     // List of clients for opened connections
     std::array<ZClient, 8> clients_;

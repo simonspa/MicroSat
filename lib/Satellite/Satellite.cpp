@@ -35,6 +35,9 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp
     fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::RECOVER, NULL);
     // Recovery transitions - same to do as initialization from ERROR to INIT
     fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::RESET, &on_initialize);
+
+    // Now register our command handler callback with the CSCP server:
+    cscp_server_.setCallback(&Satellite::handleCommand, this);
 }
 
 std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command) {
