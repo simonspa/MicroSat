@@ -32,12 +32,20 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp
 
 std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command) {
 
+    // First try commands
+    if(command == "get_name") {
+        return {CSCPServer::MessageType::SUCCESS, getName()};
+    } else if(command == "get_state") {
+        return {CSCPServer::MessageType::SUCCESS, getState()};
+    } else if(command == "get_status") {
+        return {CSCPServer::MessageType::SUCCESS, getStatus()};
+    }
+
     auto cmd = transitions.find(command);
     // Command not found
     if(cmd == transitions.end()) {
         return {CSCPServer::MessageType::UNKNOWN, "Unknown transition or command"};
     }
-    // FIXME log here
 
     // Trigger transition
     LOG_DEBUG("Triggering transition ", (int)cmd->second);
