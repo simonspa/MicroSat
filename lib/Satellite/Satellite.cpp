@@ -61,6 +61,14 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
     return {CSCPServer::MessageType::INVALID, "Invalid transition for current state"};
 }
 
+void Satellite::interrupt() {
+    fsm_.trigger((int)Trigger::TRG_INTERRUPT);
+}
+
+void Satellite::fail() {
+    fsm_.trigger((int)Trigger::TRG_FAILURE);
+}
+
 void Satellite::running() {
     LOG_INFO("Running state");
 }

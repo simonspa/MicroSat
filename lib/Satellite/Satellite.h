@@ -59,6 +59,10 @@ public:
     void setStatus(const std::string& status) { status_ = status; }
     std::string getStatus() const { return status_; }
 
+    // These transitions cannot be triggered via CSCPServer but only from code
+    void interrupt();
+    void fail();
+
 private:
     static void running();
 
