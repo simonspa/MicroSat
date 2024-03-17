@@ -57,7 +57,7 @@ public:
 
     bool begin() { return ZMTPSocket::begin(); }
 
-    std::string getHostname() { return host_name_; }
+    std::string getHostname() const { return host_name_; }
 
 private:
     // Register new clients and perform handshake

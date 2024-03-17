@@ -71,7 +71,7 @@ public:
      * \brief Return the current state of the FSM
      * \return Current state
      */
-    State* getState() { return m_current_state; };
+    State* getState() const { return m_current_state; };
 
 private:
     /**

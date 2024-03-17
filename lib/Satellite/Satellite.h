@@ -43,12 +43,19 @@ public:
 
     uint16_t getCommandPort() { return cscp_server_.getPort(); }
 
+    std::string getName() const { return cscp_server_.getHostname(); };
+    std::string getVersion() const { return ""; };
+    std::string getState() const { return fsm_.getState()->getName(); };
+
     bool update() {
         fsm_.update();
         return cscp_server_.update();
     }
 
     std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
+
+    void setStatus(const std::string& status) { status_ = status; }
+    std::string getStatus() const { return status_; }
 
 private:
     static void running();
@@ -66,6 +73,9 @@ private:
     CSCPServer cscp_server_;
     // Finite state machine
     FSM fsm_;
+
+    // Status string
+    std::string status_ {};
 
     // Steady states:
     FSM::State NEW {"NEW", NULL, NULL, NULL};
