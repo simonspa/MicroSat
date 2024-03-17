@@ -39,6 +39,8 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
         return {CSCPServer::MessageType::SUCCESS, getState()};
     } else if(command == "get_status") {
         return {CSCPServer::MessageType::SUCCESS, getStatus()};
+    } else if(command == "get_version") {
+        return {CSCPServer::MessageType::SUCCESS, getVersion()};
     }
 
     auto cmd = transitions.find(command);
