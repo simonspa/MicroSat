@@ -27,7 +27,15 @@ public:
         RESET = 9,
     };
 
-    static std::map<std::string, Trigger> transitions;
+    std::map<std::string, Trigger> transitions {
+        {"initialize", Satellite::Trigger::INITIALIZE},
+        {"launch",     Satellite::Trigger::LAUNCH    },
+        {"land",       Satellite::Trigger::LAND      },
+        {"start",      Satellite::Trigger::START     },
+        {"stop",       Satellite::Trigger::STOP      },
+        {"recover",    Satellite::Trigger::RECOVER   },
+        {"reset",      Satellite::Trigger::RESET     },
+    };
 
     Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
 
@@ -60,12 +68,12 @@ private:
     FSM fsm_;
 
     // Steady states:
-    FSM::State NEW {NULL, NULL, NULL};
-    FSM::State INIT {NULL, NULL, NULL};
-    FSM::State ORBIT {NULL, NULL, NULL};
-    FSM::State RUN {NULL, &running, NULL};
-    FSM::State SAFE {NULL, NULL, NULL};
-    FSM::State ERROR {NULL, NULL, NULL};
+    FSM::State NEW {"NEW", NULL, NULL, NULL};
+    FSM::State INIT {"INIT", NULL, NULL, NULL};
+    FSM::State ORBIT {"ORBIT", NULL, NULL, NULL};
+    FSM::State RUN {"RUN", NULL, &running, NULL};
+    FSM::State SAFE {"SAFE", NULL, NULL, NULL};
+    FSM::State ERROR {"ERROR", NULL, NULL, NULL};
 
     // Transitional states:
 };

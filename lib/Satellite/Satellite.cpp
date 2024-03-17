@@ -3,16 +3,6 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
 
-std::map<std::string, Satellite::Trigger> Satellite::transitions {
-    {"initialize", Satellite::Trigger::INITIALIZE},
-    {"launch",     Satellite::Trigger::LAUNCH    },
-    {"land",       Satellite::Trigger::LAND      },
-    {"start",      Satellite::Trigger::START     },
-    {"stop",       Satellite::Trigger::STOP      },
-    {"recover",    Satellite::Trigger::RECOVER   },
-    {"reset",      Satellite::Trigger::RESET     },
-};
-
 Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp_server_(host_name, ntp_client), fsm_(&NEW) {
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::INITIALIZE, &on_initialize);

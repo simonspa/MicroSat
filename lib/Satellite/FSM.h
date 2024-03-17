@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <string>
 
 class FSM {
 public:
@@ -20,9 +21,14 @@ public:
          * \param on_state State exit action
          * \param on_exit State callback, called while remaining in this state
          */
-        State(void (*on_enter)(), void (*on_state)(), void (*on_exit)());
+        State(const std::string& name, void (*on_enter)(), void (*on_state)(), void (*on_exit)());
+
+        std::string getName() const { return name_; }
 
     private:
+        // Human-readable name:
+        std::string name_ {};
+
         // Callbacks
         void (*on_enter)();
         void (*on_state)();
