@@ -16,25 +16,25 @@ class Satellite {
 
 public:
     enum class Trigger : int {
-        INITIALIZE = 1,
-        LAUNCH = 2,
-        LAND = 3,
-        START = 4,
-        STOP = 5,
-        INTERRUPT = 6,
-        FAILURE = 7,
-        RECOVER = 8,
-        RESET = 9,
+        TRG_INITIALIZE = 1,
+        TRG_LAUNCH = 2,
+        TRG_LAND = 3,
+        TRG_START = 4,
+        TRG_STOP = 5,
+        TRG_INTERRUPT = 6,
+        TRG_FAILURE = 7,
+        TRG_RECOVER = 8,
+        TRG_RESET = 9,
     };
 
     std::map<std::string, Trigger> transitions {
-        {"initialize", Satellite::Trigger::INITIALIZE},
-        {"launch",     Satellite::Trigger::LAUNCH    },
-        {"land",       Satellite::Trigger::LAND      },
-        {"start",      Satellite::Trigger::START     },
-        {"stop",       Satellite::Trigger::STOP      },
-        {"recover",    Satellite::Trigger::RECOVER   },
-        {"reset",      Satellite::Trigger::RESET     },
+        {"initialize", Satellite::Trigger::TRG_INITIALIZE},
+        {"launch",     Satellite::Trigger::TRG_LAUNCH    },
+        {"land",       Satellite::Trigger::TRG_LAND      },
+        {"start",      Satellite::Trigger::TRG_START     },
+        {"stop",       Satellite::Trigger::TRG_STOP      },
+        {"recover",    Satellite::Trigger::TRG_RECOVER   },
+        {"reset",      Satellite::Trigger::TRG_RESET     },
     };
 
     Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
