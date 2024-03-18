@@ -36,6 +36,8 @@ public:
 
     std::string getHostname() const { return host_name_; }
 
+    void send_extrasystoles(uint8_t state_code);
+
 private:
     // Register new clients and perform handshake
     void handle_connect();
@@ -44,11 +46,13 @@ private:
     // Clean up after client disconnect
     void handle_disconnect();
 
-    bool send_heartbeats();
-    bool send_extrasystoles();
+    void send_heartbeat();
 
     // Host name of this CHP publisher
     std::string host_name_ {};
+
+    // Keep last state we had seen from FSM
+    uint8_t current_state_code_ {};
 
     // Keep track of heartbeats:
     long unsigned int last_heartbeat_sent_ {millis()};

@@ -15,8 +15,20 @@ bool CHPBeater::update() {
     handle_disconnect();
     handle_messages();
 
-    // Send the heartbeats
-    return send_heartbeats();
+    // Check if we need to send a heartbeat just now - send one every half period to be safe:
+    if((millis() - last_heartbeat_sent_) < heartbeat_period_ / 2) {
+        return false;
+    }
+    // FIXME handle millis() rollover!
+
+    // Send the heartbeat
+    send_heartbeat();
+    return true;
+}
+
+void CHPBeater::send_extrasystoles(uint8_t state_code) {
+    current_state_code_ = state_code;
+    send_heartbeat();
 }
 
 void CHPBeater::handle_connect() {
@@ -65,12 +77,7 @@ void CHPBeater::handle_messages() {
     }
 }
 
-bool CHPBeater::send_heartbeats() {
-
-    // Check if we need to send a heartbeat just now - send one every half period to be safe:
-    if((millis() - last_heartbeat_sent_) < heartbeat_period_ / 2) {
-        return false;
-    }
+void CHPBeater::send_heartbeat() {
 
     // Update our last sent timestamp - rather now than later...
     last_heartbeat_sent_ = millis();
@@ -90,12 +97,11 @@ bool CHPBeater::send_heartbeats() {
     }
 
     // State and frequency information
-    uint8_t state = 4;
     uint16_t frequency = 3000;
 
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;
-    heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, state, frequency);
+    heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, frequency);
     memcpy(msg_heartbeat.data, heartbeat_packer.data(), heartbeat_packer.size());
     msg_heartbeat.size = heartbeat_packer.size();
     msg_heartbeat.flags = '\x1'; // SNDMORE
@@ -112,6 +118,4 @@ bool CHPBeater::send_heartbeats() {
 
         LOG_TRACE("   ...published to client", i);
     }
-
-    return true;
 }
