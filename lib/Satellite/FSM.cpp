@@ -1,7 +1,7 @@
 #include "FSM.h"
 
-FSM::State::State(const std::string& name, void (*on_enter)(), void (*on_state)(), void (*on_exit)())
-    : name_(name), on_enter(on_enter), on_state(on_state), on_exit(on_exit) {}
+FSM::State::State(const std::string& name, uint8_t code, void (*on_enter)(), void (*on_state)(), void (*on_exit)())
+    : name_(name), code_(code), on_enter(on_enter), on_state(on_state), on_exit(on_exit) {}
 
 FSM::FSM(State* initial_state) : m_current_state(initial_state) {}
 
@@ -75,4 +75,7 @@ void FSM::perform_transition(Transition* transition) {
     }
 
     m_current_state = transition->state_to;
+
+    // Announce new state
+    transition_callback_(m_current_state->getCode());
 }

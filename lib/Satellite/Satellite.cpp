@@ -3,11 +3,13 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
 
-Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp_server_(host_name, ntp_client), fsm_(&NEW) {
+Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
+    : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client) {
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &on_initialize);
     fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &on_launch);
     fsm_.registerTransition(&ORBIT, &INIT, (int)Trigger::TRG_LAND, &on_land);
+    fsm_.registerTransition(&ORBIT, &ORBIT, (int)Trigger::TRG_RECONFIGURE, &on_reconfigure);
     fsm_.registerTransition(&ORBIT, &RUN, (int)Trigger::TRG_START, &on_start);
     fsm_.registerTransition(&RUN, &ORBIT, (int)Trigger::TRG_STOP, &on_stop);
 
@@ -28,6 +30,16 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp
 
     // Now register our command handler callback with the CSCP server:
     cscp_server_.setCallback(&Satellite::handleCommand, this);
+
+    // Register the state-change handler with the heartbeat generator:
+    fsm_.setTransitionCallback(&CHPBeater::send_extrasystole, &chp_heartbeats_);
+}
+
+bool Satellite::update() {
+    fsm_.update();
+    bool retval = cscp_server_.update();
+    retval |= chp_heartbeats_.update();
+    return retval;
 }
 
 std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command) {
@@ -41,6 +53,8 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
         return {CSCPServer::MessageType::SUCCESS, getStatus()};
     } else if(command == "get_version") {
         return {CSCPServer::MessageType::SUCCESS, getVersion()};
+    } else if(command == "get_commands") {
+        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Command is not implemented"};
     }
 
     auto cmd = transitions.find(command);
@@ -51,11 +65,19 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
 
     // Trigger transition
     LOG_DEBUG("Triggering transition ", (int)cmd->second);
-    if(!fsm_.trigger((int)cmd->second)) {
-        return {CSCPServer::MessageType::INVALID, "Invalid transition for current state"};
+    if(fsm_.trigger((int)cmd->second)) {
+        return {CSCPServer::MessageType::SUCCESS, "Transition successfully initiated"};
     }
 
-    return {CSCPServer::MessageType::SUCCESS, "."};
+    return {CSCPServer::MessageType::INVALID, "Invalid transition for current state"};
+}
+
+void Satellite::interrupt() {
+    fsm_.trigger((int)Trigger::TRG_INTERRUPT);
+}
+
+void Satellite::fail() {
+    fsm_.trigger((int)Trigger::TRG_FAILURE);
 }
 
 void Satellite::running() {
@@ -70,6 +92,9 @@ void Satellite::on_launch() {
 }
 void Satellite::on_land() {
     LOG_INFO("Landing");
+}
+void Satellite::on_reconfigure() {
+    LOG_INFO("Reconfiguring");
 }
 void Satellite::on_start() {
     LOG_INFO("Starting");
