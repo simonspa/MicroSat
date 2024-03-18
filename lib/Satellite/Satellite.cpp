@@ -40,10 +40,21 @@ void Satellite::enable_reconfiguration() {
     can_reconfigure_ = true;
 }
 
+void Satellite::begin() {
+    // Start listening for commands
+    cscp_server_.begin();
+    // Start sending heartbeats
+    chp_heartbeats_.begin();
+}
+
 bool Satellite::update() {
-    fsm_.update();
+    // Check for new commands on the CSCP interface and process them
     bool retval = cscp_server_.update();
+    // Check if we need to send a heartbeat out
     retval |= chp_heartbeats_.update();
+
+    // Update the FSM state, i.e. execute the on_state method
+    fsm_.update();
     return retval;
 }
 

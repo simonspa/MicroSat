@@ -11,11 +11,20 @@
 #include "CSCPServer.h"
 #include "FSM.h"
 
+/**
+ * \class Satellite
+ * \brief Base class for MicroSat Satellite
+ * \details This class controls the MicroSat satellite, holds its finite state machine as well as the relevant communication
+ * services such as CSCP and CHP. Implementations of MicroSat satellites should inherit from this class.
+ */
 class Satellite {
-    friend FSM;
-    friend FSM::State;
+private:
 
-public:
+    /**
+     * \class Trigger
+     * \brief FSM trigger definitions
+     * \details This class contains all FSM trigger values, also the ones for transitions not exposed to the user.
+     */
     enum class Trigger : int {
         TRG_INITIALIZE = 1,
         TRG_LAUNCH = 2,
@@ -29,6 +38,9 @@ public:
         TRG_RESET = 10,
     };
 
+    /**
+     * Map of transition names and their triggers exposed to the command server. These transitions can be triggered remotely.
+     */
     std::map<std::string, Trigger> transitions {
         {"initialize",  Satellite::Trigger::TRG_INITIALIZE },
         {"launch",      Satellite::Trigger::TRG_LAUNCH     },
@@ -40,9 +52,30 @@ public:
         {"reset",       Satellite::Trigger::TRG_RESET      },
     };
 
+public:
+    /**
+     * \brief Constructor for a MicroSat Satellite
+     *
+     * \param host_name Name of the CSCP host
+     * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
+     */
     Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
 
-    void begin() { cscp_server_.begin(); }
+    /**
+     * \brief Start the Satellite
+     * \details This method starts the CSCP server and heartbeating and should be called in the setup() function of the main
+     * program.
+     * \return Boolean indicating the success of the operation
+     */
+    void begin();
+
+    /**
+     * \brief Updating of the Satellite
+     * \details This method handles all recurring actions such as command processing, heartbeating and FSM state changes and
+     * therefore needs to be called in every iteration of the main program loop() function.
+     *
+     * \return Boolean indicating the success of the operation (command processed or heartbeat sent)
+     */
     bool update();
 
     uint16_t getCommandPort() { return cscp_server_.getPort(); }
