@@ -16,8 +16,7 @@
 
 #include <CHIRPManager.h>
 #include <CMDPPublisher.h>
-#include <CSCPServer.h>
-#include <Satellite.h>
+#include <MySatellite.h>
 
 #include <NTPClient.h>
 #include <WiFiUdp.h>
@@ -29,7 +28,7 @@ NTPClient timeClient(ntpUDP);
 WiFiUDP chirpUDP;
 CHIRPManager chirper(chirpUDP, groupname, hostname);
 
-Satellite satellite(hostname, &timeClient);
+MySatellite satellite(hostname, &timeClient);
 
 void setup() {
 
