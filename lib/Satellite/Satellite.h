@@ -50,11 +50,7 @@ public:
     std::string getVersion() const { return std::string(GIT_VERSION); };
     std::string getState() const { return fsm_.getState()->getName(); };
 
-    bool update() {
-        fsm_.update();
-        return cscp_server_.update();
-    }
-
+    bool update();
     std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
 
     void setStatus(const std::string& status) { status_ = status; }

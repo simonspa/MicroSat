@@ -35,6 +35,13 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
     fsm_.setTransitionCallback(&CHPBeater::send_extrasystole, &chp_heartbeats_);
 }
 
+bool Satellite::update() {
+    fsm_.update();
+    bool retval = cscp_server_.update();
+    retval |= chp_heartbeats_.update();
+    return retval;
+}
+
 std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command) {
 
     // First try commands
