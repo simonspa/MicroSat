@@ -35,7 +35,7 @@ void CHPBeater::handle_connect() {
     // Accept new clients as soon as they have sent their greeting
     auto new_client = query_clients();
     if(new_client) {
-        for(byte i = 0; i < 8; i++) {
+        for(byte i = 0; i < 16; i++) {
             if(!clients_[i]) {
                 LOG_INFO(
                     "Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
@@ -52,7 +52,7 @@ void CHPBeater::handle_disconnect() {
     // Stop any clients which disconnect
     // Unfortunately they seem to just vanish without requiring an explicit stopping. So we need another means to detect if
     // need to trigger log level recalculation - a boolean flag clients_active_
-    for(byte i = 0; i < 8; i++) {
+    for(byte i = 0; i < 16; i++) {
         if(clients_active_[i] && !clients_[i].connected()) {
             LOG_INFO("Disconnecting from client", i);
 
@@ -66,7 +66,7 @@ void CHPBeater::handle_disconnect() {
 void CHPBeater::handle_messages() {
 
     // Work with any client that wants something
-    for(byte i = 0; i < 8; i++) {
+    for(byte i = 0; i < 16; i++) {
         if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
 
             // Read frame:
@@ -106,7 +106,7 @@ void CHPBeater::send_heartbeat() {
     msg_heartbeat.size = heartbeat_packer.size();
     msg_heartbeat.flags = '\x1'; // SNDMORE
 
-    for(byte i = 0; i < 8; i++) {
+    for(byte i = 0; i < 16; i++) {
         // Skip if we have no client:
         if(!clients_[i] || !clients_[i].connected()) {
             continue;
