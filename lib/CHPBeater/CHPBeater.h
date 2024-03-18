@@ -59,8 +59,8 @@ private:
     long unsigned int heartbeat_period_ {30000};
 
     // List of clients for opened connections
-    std::array<ZClient, 8> clients_;
-    std::array<bool, 8> clients_active_;
+    std::array<ZClient, 16> clients_;
+    std::array<bool, 16> clients_active_;
 
     // NTP Client pointer
     NTPClient* time_client_;
