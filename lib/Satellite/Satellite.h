@@ -141,19 +141,85 @@ protected:
      */
     void enable_reconfiguration();
 
+    /**
+     * \brief The state callback fro the RUN state of the satellite
+     * \details This method should be overridden by satellite implementations and perform the actual measurement
+     */
     virtual void running() {};
 
+    /**
+     * \brief Initialization transition action
+     * \details This method should be overridden by satellite implementations to perform initialization
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_initialize(int param) {};
+
+    /**
+     * \brief Launching transition action
+     * \details This method should be overridden by satellite implementations to perform launching
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_launch(int param) {};
+
+    /**
+     * \brief Landing transition action
+     * \details This method should be overridden by satellite implementations to perform landing
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_land(int param) {};
+
+    /**
+     * \brief Reconfiguration transition action
+     * \details This method should be overridden by satellite implementations to perform reconfiguration
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_reconfigure(int param) {};
+
+    /**
+     * \brief Starting transition action
+     * \details This method should be overridden by satellite implementations to perform starting
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_start(int param) {};
+
+    /**
+     * \brief Stopping transition action
+     * \details This method should be overridden by satellite implementations to perform stopping
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_stop(int param) {};
+
+    /**
+     * \brief Interrupting transition action
+     * \details This method should be overridden by satellite implementations to perform interrupting to SAFE mode
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_interrupt(int param) {};
+
+    /**
+     * \brief Failure transition action
+     * \details This method should be overridden by satellite implementations to perform failure to ERROR mode
+     *
+     * \param param Placeholder parameter
+     */
     virtual void on_failure(int param) {};
 
 private:
 
+    /**
+     * \brief Command handler method of the satellite which initiates FSM transitions or executes commands and returns a
+     * response to the CSCP server. This method is passed as callback to the CSCP server.
+     *
+     * \param command Command string to be executed
+     * \return Reply message type and verb string
+     */
     std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
 
     // Command receiver
@@ -174,6 +240,4 @@ private:
     FSM::State RUN {"RUN", 0x40, &Satellite::running, this};
     FSM::State SAFE {"SAFE", 0xE0};
     FSM::State ERROR {"ERROR", 0xF0};
-
-    // Transitional states:
 };
