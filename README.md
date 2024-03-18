@@ -8,6 +8,21 @@ SPDX-License-Identifier: CC-BY-4.0
 
 This is repository contains a minimalist implementation of a Constellation satellite for micro controllers of the ESP family.
 
+# Limitations
+
+This satellite runs on a microcontroller and therefore comes with a few restrictions compared to a fully-featured
+Constellation Satellite, namely:
+
+* As there is only a single thread, all code runs synchronously. This has some implications, most prominently that there are
+  **no transitional states** of the FSM. When initialing a transition, the corresponding action is directly executed and an
+  answer to the controller is only provided once the target steady state has been reached. For implementing MicroSats this
+  means that these transitions should be reasonably short.
+* Due to the limited resources of the microcontroller, MicroSat comes with some restrictions on the total number of
+  connections it can maintain for each of the communication protocols. More precisely, only 8 CMDP clients, 8 CSCP
+  controllers and 16 CHP heartbeat subscribers can be connected.
+* MicroSat has some restrictions in receiving information: It does not provide an interface to subscribe to CMDP messages
+  from other hosts, and can track the heartbeats of a maximum of 16 CHP hosts.
+
 # Building and flashing the code
 
 The project is built using PlatformIO:
