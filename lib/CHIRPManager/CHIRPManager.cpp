@@ -76,6 +76,20 @@ void CHIRPManager::UnregisterServices() {
     registered_services_.clear();
 }
 
+bool CHIRPManager::RegisterCallback(ServiceIdentifier service_id, std::function<void()> function) {
+    auto insert = service_callbacks_.insert({service_id, function});
+    return insert.second;
+}
+
+bool CHIRPManager::UnregisterCallback(ServiceIdentifier service_id) {
+    auto removed = service_callbacks_.erase(service_id);
+    return !static_cast<bool>(removed);
+}
+
+void CHIRPManager::UnregisterCallbacks() {
+    service_callbacks_.clear();
+}
+
 bool CHIRPManager::receive_messages() {
     auto packet_size = udpclient_->parsePacket();
     if(!packet_size) {
