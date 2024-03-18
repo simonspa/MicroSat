@@ -46,6 +46,7 @@ public:
     bool update();
 
     uint16_t getCommandPort() { return cscp_server_.getPort(); }
+    uint16_t getHeartbeatPort() { return chp_heartbeats_.getPort(); }
     std::string getName() const { return cscp_server_.getHostname(); };
     std::string getVersion() const { return std::string(GIT_VERSION); };
     std::string getState() const { return fsm_.getState()->getName(); };

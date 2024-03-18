@@ -68,6 +68,7 @@ void setup() {
     // Register services - this also sends the OFFER CHIRP beacons
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::CONTROL, satellite.getCommandPort());
+    chirper.RegisterService(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatPort());
 
     LOG_INFO("Connected to WiFi network", wifi_ssid);
     LOG_INFO("To connect, send a CHIRP request beacon to obtain the endpoint information");
