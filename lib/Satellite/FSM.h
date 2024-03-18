@@ -16,7 +16,7 @@ public:
 
     public:
         /**
-         * \brief Constructor for the state
+         * \brief Constructor for a state with no attached actions
          *
          * \param name Human-readable name of the transitions
          * \param code Integer code identifier if this transition
@@ -24,33 +24,44 @@ public:
         State(const std::string& name, uint8_t code);
 
         /**
-         * \brief Constructor for the state
+         * \brief Constructor for a state with an "on_state" method called while FSM is in this state
          *
          * \param name Human-readable name of the transitions
          * \param code Integer code identifier if this transition
          * \param state State callback, called while remaining in this state
+         * \param objptr Object pointer to bind function call to
          */
         template <typename fct, typename obj>
         State(const std::string& name, uint8_t code, fct state, obj objptr) : on_state(std::bind(state, objptr)) {};
 
         /**
-         * \brief Constructor for the state
+         * \brief Constructor for a state with entry, exit actions and "on_state" method called while FSM is in this state
          *
          * \param name Human-readable name of the transitions
          * \param code Integer code identifier if this transition
          * \param enter State entry action
          * \param state State callback, called while remaining in this state
          * \param exit State exit action
+         * \param objptr Object pointer to bind function calls to
          */
         template <typename fct, typename obj>
         State(const std::string& name, uint8_t code, fct enter, fct state, fct exit, obj objptr)
             : on_enter(std::bind(enter, objptr)), on_state(std::bind(state, objptr)), on_exit(std::bind(exit, objptr)) {};
 
+        /**
+         * \brief Return human-readable name of this state
+         * \return Name as string
+         */
         std::string getName() const { return name_; }
+
+        /**
+         * \brief Return identifier code of this state
+         * \return Integer state identifier
+         */
         uint8_t getCode() const { return code_; }
 
     private:
-        // Human-readable name:
+        // Human-readable name and identifier code:
         std::string name_ {};
         uint8_t code_ {};
 
@@ -86,7 +97,13 @@ public:
             state_from, state_to, event, std::bind(fon_transition, object_pointer, std::placeholders::_1)));
     };
 
-    // Overload method for no transition action
+    /**
+     * \brief Register a new transition without transition action for the state machine
+     *
+     * \param state_from State from which this transition can be triggered
+     * \param state_to State into which this transition leads
+     * \param event Trigger for this transition
+     */
     void registerTransition(State* state_from, State* state_to, int event) {
         if(state_from == nullptr || state_to == nullptr) {
             return;
@@ -152,10 +169,11 @@ private:
      */
     void perform_transition(const Transition* transition);
 
+
+private:
     // Callback for transitions
     std::function<void(uint8_t state_code)> transition_callback_;
 
-private:
     // Current FSM state
     State* m_current_state;
 
