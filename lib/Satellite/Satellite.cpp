@@ -5,6 +5,7 @@
 
 Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
     : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client) {
+
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &on_initialize);
     fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &on_launch);

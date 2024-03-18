@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Arduino.h>
+#include <functional>
 #include <string>
 
 class FSM {
@@ -17,11 +17,17 @@ public:
         /**
          * \brief Constructor for the state
          *
+         * \param name Human-readable name of the transitions
+         * \param code Integer code identifier if this transition
          * \param on_enter State entry action
          * \param on_state State exit action
          * \param on_exit State callback, called while remaining in this state
          */
-        State(const std::string& name, uint8_t code, void (*on_enter)(), void (*on_state)(), void (*on_exit)());
+        State(const std::string& name,
+              uint8_t code,
+              void (*on_enter)() = nullptr,
+              void (*on_state)() = nullptr,
+              void (*on_exit)() = nullptr);
 
         std::string getName() const { return name_; }
         uint8_t getCode() const { return code_; }
@@ -119,7 +125,7 @@ private:
     State* m_current_state;
 
     // Registered transitions
-    Transition* m_transitions {NULL};
+    Transition* m_transitions {nullptr};
     int m_num_transitions {0};
 
     // Initialized flag
