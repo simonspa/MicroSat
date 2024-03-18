@@ -84,12 +84,12 @@ private:
     std::string status_ {};
 
     // Steady states:
-    FSM::State NEW {"NEW", 0x10, nullptr, nullptr, nullptr};
-    FSM::State INIT {"INIT", 0x20, nullptr, nullptr, nullptr};
-    FSM::State ORBIT {"ORBIT", 0x30, nullptr, nullptr, nullptr};
-    FSM::State RUN {"RUN", 0x40, nullptr, &running, nullptr};
-    FSM::State SAFE {"SAFE", 0xE0, nullptr, nullptr, nullptr};
-    FSM::State ERROR {"ERROR", 0xF0, nullptr, nullptr, nullptr};
+    FSM::State NEW {"NEW", 0x10};
+    FSM::State INIT {"INIT", 0x20};
+    FSM::State ORBIT {"ORBIT", 0x30};
+    FSM::State RUN {"RUN", 0x40, nullptr, &running};
+    FSM::State SAFE {"SAFE", 0xE0};
+    FSM::State ERROR {"ERROR", 0xF0};
 
     // Transitional states:
 };

@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 class FSM {
 public:
@@ -49,7 +50,7 @@ public:
      * \param initial_state Initial state of the FSM upon startup
      */
     FSM(State* initial_state);
-    ~FSM();
+    ~FSM() = default;
 
     /**
      * \brief Register a new transition for the state machine
@@ -115,7 +116,7 @@ private:
      *
      * \param transition Transition to be processed
      */
-    void perform_transition(Transition* transition);
+    void perform_transition(const Transition* transition);
 
     // Callback for transitions
     std::function<void(uint8_t state_code)> transition_callback_;
@@ -125,8 +126,7 @@ private:
     State* m_current_state;
 
     // Registered transitions
-    Transition* m_transitions {nullptr};
-    int m_num_transitions {0};
+    std::vector<Transition> m_transitions;
 
     // Initialized flag
     bool m_initialized {false};

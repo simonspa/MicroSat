@@ -5,20 +5,12 @@ FSM::State::State(const std::string& name, uint8_t code, void (*on_enter)(), voi
 
 FSM::FSM(State* initial_state) : m_current_state(initial_state) {}
 
-FSM::~FSM() {
-    free(m_transitions);
-    m_transitions = nullptr;
-}
-
 void FSM::registerTransition(State* state_from, State* state_to, int event, void (*on_transition)()) {
     if(state_from == nullptr || state_to == nullptr) {
         return;
     }
 
-    Transition transition = FSM::create_transition(state_from, state_to, event, on_transition);
-    m_transitions = (Transition*)realloc(m_transitions, (m_num_transitions + 1) * sizeof(Transition));
-    m_transitions[m_num_transitions] = transition;
-    m_num_transitions++;
+    m_transitions.emplace_back(FSM::create_transition(state_from, state_to, event, on_transition));
 }
 
 FSM::Transition FSM::create_transition(State* state_from, State* state_to, int event, void (*on_transition)()) {
@@ -34,9 +26,9 @@ FSM::Transition FSM::create_transition(State* state_from, State* state_to, int e
 bool FSM::trigger(int event) {
     if(m_initialized) {
         // Find the transition with the current state and given event.
-        for(int i = 0; i < m_num_transitions; ++i) {
-            if(m_transitions[i].state_from == m_current_state && m_transitions[i].event == event) {
-                perform_transition(&(m_transitions[i]));
+        for(const auto& transition : m_transitions) {
+            if(transition.state_from == m_current_state && transition.event == event) {
+                perform_transition(&transition);
                 return true;
             }
         }
@@ -59,7 +51,7 @@ void FSM::update() {
     }
 }
 
-void FSM::perform_transition(Transition* transition) {
+void FSM::perform_transition(const Transition* transition) {
 
     // Execute the handlers in the correct order.
     if(transition->state_from->on_exit != nullptr) {
