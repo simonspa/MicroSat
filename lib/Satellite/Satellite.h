@@ -78,19 +78,60 @@ public:
      */
     bool update();
 
+    /**
+     * \brief Return port on which the CSCP command server listens
+     * \return Command port
+     */
     uint16_t getCommandPort() { return cscp_server_.getPort(); }
+
+    /**
+     * \brief Return port on which the CHP heartbeating service listens for subscriptions
+     * \return Heartbeat port
+     */
     uint16_t getHeartbeatPort() { return chp_heartbeats_.getPort(); }
+
+    /**
+     * \brief Return name of the satellite
+     * \return Name
+     */
     std::string getName() const { return cscp_server_.getHostname(); };
+
+    /**
+     * \brief Return version of the satellite
+     * \details This version is auto-generated from git describe by the build system
+     * \return Version string
+     */
     std::string getVersion() const { return std::string(GIT_VERSION); };
+
+    /**
+     * \brief Returns human-readable name of the current state
+     * \return State
+     */
     std::string getState() const { return fsm_.getState()->getName(); };
+
+    /**
+     * \brief Returns current satellite status string
+     * \return Status
+     */
     std::string getStatus() const { return status_; }
 
-    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
-
+    /**
+     * \brief Sets the current satellite status string
+     *
+     * \param status Status string
+     */
     void setStatus(const std::string& status) { status_ = status; }
 
-    // These transitions cannot be triggered via CSCPServer but only from code
+    /**
+     * \brief Invoke the interrupt transition to move to SAFE state
+     * \details This transition cannot be triggered via CSCP server but only from the satellite code directly
+     */
     void interrupt();
+
+    /**
+     * \brief Invoke the failure transition to move to ERROR state
+     * \details This transition cannot be triggered via CSCP server but only from the satellite code directly
+     */
     void fail();
 
 protected:
@@ -112,6 +153,9 @@ protected:
     virtual void on_failure(int param) {};
 
 private:
+
+    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
+
     // Command receiver
     CSCPServer cscp_server_;
     // Finite state machine
