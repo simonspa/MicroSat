@@ -35,6 +35,11 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
     fsm_.setTransitionCallback(&CHPBeater::send_extrasystole, &chp_heartbeats_);
 }
 
+void Satellite::enable_reconfiguration() {
+    fsm_.registerTransition(&ORBIT, &ORBIT, (int)Trigger::TRG_RECONFIGURE, &Satellite::on_reconfigure, this);
+    can_reconfigure_ = true;
+}
+
 bool Satellite::update() {
     fsm_.update();
     bool retval = cscp_server_.update();
@@ -61,6 +66,10 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
     // Command not found
     if(cmd == transitions.end()) {
         return {CSCPServer::MessageType::UNKNOWN, "Unknown transition or command"};
+    }
+
+    if(!can_reconfigure_ && cmd->second == Trigger::TRG_RECONFIGURE) {
+        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Transition reconfigure is not implemented by this satellite"};
     }
 
     // Trigger transition

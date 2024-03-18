@@ -59,8 +59,12 @@ public:
     void interrupt();
     void fail();
 
-private:
-    static void running();
+protected:
+    /**
+     * \brief Enable reconfiguration transition for this satellite
+     * \details This transition is optional and needs to be activated by the satellite
+     */
+    void enable_reconfiguration();
 
     static void running();
 
@@ -83,6 +87,7 @@ private:
 
     // Status string
     std::string status_ {};
+    bool can_reconfigure_ {false};
 
     // Steady states:
     FSM::State NEW {"NEW", 0x10};
