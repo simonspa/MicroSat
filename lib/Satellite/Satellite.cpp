@@ -88,7 +88,3 @@ void Satellite::interrupt() {
 void Satellite::fail() {
     fsm_.trigger((int)Trigger::TRG_FAILURE);
 }
-
-void Satellite::running() {
-    // LOG_INFO("Running state");
-}

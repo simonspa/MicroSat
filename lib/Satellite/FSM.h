@@ -20,15 +20,31 @@ public:
          *
          * \param name Human-readable name of the transitions
          * \param code Integer code identifier if this transition
-         * \param on_enter State entry action
-         * \param on_state State exit action
-         * \param on_exit State callback, called while remaining in this state
          */
-        State(const std::string& name,
-              uint8_t code,
-              void (*on_enter)() = nullptr,
-              void (*on_state)() = nullptr,
-              void (*on_exit)() = nullptr);
+        State(const std::string& name, uint8_t code);
+
+        /**
+         * \brief Constructor for the state
+         *
+         * \param name Human-readable name of the transitions
+         * \param code Integer code identifier if this transition
+         * \param state State callback, called while remaining in this state
+         */
+        template <typename fct, typename obj>
+        State(const std::string& name, uint8_t code, fct state, obj objptr) : on_state(std::bind(state, objptr)) {};
+
+        /**
+         * \brief Constructor for the state
+         *
+         * \param name Human-readable name of the transitions
+         * \param code Integer code identifier if this transition
+         * \param enter State entry action
+         * \param state State callback, called while remaining in this state
+         * \param exit State exit action
+         */
+        template <typename fct, typename obj>
+        State(const std::string& name, uint8_t code, fct enter, fct state, fct exit, obj objptr)
+            : on_enter(std::bind(enter, objptr)), on_state(std::bind(state, objptr)), on_exit(std::bind(exit, objptr)) {};
 
         std::string getName() const { return name_; }
         uint8_t getCode() const { return code_; }
@@ -39,9 +55,9 @@ public:
         uint8_t code_ {};
 
         // Callbacks
-        void (*on_enter)();
-        void (*on_state)();
-        void (*on_exit)();
+        std::function<void()> on_enter;
+        std::function<void()> on_state;
+        std::function<void()> on_exit;
     };
 
     /**

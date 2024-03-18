@@ -67,7 +67,7 @@ protected:
      */
     void enable_reconfiguration();
 
-    static void running();
+    virtual void running() {};
 
     virtual void on_initialize(int param) {};
     virtual void on_launch(int param) {};
@@ -94,7 +94,7 @@ private:
     FSM::State NEW {"NEW", 0x10};
     FSM::State INIT {"INIT", 0x20};
     FSM::State ORBIT {"ORBIT", 0x30};
-    FSM::State RUN {"RUN", 0x40, nullptr, &running};
+    FSM::State RUN {"RUN", 0x40, &Satellite::running, this};
     FSM::State SAFE {"SAFE", 0xE0};
     FSM::State ERROR {"ERROR", 0xF0};
 
