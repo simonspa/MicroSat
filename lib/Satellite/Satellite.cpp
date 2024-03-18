@@ -7,27 +7,26 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
     : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client) {
 
     // Set up transitions:
-    fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &on_initialize);
-    fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &on_launch);
-    fsm_.registerTransition(&ORBIT, &INIT, (int)Trigger::TRG_LAND, &on_land);
-    fsm_.registerTransition(&ORBIT, &ORBIT, (int)Trigger::TRG_RECONFIGURE, &on_reconfigure);
-    fsm_.registerTransition(&ORBIT, &RUN, (int)Trigger::TRG_START, &on_start);
-    fsm_.registerTransition(&RUN, &ORBIT, (int)Trigger::TRG_STOP, &on_stop);
+    fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
+    fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &Satellite::on_launch, this);
+    fsm_.registerTransition(&ORBIT, &INIT, (int)Trigger::TRG_LAND, &Satellite::on_land, this);
+    fsm_.registerTransition(&ORBIT, &RUN, (int)Trigger::TRG_START, &Satellite::on_start, this);
+    fsm_.registerTransition(&RUN, &ORBIT, (int)Trigger::TRG_STOP, &Satellite::on_stop, this);
 
     // Failure mode transitions:
-    fsm_.registerTransition(&ORBIT, &SAFE, (int)Trigger::TRG_INTERRUPT, &on_interrupt);
-    fsm_.registerTransition(&RUN, &SAFE, (int)Trigger::TRG_INTERRUPT, &on_interrupt);
+    fsm_.registerTransition(&ORBIT, &SAFE, (int)Trigger::TRG_INTERRUPT, &Satellite::on_interrupt, this);
+    fsm_.registerTransition(&RUN, &SAFE, (int)Trigger::TRG_INTERRUPT, &Satellite::on_interrupt, this);
 
-    fsm_.registerTransition(&NEW, &ERROR, (int)Trigger::TRG_FAILURE, &on_failure);
-    fsm_.registerTransition(&INIT, &ERROR, (int)Trigger::TRG_FAILURE, &on_failure);
-    fsm_.registerTransition(&ORBIT, &ERROR, (int)Trigger::TRG_FAILURE, &on_failure);
-    fsm_.registerTransition(&RUN, &ERROR, (int)Trigger::TRG_FAILURE, &on_failure);
-    fsm_.registerTransition(&SAFE, &ERROR, (int)Trigger::TRG_FAILURE, &on_failure);
+    fsm_.registerTransition(&NEW, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
+    fsm_.registerTransition(&INIT, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
+    fsm_.registerTransition(&ORBIT, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
+    fsm_.registerTransition(&RUN, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
+    fsm_.registerTransition(&SAFE, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
 
     // Recovery transitions - nothing to do from SAFE to INIT
-    fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_RECOVER, NULL);
+    fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_RECOVER);
     // Recovery transitions - same to do as initialization from ERROR to INIT
-    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_RESET, &on_initialize);
+    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_RESET, &Satellite::on_initialize, this);
 
     // Now register our command handler callback with the CSCP server:
     cscp_server_.setCallback(&Satellite::handleCommand, this);
@@ -82,31 +81,5 @@ void Satellite::fail() {
 }
 
 void Satellite::running() {
-    LOG_INFO("Running state");
-}
-
-void Satellite::on_initialize() {
-    LOG_INFO("Initializing");
-}
-void Satellite::on_launch() {
-    LOG_INFO("Launching");
-}
-void Satellite::on_land() {
-    LOG_INFO("Landing");
-}
-void Satellite::on_reconfigure() {
-    LOG_INFO("Reconfiguring");
-}
-void Satellite::on_start() {
-    LOG_INFO("Starting");
-}
-void Satellite::on_stop() {
-    LOG_INFO("Stopping");
-}
-
-void Satellite::on_interrupt() {
-    LOG_INFO("Interrupting");
-}
-void Satellite::on_failure() {
-    LOG_INFO("Failure");
+    // LOG_INFO("Running state");
 }

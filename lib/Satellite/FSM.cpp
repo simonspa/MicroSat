@@ -5,15 +5,8 @@ FSM::State::State(const std::string& name, uint8_t code, void (*on_enter)(), voi
 
 FSM::FSM(State* initial_state) : m_current_state(initial_state) {}
 
-void FSM::registerTransition(State* state_from, State* state_to, int event, void (*on_transition)()) {
-    if(state_from == nullptr || state_to == nullptr) {
-        return;
-    }
-
-    m_transitions.emplace_back(FSM::create_transition(state_from, state_to, event, on_transition));
-}
-
-FSM::Transition FSM::create_transition(State* state_from, State* state_to, int event, void (*on_transition)()) {
+FSM::Transition
+FSM::create_transition(State* state_from, State* state_to, int event, std::function<void(int)> on_transition) {
     Transition t;
     t.state_from = state_from;
     t.state_to = state_to;
@@ -59,7 +52,7 @@ void FSM::perform_transition(const Transition* transition) {
     }
 
     if(transition->on_transition != nullptr) {
-        transition->on_transition();
+        transition->on_transition(0);
     }
 
     if(transition->state_to->on_enter != nullptr) {

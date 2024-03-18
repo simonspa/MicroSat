@@ -60,7 +60,24 @@ public:
      * \param event Trigger for this transition
      * \param on_transition Transition action callback
      */
-    void registerTransition(State* state_from, State* state_to, int event, void (*on_transition)());
+    template <typename fct, typename obj>
+    void registerTransition(State* state_from, State* state_to, int event, fct fon_transition, obj object_pointer) {
+        if(state_from == nullptr || state_to == nullptr) {
+            return;
+        }
+
+        m_transitions.emplace_back(FSM::create_transition(
+            state_from, state_to, event, std::bind(fon_transition, object_pointer, std::placeholders::_1)));
+    };
+
+    // Overload method for no transition action
+    void registerTransition(State* state_from, State* state_to, int event) {
+        if(state_from == nullptr || state_to == nullptr) {
+            return;
+        }
+
+        m_transitions.emplace_back(FSM::create_transition(state_from, state_to, event, nullptr));
+    };
 
     /**
      * \brief Trigger a transition
@@ -84,7 +101,7 @@ public:
 
     template <typename fct, typename obj> void setTransitionCallback(fct function_pointer, obj object_pointer) {
         transition_callback_ = std::bind(function_pointer, object_pointer, std::placeholders::_1);
-    }
+    };
 
 private:
     /**
@@ -96,7 +113,7 @@ private:
         State* state_from;
         State* state_to;
         int event;
-        void (*on_transition)();
+        std::function<void(int)> on_transition;
     };
 
     /**
@@ -108,7 +125,8 @@ private:
      * \param on_transition Transition action callback
      * \return Transition object
      */
-    static Transition create_transition(State* state_from, State* state_to, int event, void (*on_transition)());
+    static Transition
+    create_transition(State* state_from, State* state_to, int event, std::function<void(int)> on_transition);
 
     /**
      * \brief Process transition from one to another state

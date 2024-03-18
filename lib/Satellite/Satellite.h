@@ -43,18 +43,17 @@ public:
     Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
 
     void begin() { cscp_server_.begin(); }
+    bool update();
 
     uint16_t getCommandPort() { return cscp_server_.getPort(); }
-
     std::string getName() const { return cscp_server_.getHostname(); };
     std::string getVersion() const { return std::string(GIT_VERSION); };
     std::string getState() const { return fsm_.getState()->getName(); };
+    std::string getStatus() const { return status_; }
 
-    bool update();
     std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
 
     void setStatus(const std::string& status) { status_ = status; }
-    std::string getStatus() const { return status_; }
 
     // These transitions cannot be triggered via CSCPServer but only from code
     void interrupt();
@@ -63,16 +62,18 @@ public:
 private:
     static void running();
 
-    static void on_initialize();
-    static void on_launch();
-    static void on_land();
-    static void on_reconfigure();
-    static void on_start();
-    static void on_stop();
+    static void running();
 
-    static void on_interrupt();
-    static void on_failure();
+    virtual void on_initialize(int param) {};
+    virtual void on_launch(int param) {};
+    virtual void on_land(int param) {};
+    virtual void on_reconfigure(int param) {};
+    virtual void on_start(int param) {};
+    virtual void on_stop(int param) {};
+    virtual void on_interrupt(int param) {};
+    virtual void on_failure(int param) {};
 
+private:
     // Command receiver
     CSCPServer cscp_server_;
     // Finite state machine
