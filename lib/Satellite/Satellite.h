@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <string>
 
+#include <CHPBeater.h>
 #include <NTPClient.h>
 #include "CSCPServer.h"
 #include "FSM.h"
@@ -80,17 +81,19 @@ private:
     CSCPServer cscp_server_;
     // Finite state machine
     FSM fsm_;
+    // Heartbeat generator:
+    CHPBeater chp_heartbeats_;
 
     // Status string
     std::string status_ {};
 
     // Steady states:
-    FSM::State NEW {"NEW", NULL, NULL, NULL};
-    FSM::State INIT {"INIT", NULL, NULL, NULL};
-    FSM::State ORBIT {"ORBIT", NULL, NULL, NULL};
-    FSM::State RUN {"RUN", NULL, &running, NULL};
-    FSM::State SAFE {"SAFE", NULL, NULL, NULL};
-    FSM::State ERROR {"ERROR", NULL, NULL, NULL};
+    FSM::State NEW {"NEW", 0x10, NULL, NULL, NULL};
+    FSM::State INIT {"INIT", 0x20, NULL, NULL, NULL};
+    FSM::State ORBIT {"ORBIT", 0x30, NULL, NULL, NULL};
+    FSM::State RUN {"RUN", 0x40, NULL, &running, NULL};
+    FSM::State SAFE {"SAFE", 0xE0, NULL, NULL, NULL};
+    FSM::State ERROR {"ERROR", 0xF0, NULL, NULL, NULL};
 
     // Transitional states:
 };

@@ -21,13 +21,15 @@ public:
          * \param on_state State exit action
          * \param on_exit State callback, called while remaining in this state
          */
-        State(const std::string& name, void (*on_enter)(), void (*on_state)(), void (*on_exit)());
+        State(const std::string& name, uint8_t code, void (*on_enter)(), void (*on_state)(), void (*on_exit)());
 
         std::string getName() const { return name_; }
+        uint8_t getCode() const { return code_; }
 
     private:
         // Human-readable name:
         std::string name_ {};
+        uint8_t code_ {};
 
         // Callbacks
         void (*on_enter)();
@@ -73,6 +75,10 @@ public:
      */
     State* getState() const { return m_current_state; };
 
+    template <typename fct, typename obj> void setTransitionCallback(fct function_pointer, obj object_pointer) {
+        transition_callback_ = std::bind(function_pointer, object_pointer, std::placeholders::_1);
+    }
+
 private:
     /**
      * \class Transition
@@ -104,6 +110,9 @@ private:
      * \param transition Transition to be processed
      */
     void perform_transition(Transition* transition);
+
+    // Callback for transitions
+    std::function<void(uint8_t state_code)> transition_callback_;
 
 private:
     // Current FSM state

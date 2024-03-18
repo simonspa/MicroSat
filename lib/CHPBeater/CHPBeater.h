@@ -36,7 +36,7 @@ public:
 
     std::string getHostname() const { return host_name_; }
 
-    void send_extrasystoles(uint8_t state_code);
+    void send_extrasystole(uint8_t state_code);
 
 private:
     // Register new clients and perform handshake

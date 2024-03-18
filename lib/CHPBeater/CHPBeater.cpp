@@ -26,7 +26,7 @@ bool CHPBeater::update() {
     return true;
 }
 
-void CHPBeater::send_extrasystoles(uint8_t state_code) {
+void CHPBeater::send_extrasystole(uint8_t state_code) {
     current_state_code_ = state_code;
     send_heartbeat();
 }

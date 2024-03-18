@@ -3,7 +3,8 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
 
-Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp_server_(host_name, ntp_client), fsm_(&NEW) {
+Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
+    : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client) {
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &on_initialize);
     fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &on_launch);
@@ -29,6 +30,9 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client) : cscp
 
     // Now register our command handler callback with the CSCP server:
     cscp_server_.setCallback(&Satellite::handleCommand, this);
+
+    // Register the state-change handler with the heartbeat generator:
+    fsm_.setTransitionCallback(&CHPBeater::send_extrasystole, &chp_heartbeats_);
 }
 
 std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command) {
