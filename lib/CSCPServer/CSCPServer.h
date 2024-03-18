@@ -55,6 +55,10 @@ public:
      */
     bool update();
 
+    /**
+     * \brief Start the CSCP server
+     * \return Boolean indicating the success of the operation
+     */
     bool begin() { return ZMTPSocket::begin(); }
 
     std::string getHostname() const { return host_name_; }

@@ -1,7 +1,8 @@
 #pragma once
 
-#include <Arduino.h>
+#include <functional>
 #include <string>
+#include <vector>
 
 class FSM {
 public:
@@ -15,26 +16,59 @@ public:
 
     public:
         /**
-         * \brief Constructor for the state
+         * \brief Constructor for a state with no attached actions
          *
-         * \param on_enter State entry action
-         * \param on_state State exit action
-         * \param on_exit State callback, called while remaining in this state
+         * \param name Human-readable name of the transitions
+         * \param code Integer code identifier if this transition
          */
-        State(const std::string& name, uint8_t code, void (*on_enter)(), void (*on_state)(), void (*on_exit)());
+        State(const std::string& name, uint8_t code);
 
+        /**
+         * \brief Constructor for a state with an "on_state" method called while FSM is in this state
+         *
+         * \param name Human-readable name of the transitions
+         * \param code Integer code identifier if this transition
+         * \param state State callback, called while remaining in this state
+         * \param objptr Object pointer to bind function call to
+         */
+        template <typename fct, typename obj>
+        State(const std::string& name, uint8_t code, fct state, obj objptr) : on_state(std::bind(state, objptr)) {};
+
+        /**
+         * \brief Constructor for a state with entry, exit actions and "on_state" method called while FSM is in this state
+         *
+         * \param name Human-readable name of the transitions
+         * \param code Integer code identifier if this transition
+         * \param enter State entry action
+         * \param state State callback, called while remaining in this state
+         * \param exit State exit action
+         * \param objptr Object pointer to bind function calls to
+         */
+        template <typename fct, typename obj>
+        State(const std::string& name, uint8_t code, fct enter, fct state, fct exit, obj objptr)
+            : on_enter(std::bind(enter, objptr)), on_state(std::bind(state, objptr)), on_exit(std::bind(exit, objptr)) {};
+
+        /**
+         * \brief Return human-readable name of this state
+         * \return Name as string
+         */
         std::string getName() const { return name_; }
+
+        /**
+         * \brief Return identifier code of this state
+         * \return Integer state identifier
+         */
         uint8_t getCode() const { return code_; }
 
     private:
-        // Human-readable name:
+        // Human-readable name and identifier code:
         std::string name_ {};
         uint8_t code_ {};
 
         // Callbacks
-        void (*on_enter)();
-        void (*on_state)();
-        void (*on_exit)();
+        std::function<void()> on_enter;
+        std::function<void()> on_state;
+        std::function<void()> on_exit;
     };
 
     /**
@@ -43,7 +77,7 @@ public:
      * \param initial_state Initial state of the FSM upon startup
      */
     FSM(State* initial_state);
-    ~FSM();
+    ~FSM() = default;
 
     /**
      * \brief Register a new transition for the state machine
@@ -53,7 +87,30 @@ public:
      * \param event Trigger for this transition
      * \param on_transition Transition action callback
      */
-    void registerTransition(State* state_from, State* state_to, int event, void (*on_transition)());
+    template <typename fct, typename obj>
+    void registerTransition(State* state_from, State* state_to, int event, fct fon_transition, obj object_pointer) {
+        if(state_from == nullptr || state_to == nullptr) {
+            return;
+        }
+
+        m_transitions.emplace_back(FSM::create_transition(
+            state_from, state_to, event, std::bind(fon_transition, object_pointer, std::placeholders::_1)));
+    };
+
+    /**
+     * \brief Register a new transition without transition action for the state machine
+     *
+     * \param state_from State from which this transition can be triggered
+     * \param state_to State into which this transition leads
+     * \param event Trigger for this transition
+     */
+    void registerTransition(State* state_from, State* state_to, int event) {
+        if(state_from == nullptr || state_to == nullptr) {
+            return;
+        }
+
+        m_transitions.emplace_back(FSM::create_transition(state_from, state_to, event, nullptr));
+    };
 
     /**
      * \brief Trigger a transition
@@ -77,7 +134,7 @@ public:
 
     template <typename fct, typename obj> void setTransitionCallback(fct function_pointer, obj object_pointer) {
         transition_callback_ = std::bind(function_pointer, object_pointer, std::placeholders::_1);
-    }
+    };
 
 private:
     /**
@@ -89,7 +146,7 @@ private:
         State* state_from;
         State* state_to;
         int event;
-        void (*on_transition)();
+        std::function<void(int)> on_transition;
     };
 
     /**
@@ -101,7 +158,8 @@ private:
      * \param on_transition Transition action callback
      * \return Transition object
      */
-    static Transition create_transition(State* state_from, State* state_to, int event, void (*on_transition)());
+    static Transition
+    create_transition(State* state_from, State* state_to, int event, std::function<void(int)> on_transition);
 
     /**
      * \brief Process transition from one to another state
@@ -109,18 +167,18 @@ private:
      *
      * \param transition Transition to be processed
      */
-    void perform_transition(Transition* transition);
+    void perform_transition(const Transition* transition);
 
+
+private:
     // Callback for transitions
     std::function<void(uint8_t state_code)> transition_callback_;
 
-private:
     // Current FSM state
     State* m_current_state;
 
     // Registered transitions
-    Transition* m_transitions {NULL};
-    int m_num_transitions {0};
+    std::vector<Transition> m_transitions;
 
     // Initialized flag
     bool m_initialized {false};

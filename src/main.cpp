@@ -16,8 +16,7 @@
 
 #include <CHIRPManager.h>
 #include <CMDPPublisher.h>
-#include <CSCPServer.h>
-#include <Satellite.h>
+#include <MySatellite.h>
 
 #include <NTPClient.h>
 #include <WiFiUdp.h>
@@ -29,7 +28,7 @@ NTPClient timeClient(ntpUDP);
 WiFiUDP chirpUDP;
 CHIRPManager chirper(chirpUDP, groupname, hostname);
 
-Satellite satellite(hostname, &timeClient);
+MySatellite satellite(hostname, &timeClient);
 
 void setup() {
 
@@ -69,6 +68,7 @@ void setup() {
     // Register services - this also sends the OFFER CHIRP beacons
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::CONTROL, satellite.getCommandPort());
+    chirper.RegisterService(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatPort());
 
     LOG_INFO("Connected to WiFi network", wifi_ssid);
     LOG_INFO("To connect, send a CHIRP request beacon to obtain the endpoint information");

@@ -11,11 +11,20 @@
 #include "CSCPServer.h"
 #include "FSM.h"
 
+/**
+ * \class Satellite
+ * \brief Base class for MicroSat Satellite
+ * \details This class controls the MicroSat satellite, holds its finite state machine as well as the relevant communication
+ * services such as CSCP and CHP. Implementations of MicroSat satellites should inherit from this class.
+ */
 class Satellite {
-    friend FSM;
-    friend FSM::State;
+private:
 
-public:
+    /**
+     * \class Trigger
+     * \brief FSM trigger definitions
+     * \details This class contains all FSM trigger values, also the ones for transitions not exposed to the user.
+     */
     enum class Trigger : int {
         TRG_INITIALIZE = 1,
         TRG_LAUNCH = 2,
@@ -29,6 +38,9 @@ public:
         TRG_RESET = 10,
     };
 
+    /**
+     * Map of transition names and their triggers exposed to the command server. These transitions can be triggered remotely.
+     */
     std::map<std::string, Trigger> transitions {
         {"initialize",  Satellite::Trigger::TRG_INITIALIZE },
         {"launch",      Satellite::Trigger::TRG_LAUNCH     },
@@ -40,38 +52,175 @@ public:
         {"reset",       Satellite::Trigger::TRG_RESET      },
     };
 
+public:
+    /**
+     * \brief Constructor for a MicroSat Satellite
+     *
+     * \param host_name Name of the CSCP host
+     * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
+     */
     Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
 
-    void begin() { cscp_server_.begin(); }
+    /**
+     * \brief Start the Satellite
+     * \details This method starts the CSCP server and heartbeating and should be called in the setup() function of the main
+     * program.
+     * \return Boolean indicating the success of the operation
+     */
+    void begin();
 
+    /**
+     * \brief Updating of the Satellite
+     * \details This method handles all recurring actions such as command processing, heartbeating and FSM state changes and
+     * therefore needs to be called in every iteration of the main program loop() function.
+     *
+     * \return Boolean indicating the success of the operation (command processed or heartbeat sent)
+     */
+    bool update();
+
+    /**
+     * \brief Return port on which the CSCP command server listens
+     * \return Command port
+     */
     uint16_t getCommandPort() { return cscp_server_.getPort(); }
 
+    /**
+     * \brief Return port on which the CHP heartbeating service listens for subscriptions
+     * \return Heartbeat port
+     */
+    uint16_t getHeartbeatPort() { return chp_heartbeats_.getPort(); }
+
+    /**
+     * \brief Return name of the satellite
+     * \return Name
+     */
     std::string getName() const { return cscp_server_.getHostname(); };
+
+    /**
+     * \brief Return version of the satellite
+     * \details This version is auto-generated from git describe by the build system
+     * \return Version string
+     */
     std::string getVersion() const { return std::string(GIT_VERSION); };
+
+    /**
+     * \brief Returns human-readable name of the current state
+     * \return State
+     */
     std::string getState() const { return fsm_.getState()->getName(); };
 
-    bool update();
-    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
-
-    void setStatus(const std::string& status) { status_ = status; }
+    /**
+     * \brief Returns current satellite status string
+     * \return Status
+     */
     std::string getStatus() const { return status_; }
 
-    // These transitions cannot be triggered via CSCPServer but only from code
+    /**
+     * \brief Sets the current satellite status string
+     *
+     * \param status Status string
+     */
+    void setStatus(const std::string& status) { status_ = status; }
+
+    /**
+     * \brief Invoke the interrupt transition to move to SAFE state
+     * \details This transition cannot be triggered via CSCP server but only from the satellite code directly
+     */
     void interrupt();
+
+    /**
+     * \brief Invoke the failure transition to move to ERROR state
+     * \details This transition cannot be triggered via CSCP server but only from the satellite code directly
+     */
     void fail();
 
+protected:
+    /**
+     * \brief Enable reconfiguration transition for this satellite
+     * \details This transition is optional and needs to be activated by the satellite
+     */
+    void enable_reconfiguration();
+
+    /**
+     * \brief The state callback fro the RUN state of the satellite
+     * \details This method should be overridden by satellite implementations and perform the actual measurement
+     */
+    virtual void running() {};
+
+    /**
+     * \brief Initialization transition action
+     * \details This method should be overridden by satellite implementations to perform initialization
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_initialize(int param) {};
+
+    /**
+     * \brief Launching transition action
+     * \details This method should be overridden by satellite implementations to perform launching
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_launch(int param) {};
+
+    /**
+     * \brief Landing transition action
+     * \details This method should be overridden by satellite implementations to perform landing
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_land(int param) {};
+
+    /**
+     * \brief Reconfiguration transition action
+     * \details This method should be overridden by satellite implementations to perform reconfiguration
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_reconfigure(int param) {};
+
+    /**
+     * \brief Starting transition action
+     * \details This method should be overridden by satellite implementations to perform starting
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_start(int param) {};
+
+    /**
+     * \brief Stopping transition action
+     * \details This method should be overridden by satellite implementations to perform stopping
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_stop(int param) {};
+
+    /**
+     * \brief Interrupting transition action
+     * \details This method should be overridden by satellite implementations to perform interrupting to SAFE mode
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_interrupt(int param) {};
+
+    /**
+     * \brief Failure transition action
+     * \details This method should be overridden by satellite implementations to perform failure to ERROR mode
+     *
+     * \param param Placeholder parameter
+     */
+    virtual void on_failure(int param) {};
+
 private:
-    static void running();
 
-    static void on_initialize();
-    static void on_launch();
-    static void on_land();
-    static void on_reconfigure();
-    static void on_start();
-    static void on_stop();
-
-    static void on_interrupt();
-    static void on_failure();
+    /**
+     * \brief Command handler method of the satellite which initiates FSM transitions or executes commands and returns a
+     * response to the CSCP server. This method is passed as callback to the CSCP server.
+     *
+     * \param command Command string to be executed
+     * \return Reply message type and verb string
+     */
+    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
 
     // Command receiver
     CSCPServer cscp_server_;
@@ -82,14 +231,13 @@ private:
 
     // Status string
     std::string status_ {};
+    bool can_reconfigure_ {false};
 
     // Steady states:
-    FSM::State NEW {"NEW", 0x10, NULL, NULL, NULL};
-    FSM::State INIT {"INIT", 0x20, NULL, NULL, NULL};
-    FSM::State ORBIT {"ORBIT", 0x30, NULL, NULL, NULL};
-    FSM::State RUN {"RUN", 0x40, NULL, &running, NULL};
-    FSM::State SAFE {"SAFE", 0xE0, NULL, NULL, NULL};
-    FSM::State ERROR {"ERROR", 0xF0, NULL, NULL, NULL};
-
-    // Transitional states:
+    FSM::State NEW {"NEW", 0x10};
+    FSM::State INIT {"INIT", 0x20};
+    FSM::State ORBIT {"ORBIT", 0x30};
+    FSM::State RUN {"RUN", 0x40, &Satellite::running, this};
+    FSM::State SAFE {"SAFE", 0xE0};
+    FSM::State ERROR {"ERROR", 0xF0};
 };
