@@ -30,7 +30,7 @@ public:
 
 private:
     // Keep track of lives & timeouts:
-    std::array<uint8_t, 16> lives_;
+    std::array<int, 16> lives_;
     std::array<uint16_t, 16> heartbeat_period_;
     std::array<long unsigned int, 16> last_heartbeat_;
 

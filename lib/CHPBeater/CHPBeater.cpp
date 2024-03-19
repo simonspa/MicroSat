@@ -96,8 +96,8 @@ void CHPBeater::send_heartbeat() {
         timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
     }
 
-    // State and frequency information
-    uint16_t frequency = 3000;
+    // Frequency information - 10sec
+    uint16_t frequency = 10000;
 
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;

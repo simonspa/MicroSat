@@ -9,9 +9,62 @@
 CHPStethoscope::CHPStethoscope(std::function<void()> callback) : ZMTPSocket(Type::PUB, Type::SUB), callback_(callback) {}
 
 bool CHPStethoscope::update() {
-    // Check for pending heartbeats
+
+    // Loop over all clients
     for(byte i = 0; i < 16; i++) {
-        if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
+        if(clients_[i] && clients_[i].connected()) {
+
+            // Check for pending heartbeats and update
+            if(clients_[i].available()) {
+
+                // Read delimiter frame:
+                zmtp_msg_t msg_delimiter = {0};
+                zmtp_recv(&clients_[i], &msg_delimiter);
+                LOG_TRACE("Received delimiter frame with flags", msg_delimiter.flags);
+
+                // Check that frame is empty and has SNDMORE flag
+                if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
+                    LOG_WARN("Delimiter frame from client", i, "is not empty or is missing SNDMORE flag - ignoring message");
+                }
+
+                // Read heartbeat message
+                zmtp_msg_t msg_heartbeat = {0};
+                zmtp_recv(&clients_[i], &msg_heartbeat);
+                LOG_TRACE("Received heartbeat frame with flags", msg_heartbeat.flags);
+                print_msg(&msg_heartbeat);
+
+                MsgPack::Unpacker unpacker;
+                MsgPack::str_t identifier {};
+                MsgPack::str_t host {};
+                MsgPack::object::timespec timestamp {};
+                uint8_t state {};
+
+                unpacker.feed((uint8_t*)msg_heartbeat.data, msg_heartbeat.size);
+                unpacker.deserialize(identifier, host, timestamp, state, heartbeat_period_[i]);
+                LOG_TRACE("Deserialized heartbeat message state", state, "and period", heartbeat_period_[i]);
+
+                // We detected an ERROR state - act immediately and go to SAFE mode
+                // FIXME state codes are hardcoded...
+                if(state == 0xF0) {
+                    callback_();
+                }
+
+                // Otherwise update things - we might use the remote timestamp
+                // but on a microcontroller using millis() is so much easier, let's stick with this:
+                lives_[i] = 3;
+                last_heartbeat_[i] = millis();
+            }
+
+            // Now check if we saw a missing heartbeat and subtract a life
+            // FIXME millis rollover!
+            if(millis() - last_heartbeat_[i] > heartbeat_period_[i]) {
+                lives_[i]--;
+            }
+
+            // If the remote has no lives anymore, it's gone and we should go into SAFE mode:
+            if(lives_[i] <= 0) {
+                callback_();
+            }
         }
     }
     return true;
