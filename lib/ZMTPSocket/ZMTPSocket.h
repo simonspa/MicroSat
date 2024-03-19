@@ -49,6 +49,8 @@ protected:
 
     ZClient query_clients();
 
+    bool perform_handshake(ZClient * client);
+
     //  ZMTP 2.0 or 3.0 short frame
     // Flags are: SNDMORE (bit 0), LONG (bit 1) and COMMAND (bit 2), the rest must be zero
     typedef struct {
