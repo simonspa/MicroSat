@@ -13,7 +13,7 @@ ZClient ZMTPSocket::query_clients() {
     return {};
 }
 
-bool ZMTPSocket::perform_handshake(ZClient * client) {
+bool ZMTPSocket::perform_handshake(ZClient* client) {
     LOG_DEBUG("Establishing connection with client at", client->remoteIP(), ":", client->remotePort());
 
     // Send greeting (64 octets)
