@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+#include <map>
 #include <set>
 #include <stdint.h>
 #include <string>
@@ -105,7 +107,7 @@ public:
     /**
      * \brief Unregister a previously registered service offered by the host in the manager
      *
-     * \details Calling this function sends a CHIRP broadcast with DEPART type and removes the service from manager.
+     * \details Calling this function sends a CHIRP broadcast with DEPART type and removes the service from the manager.
      *
      * \param service_id Service identifier of the previously offered service
      * \param port Port of the previously offered service
@@ -120,6 +122,34 @@ public:
      * \details Equivalent to calling `UnregisterService` for every registered service.
      */
     void UnregisterServices();
+
+    /**
+     * \brief Register a callback for incoming service beacons
+     *
+     * \param service_id Service identifier of the requested service
+     * \param function Callback function to be processed when OFFER beacon for this service was received
+     * \retval true if the callback was registered
+     * \retval false if a callback for this service was already registered
+     */
+    bool RegisterCallback(ServiceIdentifier service_id, std::function<void(MessageType, IPAddress, uint16_t)> function);
+
+    /**
+     * \brief Unregister a previously registered service callback
+     *
+     * \details Calling this function removes the callback for incoming OFFER beacons for the given service from the manager.
+     *
+     * \param service_id Service identifier of the previously registered callback
+     * \retval true If the callback was unregistered
+     * \retval false If the callback was never registered
+     */
+    bool UnregisterCallback(ServiceIdentifier service_id);
+
+    /**
+     * \brief Unregisters all callbacks registered in the manager
+     *
+     * \details Equivalent to calling `UnregisterCallback` for every registered callback.
+     */
+    void UnregisterCallbacks();
 
 private:
     /**
@@ -144,6 +174,9 @@ private:
 
     /** Set of registered services */
     std::set<RegisteredService> registered_services_;
+
+    /** Service callbacks for incoming OFFER beacons */
+    std::map<ServiceIdentifier, std::function<void(MessageType, IPAddress, uint16_t)>> service_callbacks_;
 
     /** UDP client used for communication */
     UDP* udpclient_ {nullptr};

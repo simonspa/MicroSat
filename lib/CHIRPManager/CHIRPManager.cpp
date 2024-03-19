@@ -76,6 +76,27 @@ void CHIRPManager::UnregisterServices() {
     registered_services_.clear();
 }
 
+bool CHIRPManager::RegisterCallback(ServiceIdentifier service_id, std::function<void(MessageType, IPAddress, uint16_t)> function) {
+    const auto insert_ret = service_callbacks_.insert({service_id, function});
+    const bool actually_inserted = insert_ret.second;
+
+    if(actually_inserted) {
+        // Send a REQUEST beacon for this service:
+        const RegisteredService service {service_id, 0};
+        send_message(MessageType::REQUEST, service);
+    }
+    return actually_inserted;
+}
+
+bool CHIRPManager::UnregisterCallback(ServiceIdentifier service_id) {
+    auto removed = service_callbacks_.erase(service_id);
+    return !static_cast<bool>(removed);
+}
+
+void CHIRPManager::UnregisterCallbacks() {
+    service_callbacks_.clear();
+}
+
 bool CHIRPManager::receive_messages() {
     auto packet_size = udpclient_->parsePacket();
     if(!packet_size) {
@@ -101,10 +122,6 @@ bool CHIRPManager::receive_messages() {
 
     // Read message type:
     auto type = MessageType(buffer[6]);
-    if(type != MessageType::REQUEST) {
-        LOG_DEBUG("Received CHIRP beacon with message type", (uint8_t)type, "- discarding");
-        return true;
-    }
     LOG_DEBUG("CHIRP beacon type is", (uint8_t)type);
 
     // Compare group ID:
@@ -119,12 +136,30 @@ bool CHIRPManager::receive_messages() {
     // Read service id:
     auto service_id = ServiceIdentifier(buffer[39]);
 
-    // Try to find a matching service and send offer:
-    for(const auto& service : registered_services_) {
-        if(service.identifier == service_id) {
-            LOG_DEBUG("Found matching registered service, sending OFFER beacon");
-            send_message(MessageType::OFFER, service, udpclient_->remoteIP());
+    // Read port number:
+    uint16_t port = static_cast<std::uint8_t>((int)buffer[40]) + static_cast<std::uint16_t>(((int)buffer[41]) << 8U);
+
+    // Handle REQUEST beacons by sending the corresponding OFFER
+    if(type == MessageType::REQUEST) {
+        if(port != 0) {
+            LOG_WARN("Received REQUEST beacon with non-zero port number");
         }
+
+        // Try to find a matching service and send offer:
+        for(const auto& service : registered_services_) {
+            if(service.identifier == service_id) {
+                LOG_DEBUG("Found matching registered service, sending OFFER beacon");
+                send_message(MessageType::OFFER, service, udpclient_->remoteIP());
+            }
+        }
+        return true;
+    } else {
+        // Both OFFER and DEPART need to be passed to the service callback if we have any:
+        auto callback = service_callbacks_.find(service_id);
+        if(callback != service_callbacks_.end()) {
+            callback->second(type, udpclient_->remoteIP(), port);
+        }
+
     }
     return true;
 }
