@@ -77,8 +77,15 @@ void CHIRPManager::UnregisterServices() {
 }
 
 bool CHIRPManager::RegisterCallback(ServiceIdentifier service_id, std::function<void(MessageType, IPAddress, uint16_t)> function) {
-    auto insert = service_callbacks_.insert({service_id, function});
-    return insert.second;
+    const auto insert_ret = service_callbacks_.insert({service_id, function});
+    const bool actually_inserted = insert_ret.second;
+
+    if(actually_inserted) {
+        // Send a REQUEST beacon for this service:
+        const RegisteredService service {service_id, 0};
+        send_message(MessageType::REQUEST, service);
+    }
+    return actually_inserted;
 }
 
 bool CHIRPManager::UnregisterCallback(ServiceIdentifier service_id) {
