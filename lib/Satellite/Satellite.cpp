@@ -2,9 +2,11 @@
 
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>
+#include <functional>
 
 Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
-    : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client) {
+    : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client),
+      chp_listener_(std::bind(&Satellite::interrupt, this)) {
 
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
@@ -38,6 +40,14 @@ Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
 void Satellite::enable_reconfiguration() {
     fsm_.registerTransition(&ORBIT, &ORBIT, (int)Trigger::TRG_RECONFIGURE, &Satellite::on_reconfigure, this);
     can_reconfigure_ = true;
+}
+
+std::function<void(CHIRPManager::MessageType, IPAddress, uint16_t)> Satellite::getHeartbeatCallback() {
+    return std::bind(&CHPStethoscope::handle_subscriptions,
+                     chp_listener_,
+                     std::placeholders::_1,
+                     std::placeholders::_2,
+                     std::placeholders::_3);
 }
 
 void Satellite::begin() {

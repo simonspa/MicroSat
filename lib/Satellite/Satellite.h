@@ -6,7 +6,9 @@
 #include <stdint.h>
 #include <string>
 
+#include <CHIRPManager.h>
 #include <CHPBeater.h>
+#include <CHPStethoscope.h>
 #include <NTPClient.h>
 #include "CSCPServer.h"
 #include "FSM.h"
@@ -19,7 +21,6 @@
  */
 class Satellite {
 private:
-
     /**
      * \class Trigger
      * \brief FSM trigger definitions
@@ -89,6 +90,8 @@ public:
      * \return Heartbeat port
      */
     uint16_t getHeartbeatPort() { return chp_heartbeats_.getPort(); }
+
+    std::function<void(CHIRPManager::MessageType, IPAddress, uint16_t)> getHeartbeatCallback();
 
     /**
      * \brief Return name of the satellite
@@ -212,7 +215,6 @@ protected:
     virtual void on_failure(int param) {};
 
 private:
-
     /**
      * \brief Command handler method of the satellite which initiates FSM transitions or executes commands and returns a
      * response to the CSCP server. This method is passed as callback to the CSCP server.
@@ -226,8 +228,9 @@ private:
     CSCPServer cscp_server_;
     // Finite state machine
     FSM fsm_;
-    // Heartbeat generator:
+    // Heartbeat generator & listener:
     CHPBeater chp_heartbeats_;
+    CHPStethoscope chp_listener_;
 
     // Status string
     std::string status_ {};

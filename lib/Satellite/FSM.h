@@ -169,7 +169,6 @@ private:
      */
     void perform_transition(const Transition* transition);
 
-
 private:
     // Callback for transitions
     std::function<void(uint8_t state_code)> transition_callback_;
