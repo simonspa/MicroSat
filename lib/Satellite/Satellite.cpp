@@ -62,6 +62,8 @@ bool Satellite::update() {
     bool retval = cscp_server_.update();
     // Check if we need to send a heartbeat out
     retval |= chp_heartbeats_.update();
+    // Process incoming heartbeats
+    retval |= chp_listener_.update();
 
     // Update the FSM state, i.e. execute the on_state method
     fsm_.update();
