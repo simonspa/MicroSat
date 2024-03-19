@@ -21,19 +21,22 @@
 #include <NTPClient.h>
 #include <WiFiUdp.h>
 
+// Prepare canoncial name:
+std::string canonicalname = "microsat." + hostname;
+
 // Prepare NTP client to get current time
 WiFiUDP ntpUDP;
 NTPClient timeClient(ntpUDP);
 
 WiFiUDP chirpUDP;
-CHIRPManager chirper(chirpUDP, groupname, hostname);
+CHIRPManager chirper(chirpUDP, groupname, canonicalname);
 
-MySatellite satellite(hostname, &timeClient);
+MySatellite satellite(canonicalname, &timeClient);
 
 void setup() {
 
     // Prepare one server listening to incoming subscriptions
-    CMDPPublisher::init(hostname, &timeClient);
+    CMDPPublisher::init(canonicalname, &timeClient);
 
     // Set up serial console
     Serial.begin(115200);
@@ -42,7 +45,7 @@ void setup() {
     LOG_INFO("Connecting to ", wifi_ssid);
 
     // Connecting to WiFi
-    WiFi.setHostname(hostname.c_str());
+    WiFi.setHostname(canonicalname.c_str());
     WiFi.begin(wifi_ssid, wifi_password);
 
     while(WiFi.status() != WL_CONNECTED) {
