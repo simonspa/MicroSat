@@ -22,7 +22,7 @@
  * is limited to offering services but not consuming or discovering other services.
  */
 class CHIRPManager {
-private:
+public:
     /** CHIRP message type */
     enum class MessageType : uint8_t {
         /** A message with REQUEST type indicates that CHIRP hosts should reply with an OFFER */
@@ -35,7 +35,6 @@ private:
         DEPART = '\x03',
     };
 
-public:
     /** CHIRP service identifier */
     enum class ServiceIdentifier : uint8_t {
         /** The CONTROL service identifier indicates a CSCP (Constellation Satellite Control Protocol) service */
