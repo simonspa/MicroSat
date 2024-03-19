@@ -76,7 +76,7 @@ void CHIRPManager::UnregisterServices() {
     registered_services_.clear();
 }
 
-bool CHIRPManager::RegisterCallback(ServiceIdentifier service_id, std::function<void()> function) {
+bool CHIRPManager::RegisterCallback(ServiceIdentifier service_id, std::function<void(MessageType, IPAddress, uint16_t)> function) {
     auto insert = service_callbacks_.insert({service_id, function});
     return insert.second;
 }
@@ -115,10 +115,6 @@ bool CHIRPManager::receive_messages() {
 
     // Read message type:
     auto type = MessageType(buffer[6]);
-    if(type != MessageType::REQUEST) {
-        LOG_DEBUG("Received CHIRP beacon with message type", (uint8_t)type, "- discarding");
-        return true;
-    }
     LOG_DEBUG("CHIRP beacon type is", (uint8_t)type);
 
     // Compare group ID:
@@ -133,12 +129,30 @@ bool CHIRPManager::receive_messages() {
     // Read service id:
     auto service_id = ServiceIdentifier(buffer[39]);
 
-    // Try to find a matching service and send offer:
-    for(const auto& service : registered_services_) {
-        if(service.identifier == service_id) {
-            LOG_DEBUG("Found matching registered service, sending OFFER beacon");
-            send_message(MessageType::OFFER, service, udpclient_->remoteIP());
+    // Read port number:
+    uint16_t port = static_cast<std::uint8_t>((int)buffer[40]) + static_cast<std::uint16_t>(((int)buffer[41]) << 8U);
+
+    // Handle REQUEST beacons by sending the corresponding OFFER
+    if(type == MessageType::REQUEST) {
+        if(port != 0) {
+            LOG_WARN("Received REQUEST beacon with non-zero port number");
         }
+
+        // Try to find a matching service and send offer:
+        for(const auto& service : registered_services_) {
+            if(service.identifier == service_id) {
+                LOG_DEBUG("Found matching registered service, sending OFFER beacon");
+                send_message(MessageType::OFFER, service, udpclient_->remoteIP());
+            }
+        }
+        return true;
+    } else {
+        // Both OFFER and DEPART need to be passed to the service callback if we have any:
+        auto callback = service_callbacks_.find(service_id);
+        if(callback != service_callbacks_.end()) {
+            callback->second(type, udpclient_->remoteIP(), port);
+        }
+
     }
     return true;
 }

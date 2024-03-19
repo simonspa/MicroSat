@@ -131,7 +131,7 @@ public:
      * \retval true if the callback was registered
      * \retval false if a callback for this service was already registered
      */
-    bool RegisterCallback(ServiceIdentifier service_id, std::function<void()> function);
+    bool RegisterCallback(ServiceIdentifier service_id, std::function<void(MessageType, IPAddress, uint16_t)> function);
 
     /**
      * \brief Unregister a previously registered service callback
@@ -176,7 +176,7 @@ private:
     std::set<RegisteredService> registered_services_;
 
     /** Service callbacks for incoming OFFER beacons */
-    std::map<ServiceIdentifier, std::function<void()>> service_callbacks_;
+    std::map<ServiceIdentifier, std::function<void(MessageType, IPAddress, uint16_t)>> service_callbacks_;
 
     /** UDP client used for communication */
     UDP* udpclient_ {nullptr};
