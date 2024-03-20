@@ -64,7 +64,7 @@ bool CHPStethoscope::update() {
 
             // Now check if we saw a missing heartbeat and subtract a life
             // FIXME millis rollover!
-            if(last_heartbeat_[i] > 0 && (millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
+            if((millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
                 lives_[i]--;
                 LOG_WARN("Client",
                          i,
@@ -123,8 +123,9 @@ void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddr
             if(!clients_[i]) {
                 clients_[i] = remote_satellite;
                 lives_[i] = 3;
-                heartbeat_period_[i] = 0;
-                last_heartbeat_[i] = 0;
+                // Add graceful initial heartbeat period:
+                heartbeat_period_[i] = 30000;
+                last_heartbeat_[i] = millis();
                 LOG_DEBUG("Added new remote client to slot", i);
                 break;
             }
