@@ -27,9 +27,9 @@ void MySatellite::on_stop(int param) {
 }
 
 void MySatellite::on_interrupt(int param) {
-    LOG_INFO("Houston, you have a problem");
+    LOG_WARN("Houston, you have a problem, going into SAFE mode");
 }
 
 void MySatellite::on_failure(int param) {
-    LOG_INFO("Houston, we have a problem");
+    LOG_ERROR("Houston, we have a problem, going into ERROR state");
 }
