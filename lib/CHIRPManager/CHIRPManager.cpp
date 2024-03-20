@@ -136,6 +136,7 @@ bool CHIRPManager::receive_messages() {
 
     // Read service id:
     auto service_id = ServiceIdentifier(buffer[39]);
+    LOG_DEBUG("CHIRP service id is", (uint8_t)service_id);
 
     // Read port number:
     uint16_t port = static_cast<std::uint8_t>((int)buffer[40]) + static_cast<std::uint16_t>(((int)buffer[41]) << 8U);
