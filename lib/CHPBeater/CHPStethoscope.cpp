@@ -46,6 +46,7 @@ bool CHPStethoscope::update() {
                 // We detected an ERROR state - act immediately and go to SAFE mode
                 // FIXME state codes are hardcoded...
                 if(state == 0xF0) {
+                    LOG_WARN("Detected ERROR state on client at", clients_[i].remoteIP(), ":", clients_[i].remotePort());
                     callback_();
                 }
 
