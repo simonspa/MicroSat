@@ -101,12 +101,9 @@ void CHPBeater::send_heartbeat() {
         timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
     }
 
-    // Frequency information - 10sec
-    uint16_t frequency = 10000;
-
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;
-    heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, frequency);
+    heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, heartbeat_period_);
     memcpy(msg_heartbeat.data, heartbeat_packer.data(), heartbeat_packer.size());
     msg_heartbeat.size = heartbeat_packer.size();
     msg_heartbeat.flags = '\x1'; // SNDMORE
@@ -121,6 +118,13 @@ void CHPBeater::send_heartbeat() {
         zmtp_send(&clients_[i], &empty);
         zmtp_send(&clients_[i], &msg_heartbeat);
 
-        LOG_TRACE("Sent heartbeat with state", (int)current_state_code_, "period", frequency, "to client", i);
+        LOG_DEBUG("Sent heartbeat with state",
+                  (int)current_state_code_,
+                  "period",
+                  heartbeat_period_,
+                  "to client at",
+                  clients_[i].remoteIP(),
+                  ":",
+                  clients_[i].remotePort());
     }
 }

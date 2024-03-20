@@ -56,7 +56,7 @@ private:
 
     // Keep track of heartbeats:
     long unsigned int last_heartbeat_sent_ {millis()};
-    long unsigned int heartbeat_period_ {30000};
+    long unsigned int heartbeat_period_ {10000};
 
     // List of clients for opened connections
     std::array<ZClient, 16> clients_;
