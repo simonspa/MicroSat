@@ -1,6 +1,6 @@
 #pragma once
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
 
 #if defined(ESP8266)

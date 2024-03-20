@@ -1,6 +1,6 @@
 #include "CHIRPManager.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
 
 MD5Builder md5(std::string str) {

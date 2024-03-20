@@ -2,7 +2,7 @@
 
 #include "CHPStethoscope.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
 #include <MsgPack.h>
 
