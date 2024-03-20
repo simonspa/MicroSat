@@ -71,6 +71,7 @@ bool CHPStethoscope::update() {
 }
 
 void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddress addr, uint16_t port) {
+    LOG_DEBUG("Processing heartbeat callback, message type", (int)type, "client", addr, ":", port);
     if(type == CHIRPManager::MessageType::OFFER) {
         // Check if we have this client already:
         for(byte i = 0; i < 16; i++) {
@@ -88,6 +89,13 @@ void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddr
             return;
         }
 
+        // Let's subscribe to heartbeats (empty topic):
+        zmtp_msg_t msg = {0};
+        msg.data[0] = 1;
+        msg.size = 1;
+        zmtp_send(&remote_satellite, &msg);
+        LOG_INFO("Subscribed to client at", remote_satellite.remoteIP(), ":", remote_satellite.remotePort());
+
         // All seems fine, let's store it
         for(byte i = 0; i < 16; i++) {
             if(!clients_[i]) {
@@ -96,6 +104,7 @@ void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddr
                 lives_[i] = 3;
                 heartbeat_period_[i] = 0;
                 last_heartbeat_[i] = 0;
+                break;
             }
         }
     } else if(type == CHIRPManager::MessageType::DEPART) {
