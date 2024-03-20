@@ -6,7 +6,7 @@
 
 Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
     : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client),
-      chp_listener_(std::bind(&Satellite::interrupt, this)) {
+      chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)) {
 
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
@@ -104,10 +104,12 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
     return {CSCPServer::MessageType::INVALID, "Invalid transition for current state"};
 }
 
-void Satellite::interrupt() {
+void Satellite::interrupt(const std::string& status) {
+    setStatus(status);
     fsm_.trigger((int)Trigger::TRG_INTERRUPT);
 }
 
-void Satellite::fail() {
+void Satellite::fail(const std::string& status) {
+    setStatus(status);
     fsm_.trigger((int)Trigger::TRG_FAILURE);
 }

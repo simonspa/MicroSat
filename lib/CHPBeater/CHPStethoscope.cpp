@@ -6,7 +6,8 @@
 #include <DebugLog.h>
 #include <MsgPack.h>
 
-CHPStethoscope::CHPStethoscope(std::function<void()> callback) : ZMTPSocket(Type::PUB, Type::SUB), callback_(callback) {}
+CHPStethoscope::CHPStethoscope(std::function<void(const std::string&)> callback)
+    : ZMTPSocket(Type::PUB, Type::SUB), callback_(callback) {}
 
 bool CHPStethoscope::update() {
 
@@ -43,11 +44,15 @@ bool CHPStethoscope::update() {
                 unpacker.deserialize(identifier, host, timestamp, state, heartbeat_period_[i]);
                 LOG_TRACE("Deserialized heartbeat message state", state, "and period", heartbeat_period_[i]);
 
+                if(client_names_[i].empty()) {
+                    client_names_[i] = std::string(host.c_str());
+                }
+
                 // We detected an ERROR state - act immediately and go to SAFE mode
                 // FIXME state codes are hardcoded...
                 if(state == 0xF0) {
                     LOG_WARN("Detected ERROR state on client at", clients_[i].remoteIP(), ":", clients_[i].remotePort());
-                    callback_();
+                    callback_("Detected ERROR state on client " + client_names_[i]);
                 }
 
                 LOG_DEBUG("Received heartbeat from client at",
@@ -85,7 +90,7 @@ bool CHPStethoscope::update() {
                 clients_[i].stop();
                 clients_[i] = ZClient();
                 // FIXME how do we recover? We would need to reconnect?
-                callback_();
+                callback_("Client " + client_names_[i] + " is unresponsive");
             }
         }
     }
@@ -137,6 +142,7 @@ void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddr
                 LOG_DEBUG("Terminating established connection with remote client");
                 clients_[i].stop();
                 clients_[i] = ZClient();
+                client_names_[i] = std::string();
                 break;
             }
         }

@@ -128,14 +128,18 @@ public:
     /**
      * \brief Invoke the interrupt transition to move to SAFE state
      * \details This transition cannot be triggered via CSCP server but only from the satellite code directly
+     *
+     * \param status Status message providing additional information on the reason of the interrupt
      */
-    void interrupt();
+    void interrupt(const std::string& status);
 
     /**
      * \brief Invoke the failure transition to move to ERROR state
      * \details This transition cannot be triggered via CSCP server but only from the satellite code directly
+     *
+     * \param status Status message providing additional information on the reason of the failure
      */
-    void fail();
+    void fail(const std::string& status);
 
 protected:
     /**
@@ -145,7 +149,7 @@ protected:
     void enable_reconfiguration();
 
     /**
-     * \brief The state callback fro the RUN state of the satellite
+     * \brief The state callback for the RUN state of the satellite
      * \details This method should be overridden by satellite implementations and perform the actual measurement
      */
     virtual void running() {};
