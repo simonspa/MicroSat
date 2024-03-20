@@ -15,7 +15,7 @@ public:
     /**
      * \brief Constructor for CHP Client handler (SUB sockets)
      */
-    CHPStethoscope(std::function<void()> callback);
+    CHPStethoscope(std::function<void(const std::string&)> callback);
 
     /**
      * \brief Updating of the CHP subscribers
@@ -35,8 +35,9 @@ private:
     std::array<long unsigned int, 16> last_heartbeat_;
 
     // Callback for FSM interrupt
-    std::function<void()> callback_;
+    std::function<void(const std::string&)> callback_;
 
     // List of clients for opened connections
     std::array<ZClient, 16> clients_;
+    std::array<std::string, 16> client_names_;
 };
