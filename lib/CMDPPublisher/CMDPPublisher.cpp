@@ -77,12 +77,13 @@ void CMDPPublisher::handle_messages() {
     // Work with any client that wants something
     for(byte i = 0; i < 8; i++) {
         if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
-            // Read message
+            // Read subscription message - beware, this does not have the COMMAND flag set in the message!
             zmtp_msg_t msg = {0};
             zmtp_recv(&clients_[i], &msg);
+            LOG_TRACE("Received frame with flags", msg.flags);
             print_msg(&msg);
 
-            // Do something with the messages:
+            // Decode message - %d1 is subscribe, %d0 is unsubscribe
             if(msg.size >= 1 && msg.data[0] == 1) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
@@ -102,7 +103,7 @@ void CMDPPublisher::handle_messages() {
 
                 LOG_INFO("Client", i, "unsubscribed from topic: ", topic.c_str());
             } else {
-                LOG_WARN("Unknown message with size ", msg.size, "and flags", msg.data[0]);
+                LOG_WARN("Unknown message with size ", msg.size, "and flags", msg.flags);
             }
         }
     }

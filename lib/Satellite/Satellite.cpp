@@ -1,10 +1,12 @@
 #include "Satellite.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
+#include <functional>
 
 Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
-    : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client) {
+    : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client),
+      chp_listener_(std::bind(&Satellite::interrupt, this)) {
 
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
@@ -40,6 +42,14 @@ void Satellite::enable_reconfiguration() {
     can_reconfigure_ = true;
 }
 
+std::function<void(CHIRPManager::MessageType, IPAddress, uint16_t)> Satellite::getHeartbeatCallback() {
+    return std::bind(&CHPStethoscope::handle_subscriptions,
+                     &chp_listener_,
+                     std::placeholders::_1,
+                     std::placeholders::_2,
+                     std::placeholders::_3);
+}
+
 void Satellite::begin() {
     // Start listening for commands
     cscp_server_.begin();
@@ -52,6 +62,8 @@ bool Satellite::update() {
     bool retval = cscp_server_.update();
     // Check if we need to send a heartbeat out
     retval |= chp_heartbeats_.update();
+    // Process incoming heartbeats
+    retval |= chp_listener_.update();
 
     // Update the FSM state, i.e. execute the on_state method
     fsm_.update();

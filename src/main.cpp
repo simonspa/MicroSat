@@ -3,7 +3,7 @@
 #include <string>
 
 // Define log level:
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_INFO
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
 
 #if defined(ESP8266)
@@ -21,7 +21,7 @@
 #include <NTPClient.h>
 #include <WiFiUdp.h>
 
-// Prepare canoncial name:
+// Prepare canonical name:
 std::string canonicalname = "microsat." + hostname;
 
 // Prepare NTP client to get current time
@@ -72,6 +72,7 @@ void setup() {
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::CONTROL, satellite.getCommandPort());
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatPort());
+    chirper.RegisterCallback(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatCallback());
 
     LOG_INFO("Connected to WiFi network", wifi_ssid);
     LOG_INFO("To connect, send a CHIRP request beacon to obtain the endpoint information");

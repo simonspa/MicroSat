@@ -1,0 +1,42 @@
+#pragma once
+
+#include "CHIRPManager.h"
+#include "ZMTPSocket.h"
+
+#include <array>
+#include <set>
+#include <stdint.h>
+#include <string>
+
+#include <NTPClient.h>
+
+class CHPStethoscope : public ZMTPSocket {
+public:
+    /**
+     * \brief Constructor for CHP Client handler (SUB sockets)
+     */
+    CHPStethoscope(std::function<void()> callback);
+
+    /**
+     * \brief Updating of the CHP subscribers
+     *
+     * \return Boolean indicating the success of the operation
+     */
+    bool update();
+
+    bool begin() { return ZMTPSocket::begin(); }
+
+    void handle_subscriptions(CHIRPManager::MessageType type, IPAddress addr, uint16_t port);
+
+private:
+    // Keep track of lives & timeouts:
+    std::array<int, 16> lives_;
+    std::array<uint16_t, 16> heartbeat_period_;
+    std::array<long unsigned int, 16> last_heartbeat_;
+
+    // Callback for FSM interrupt
+    std::function<void()> callback_;
+
+    // List of clients for opened connections
+    std::array<ZClient, 16> clients_;
+};

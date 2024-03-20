@@ -2,7 +2,7 @@
 
 #include "CHPBeater.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
+#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
 #include <MsgPack.h>
 
@@ -65,14 +65,19 @@ void CHPBeater::handle_disconnect() {
 
 void CHPBeater::handle_messages() {
 
-    // Work with any client that wants something
     for(byte i = 0; i < 16; i++) {
         if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
 
             // Read frame:
-            zmtp_msg_t msg_delimiter = {0};
-            zmtp_recv(&clients_[i], &msg_delimiter);
-            LOG_TRACE("Received unexpected frame with flags", msg_delimiter.flags);
+            zmtp_msg_t msg = {0};
+            zmtp_recv(&clients_[i], &msg);
+            LOG_TRACE("Received frame with flags", msg.flags);
+            print_msg(&msg);
+
+            // Decode message - %d1 is subscribe, %d0 is unsubscribe
+            if(msg.size == 1 && msg.data[0] == 1) {
+                LOG_INFO("Client", i, "subscribed to heartbeats");
+            }
         }
     }
 }
@@ -96,12 +101,9 @@ void CHPBeater::send_heartbeat() {
         timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
     }
 
-    // State and frequency information
-    uint16_t frequency = 3000;
-
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;
-    heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, frequency);
+    heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, heartbeat_period_);
     memcpy(msg_heartbeat.data, heartbeat_packer.data(), heartbeat_packer.size());
     msg_heartbeat.size = heartbeat_packer.size();
     msg_heartbeat.flags = '\x1'; // SNDMORE
@@ -116,6 +118,13 @@ void CHPBeater::send_heartbeat() {
         zmtp_send(&clients_[i], &empty);
         zmtp_send(&clients_[i], &msg_heartbeat);
 
-        LOG_TRACE("   ...published to client", i);
+        LOG_DEBUG("Sent heartbeat with state",
+                  (int)current_state_code_,
+                  "period",
+                  heartbeat_period_,
+                  "to client at",
+                  clients_[i].remoteIP(),
+                  ":",
+                  clients_[i].remotePort());
     }
 }
