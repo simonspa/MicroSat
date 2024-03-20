@@ -12,10 +12,10 @@ bool CHPStethoscope::update() {
 
     // Loop over all clients
     for(byte i = 0; i < 16; i++) {
-        if(clients_[i] && clients_[i].connected()) {
+        if(clients_[i]) {
 
             // Check for pending heartbeats and update
-            if(clients_[i].available()) {
+            if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
 
                 // Read delimiter frame:
                 zmtp_msg_t msg_delimiter = {0};
@@ -49,6 +49,12 @@ bool CHPStethoscope::update() {
                     callback_();
                 }
 
+                LOG_DEBUG("Received heartbeat from client at",
+                          clients_[i].remoteIP(),
+                          ":",
+                          clients_[i].remotePort(),
+                          "last period was",
+                          (millis() - last_heartbeat_[i]));
                 // Otherwise update things - we might use the remote timestamp
                 // but on a microcontroller using millis() is so much easier, let's stick with this:
                 lives_[i] = 3;
@@ -57,12 +63,27 @@ bool CHPStethoscope::update() {
 
             // Now check if we saw a missing heartbeat and subtract a life
             // FIXME millis rollover!
-            if(millis() - last_heartbeat_[i] > heartbeat_period_[i]) {
+            if(last_heartbeat_[i] > 0 && (millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
+                LOG_WARN("Client",
+                         i,
+                         "at",
+                         clients_[i].remoteIP(),
+                         ":",
+                         clients_[i].remotePort(),
+                         "lost a life,",
+                         lives_[i],
+                         "remaining");
                 lives_[i]--;
+                // Update last heartbeat - the missing one:
+                last_heartbeat_[i] = millis();
             }
 
             // If the remote has no lives anymore, it's gone and we should go into SAFE mode:
             if(lives_[i] <= 0) {
+                LOG_WARN("Client", i, "at", clients_[i].remoteIP(), ":", clients_[i].remotePort(), "is unresponsive");
+                clients_[i].stop();
+                clients_[i] = ZClient();
+                // FIXME how do we recover? We would need to reconnect?
                 callback_();
             }
         }
@@ -99,11 +120,11 @@ void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddr
         // All seems fine, let's store it
         for(byte i = 0; i < 16; i++) {
             if(!clients_[i]) {
-                LOG_DEBUG("Added new remote client to slot", i);
                 clients_[i] = remote_satellite;
                 lives_[i] = 3;
                 heartbeat_period_[i] = 0;
                 last_heartbeat_[i] = 0;
+                LOG_DEBUG("Added new remote client to slot", i);
                 break;
             }
         }

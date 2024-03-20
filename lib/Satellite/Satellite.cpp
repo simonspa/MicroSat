@@ -44,7 +44,7 @@ void Satellite::enable_reconfiguration() {
 
 std::function<void(CHIRPManager::MessageType, IPAddress, uint16_t)> Satellite::getHeartbeatCallback() {
     return std::bind(&CHPStethoscope::handle_subscriptions,
-                     chp_listener_,
+                     &chp_listener_,
                      std::placeholders::_1,
                      std::placeholders::_2,
                      std::placeholders::_3);
