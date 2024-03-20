@@ -119,7 +119,7 @@ bool CHIRPManager::receive_messages() {
         LOG_DEBUG("Received UDP packet with incorrect protocol identifier - discarding");
         return false;
     }
-    LOG_DEBUG("Received CHIRP beacon with identifier ", CHIRP_IDENTIFIER);
+    LOG_DEBUG("Received CHIRP beacon with identifier", CHIRP_IDENTIFIER);
 
     // Read message type:
     auto type = MessageType(buffer[6]);
@@ -167,7 +167,9 @@ bool CHIRPManager::receive_messages() {
 
 void CHIRPManager::send_message(MessageType type, RegisteredService service, IPAddress addr) {
 
-    LOG_DEBUG("Preparing to send CHIRP message of type", (uint8_t)type, "for service", (uint8_t)service.identifier);
+    LOG_DEBUG(
+        "Sending CHIRP message of type", (uint8_t)type, "for service", (uint8_t)service.identifier, "at port", service.port);
+
     // Prepare CHIRP beacon
     uint8_t buffer[CHIRP_MESSAGE_LENGTH];
     // Identifier
@@ -183,7 +185,6 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service, IPA
     // Port
     memcpy(buffer + 40, &service.port, 2);
 
-    LOG_DEBUG("Message:", String((char*)buffer));
     // Wrap sending the packet to broadcast address:
     udpclient_->beginPacket(addr, CHIRP_PORT);
     udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
