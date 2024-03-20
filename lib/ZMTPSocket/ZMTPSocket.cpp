@@ -135,7 +135,7 @@ void ZMTPSocket::print_bytes(int bytes, char* buf) {
             sprintf(line + i * 3 + 5, "|%02X", buf[i]);
         }
         sprintf(line + bytes * 3 + 5, "|");
-        LOG_DEBUG(line);
+        LOG_TRACE(line);
     }
 }
 
