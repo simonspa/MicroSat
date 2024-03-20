@@ -110,7 +110,7 @@ bool CHIRPManager::receive_messages() {
     }
 
     // Read packet from buffer
-    LOG_DEBUG("Received UDP packet of size", packet_size, "from", udpclient_->remoteIP());
+    LOG_TRACE("Received UDP packet of size", packet_size, "from", udpclient_->remoteIP());
     uint8_t buffer[CHIRP_MESSAGE_LENGTH];
     udpclient_->read(buffer, CHIRP_MESSAGE_LENGTH);
 
@@ -119,11 +119,10 @@ bool CHIRPManager::receive_messages() {
         LOG_DEBUG("Received UDP packet with incorrect protocol identifier - discarding");
         return false;
     }
-    LOG_DEBUG("Received CHIRP beacon with identifier", CHIRP_IDENTIFIER);
+    LOG_TRACE("Received CHIRP beacon with identifier", CHIRP_IDENTIFIER);
 
     // Read message type:
     auto type = MessageType(buffer[6]);
-    LOG_DEBUG("CHIRP beacon type is", (uint8_t)type);
 
     // Compare group ID:
     byte my_group[16];
@@ -136,10 +135,10 @@ bool CHIRPManager::receive_messages() {
 
     // Read service id:
     auto service_id = ServiceIdentifier(buffer[39]);
-    LOG_DEBUG("CHIRP service id is", (uint8_t)service_id);
 
     // Read port number:
     uint16_t port = static_cast<std::uint8_t>((int)buffer[40]) + static_cast<std::uint16_t>(((int)buffer[41]) << 8U);
+    LOG_DEBUG("Received CHIRP beacon with type is", (uint8_t)type, "and service id", (uint8_t)service_id, "at port", port);
 
     // Handle REQUEST beacons by sending the corresponding OFFER
     if(type == MessageType::REQUEST) {
@@ -150,7 +149,7 @@ bool CHIRPManager::receive_messages() {
         // Try to find a matching service and send offer:
         for(const auto& service : registered_services_) {
             if(service.identifier == service_id) {
-                LOG_DEBUG("Found matching registered service, sending OFFER beacon");
+                LOG_TRACE("Found matching registered service, sending OFFER beacon");
                 send_message(MessageType::OFFER, service, udpclient_->remoteIP());
             }
         }
