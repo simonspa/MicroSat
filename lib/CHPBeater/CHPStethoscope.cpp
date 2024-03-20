@@ -64,6 +64,7 @@ bool CHPStethoscope::update() {
             // Now check if we saw a missing heartbeat and subtract a life
             // FIXME millis rollover!
             if(last_heartbeat_[i] > 0 && (millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
+                lives_[i]--;
                 LOG_WARN("Client",
                          i,
                          "at",
@@ -73,7 +74,6 @@ bool CHPStethoscope::update() {
                          "lost a life,",
                          lives_[i],
                          "remaining");
-                lives_[i]--;
                 // Update last heartbeat - the missing one:
                 last_heartbeat_[i] = millis();
             }
