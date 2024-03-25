@@ -91,7 +91,7 @@ public:
      */
     uint16_t getHeartbeatPort() { return chp_heartbeats_.getPort(); }
 
-    std::function<void(CHIRPManager::MessageType, IPAddress, uint16_t)> getHeartbeatCallback();
+    std::function<void(bool, IPAddress, uint16_t)> getHeartbeatCallback();
 
     /**
      * \brief Return name of the satellite

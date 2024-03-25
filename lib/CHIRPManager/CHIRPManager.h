@@ -22,7 +22,6 @@
  * is limited to offering services but not consuming or discovering other services.
  */
 class CHIRPManager {
-public:
     /** CHIRP message type */
     enum class MessageType : uint8_t {
         /** A message with REQUEST type indicates that CHIRP hosts should reply with an OFFER */
@@ -35,6 +34,7 @@ public:
         DEPART = '\x03',
     };
 
+public:
     /** CHIRP service identifier */
     enum class ServiceIdentifier : uint8_t {
         /** The CONTROL service identifier indicates a CSCP (Constellation Satellite Control Protocol) service */
@@ -130,7 +130,7 @@ public:
      * \retval true if the callback was registered
      * \retval false if a callback for this service was already registered
      */
-    bool RegisterCallback(ServiceIdentifier service_id, std::function<void(MessageType, IPAddress, uint16_t)> function);
+    bool RegisterCallback(ServiceIdentifier service_id, std::function<void(bool, IPAddress, uint16_t)> function);
 
     /**
      * \brief Unregister a previously registered service callback
@@ -175,7 +175,7 @@ private:
     std::set<RegisteredService> registered_services_;
 
     /** Service callbacks for incoming OFFER beacons */
-    std::map<ServiceIdentifier, std::function<void(MessageType, IPAddress, uint16_t)>> service_callbacks_;
+    std::map<ServiceIdentifier, std::function<void(bool, IPAddress, uint16_t)>> service_callbacks_;
 
     /** UDP client used for communication */
     UDP* udpclient_ {nullptr};
