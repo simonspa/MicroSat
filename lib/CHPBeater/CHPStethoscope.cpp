@@ -97,9 +97,9 @@ bool CHPStethoscope::update() {
     return true;
 }
 
-void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddress addr, uint16_t port) {
-    LOG_DEBUG("Processing heartbeat callback, message type", (int)type, "client", addr, ":", port);
-    if(type == CHIRPManager::MessageType::OFFER) {
+void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t port) {
+    LOG_DEBUG("Processing heartbeat callback, message type", (depart ? "DEPART" : "OFFER"), "client", addr, ":", port);
+    if(!depart) {
         // Check if we have this client already:
         for(byte i = 0; i < 16; i++) {
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
@@ -135,7 +135,7 @@ void CHPStethoscope::handle_subscriptions(CHIRPManager::MessageType type, IPAddr
                 break;
             }
         }
-    } else if(type == CHIRPManager::MessageType::DEPART) {
+    } else {
         // Handle DEPART
         for(byte i = 0; i < 16; i++) {
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {

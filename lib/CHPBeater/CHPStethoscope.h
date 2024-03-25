@@ -26,7 +26,7 @@ public:
 
     bool begin() { return ZMTPSocket::begin(); }
 
-    void handle_subscriptions(CHIRPManager::MessageType type, IPAddress addr, uint16_t port);
+    void handle_subscriptions(bool depart, IPAddress addr, uint16_t port);
 
 private:
     // Keep track of lives & timeouts:

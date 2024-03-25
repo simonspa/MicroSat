@@ -76,8 +76,7 @@ void CHIRPManager::UnregisterServices() {
     registered_services_.clear();
 }
 
-bool CHIRPManager::RegisterCallback(ServiceIdentifier service_id,
-                                    std::function<void(MessageType, IPAddress, uint16_t)> function) {
+bool CHIRPManager::RegisterCallback(ServiceIdentifier service_id, std::function<void(bool, IPAddress, uint16_t)> function) {
     const auto insert_ret = service_callbacks_.insert({service_id, function});
     const bool actually_inserted = insert_ret.second;
 
@@ -158,7 +157,7 @@ bool CHIRPManager::receive_messages() {
         // Both OFFER and DEPART need to be passed to the service callback if we have any:
         auto callback = service_callbacks_.find(service_id);
         if(callback != service_callbacks_.end()) {
-            callback->second(type, udpclient_->remoteIP(), port);
+            callback->second(type == MessageType::DEPART, udpclient_->remoteIP(), port);
         }
     }
     return true;
