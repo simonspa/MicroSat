@@ -70,7 +70,8 @@ bool Satellite::update() {
     return retval;
 }
 
-std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command) {
+std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command,
+                                                                         const std::map<std::string, int>& cfg) {
 
     // First try commands
     if(command == "get_name") {

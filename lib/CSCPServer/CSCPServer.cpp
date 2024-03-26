@@ -107,15 +107,32 @@ bool CSCPServer::handle_messages() {
             std::transform(command.begin(), command.end(), command.begin(), ::tolower);
 
             // Check SNDMORE flag:
+            std::map<std::string, int> payload;
             if((msg_verb.flags & 0x1) == 1) {
                 LOG_DEBUG("Message has payload:");
                 zmtp_msg_t msg_payload = {0};
                 zmtp_recv(&clients_[i], &msg_payload);
                 print_msg(&msg_payload);
+
+                MsgPack::map_t<String, int> decoded_map;
+                unpacker.feed((uint8_t*)msg_payload.data, msg_payload.size);
+                if(!unpacker.deserialize(decoded_map)) {
+                    LOG_WARN("Received message payload via CSCP from client", i, "that cannot be decoded");
+                    send_reply(&clients_[i],
+                               MessageType::INCOMPLETE,
+                               "Failed to decode payload. This satellite handles only integer values.");
+                    return saw_message;
+                }
+
+                // Get this thing onto a standard map - I'm sure there are better methods...
+                for(const auto& item : decoded_map) {
+                    payload[item.first.c_str()] = item.second;
+                }
+                LOG_DEBUG("Received payload with", payload.size(), "items");
             }
 
             // Run callback for this command and then process the reply:
-            auto reply = callback_(std::string(command.c_str()));
+            auto reply = callback_(std::string(command.c_str()), payload);
             send_reply(&clients_[i], reply.first, reply.second);
         }
     }

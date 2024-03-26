@@ -224,9 +224,11 @@ private:
      * response to the CSCP server. This method is passed as callback to the CSCP server.
      *
      * \param command Command string to be executed
+     * \param payload Possible payload of the command
      * \return Reply message type and verb string
      */
-    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command);
+    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command,
+                                                                  const std::map<std::string, int>& payload);
 
     // Command receiver
     CSCPServer cscp_server_;
