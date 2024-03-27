@@ -9,6 +9,11 @@
 
 #define CMDP_IDENTIFIER "CMDP\x01"
 
+// Set default log level for serial logging of not overwritten by build flag
+#ifndef LOG_LEVEL_SERIAL
+#define LOG_LEVEL_SERIAL DEBUG
+#endif
+
 class CMDPPublisher : public ZMTPSocket {
 public:
     enum class Level : int {
@@ -103,7 +108,39 @@ public:
              uint32_t line,
              const std::string& logmsg);
 
-    static Level getCurrentLevel() { return getInstance().lowest_subscription_level_; }
+    /**
+     * \brief Print a log message on the serial interface
+     *
+     * \param level String setting the log level
+     * \param file The file name of the file containing the log message
+     * \param function The function containing the log message
+     * \param line The line number of the log message
+     * \param name Name of the logger, added to the topic string
+     * \param logmsg Log message to be sent as payload
+     */
+    void log_serial(const Level level,
+                    const std::string& file,
+                    const __FlashStringHelper* function,
+                    uint32_t line,
+                    const std::string& name,
+                    const std::string& logmsg);
+
+    /**
+     * \brief Print a log message on the serial interface
+     *
+     * \param level String setting the log level
+     * \param file The file name of the file containing the log message
+     * \param function The function containing the log message
+     * \param line The line number of the log message
+     * \param logmsg Log message to be sent as payload
+     */
+    void log_serial(const Level level,
+                    const std::string& file,
+                    const __FlashStringHelper* function,
+                    uint32_t line,
+                    const std::string& logmsg);
+
+    static Level getCurrentLevel() { return std::min(Level::LOG_LEVEL_SERIAL, getInstance().lowest_subscription_level_); }
 
 private:
     static CMDPPublisher& getInstanceImpl(const std::string& host_name = "");
@@ -128,7 +165,7 @@ private:
     // Update the global logging level from the lowest subscription level we have
     void update_logging_level();
 
-    std::string get_level_identifier(Level lvl);
+    std::string get_level_identifier(const Level lvl);
 
     // Host name of this CMDP publisher
     std::string host_name_ {};
@@ -150,6 +187,11 @@ private:
 #define LOG(level, ...)                                                                                                     \
     if(CMDPPublisher::Level::level >= CMDPPublisher::getCurrentLevel())                                                     \
     CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, FPSTR(__func__), __LINE__, __VA_ARGS__)
+
+#define LOGS(level, ...)                                                                                                    \
+    if(CMDPPublisher::Level::level >= CMDPPublisher::Level::LOG_LEVEL_SERIAL)                                               \
+    CMDPPublisher::getInstance().log_serial(                                                                                \
+        CMDPPublisher::Level::level, __FILE_NAME__, FPSTR(__func__), __LINE__, __VA_ARGS__)
 
 // Some comment on __func__: this resides on flash storage, so we need to access it using FPSTR(). Copying it to string is
 // cumbersome, so passing through the pointer and creating the final object directly from the __FlashStringHelper pointer.

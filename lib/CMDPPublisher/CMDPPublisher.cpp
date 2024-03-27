@@ -149,12 +149,16 @@ void CMDPPublisher::log(const Level level,
                         const std::string& name,
                         const std::string& logmsg) {
 
+    // Log the message also to the local serial interface:
+    if(level >= Level::LOG_LEVEL_SERIAL) {
+        log_serial(level, file, function, line, name, logmsg);
+    }
+
     // check if we are above the minimum logging level:
     if(level < lowest_subscription_level_) {
-        LOG_TRACE("Not logging, message level",
-                  get_level_identifier(level).c_str(),
-                  "below lowest level",
-                  get_level_identifier(lowest_subscription_level_).c_str());
+        LOGS(TRACE,
+             "Not logging to CMDP, message level " + get_level_identifier(level) + " below lowest subscription " +
+                 get_level_identifier(lowest_subscription_level_));
         return;
     }
 
@@ -208,7 +212,6 @@ void CMDPPublisher::log(const Level level,
     zmtp_msg_t msg_payload {0};
     strcpy(msg_payload.data, logmsg.c_str());
     msg_payload.size = logmsg.size();
-    LOG_TRACE("Prepared:", msg_payload.data);
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
@@ -229,10 +232,48 @@ void CMDPPublisher::log(const Level level,
         zmtp_send(&clients_[i], &msg_payload);
 
         LOG_TRACE("   ...published to client", i);
+        LOGS(TRACE, "   ...published to client" + std::to_string(i));
     }
 }
 
-std::string CMDPPublisher::get_level_identifier(CMDPPublisher::Level lvl) {
+void CMDPPublisher::log_serial(const Level level,
+                               const std::string& file,
+                               const __FlashStringHelper* function,
+                               uint32_t line,
+                               const std::string& logmsg) {
+    log_serial(level, file, function, line, {}, logmsg);
+}
+
+void CMDPPublisher::log_serial(const Level level,
+                               const std::string& file,
+                               const __FlashStringHelper* function,
+                               uint32_t line,
+                               const std::string& name,
+                               const std::string& logmsg) {
+
+    auto t = now();
+    char buff[36];
+    sprintf(buff,
+            "|%04d-%02d-%02d %02d:%02d:%02d.%03d| %8s ",
+            year(t),
+            month(t),
+            day(t),
+            hour(t),
+            minute(t),
+            second(t),
+            static_cast<uint32_t>(millis() % 1000),
+            get_level_identifier(level).c_str());
+    Serial.print(buff);
+
+    if(!name.empty()) {
+        Serial.print("[");
+        Serial.print(name.c_str());
+        Serial.print("] ");
+    }
+    Serial.println(logmsg.c_str());
+}
+
+std::string CMDPPublisher::get_level_identifier(const CMDPPublisher::Level lvl) {
 
     switch(lvl) {
     case Level::TRACE: return "TRACE";
