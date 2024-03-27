@@ -5,9 +5,9 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
 #include <MsgPack.h>
+#include <TimeLib.h>
 
-CHPBeater::CHPBeater(const std::string& host_name, NTPClient* ntp_client)
-    : ZMTPSocket(Type::SUB, Type::PUB), host_name_(host_name), time_client_(ntp_client) {}
+CHPBeater::CHPBeater(const std::string& host_name) : ZMTPSocket(Type::SUB, Type::PUB), host_name_(host_name) {}
 
 bool CHPBeater::update() {
     // Handshaking with new clients
@@ -93,13 +93,7 @@ void CHPBeater::send_heartbeat() {
 
     // Second frame: heartbeat
     zmtp_msg_t msg_heartbeat {0};
-    MsgPack::object::timespec timestamp;
-    if(time_client_) {
-        timestamp = {time_client_->getEpochTime(), 0};
-    } else {
-        int64_t ts = millis();
-        timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
-    }
+    MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
 
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;

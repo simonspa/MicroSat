@@ -2,7 +2,7 @@
 
 class MySatellite : public Satellite {
 public:
-    MySatellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+    MySatellite(const std::string& host_name = "");
 
 protected:
     void running() override {};

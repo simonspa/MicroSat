@@ -119,13 +119,13 @@ void loop() {
     CMDPPublisher::update();
 
     // Logging a message:
-    CMDPLOG(INFO, "This is a log message that will be distributed via CMDP");
+    LOG(INFO, "This is a log message that will be distributed via CMDP");
 
     // Optionally, a logger topic can be set:
-    CMDPLOG(WARNING, "SENSOR", "Something is up with the sensor reading");
+    LOG(WARNING, "SENSOR", "Something is up with the sensor reading");
 
     // For TRACE log levels, code location information is automatically attached
-    CMDPLOG(TRACE, "There is a bug at this location that needs fixing");
+    LOG(TRACE, "There is a bug at this location that needs fixing");
 }
 ```
 

@@ -1,5 +1,7 @@
 #include "ZMTPSocket.h"
 
+#include <cstring>
+
 bool ZMTPSocket::begin() {
     publisher_.begin();
     return true;
@@ -79,7 +81,7 @@ bool ZMTPSocket::perform_handshake(ZClient* client) {
     // property size (8) and property ("Identity")
     // filler (4x 0)
 
-    if(handshake.size >= 25 && verify_incoming_socket_type(handshake.data + 22)) {
+    if(handshake.size >= 25 && verify_incoming_socket_type(handshake.data + 22, handshake.size - 22)) {
         LOG_DEBUG("Verified that remote peer has correct socket type, accepting.");
         return true;
     }
@@ -87,15 +89,15 @@ bool ZMTPSocket::perform_handshake(ZClient* client) {
     return false;
 }
 
-bool ZMTPSocket::verify_incoming_socket_type(char* data) {
+bool ZMTPSocket::verify_incoming_socket_type(char* data, size_t length) {
     if(socket_in_ == Type::PUB) {
-        return (data[0] == 'P' && data[1] == 'U' && data[2] == 'B');
+        return (length >= 3) && !std::memcmp(data, "PUB", 3);
     } else if(socket_in_ == Type::SUB) {
-        return (data[0] == 'S' && data[1] == 'U' && data[2] == 'B');
+        return (length >= 3) && !std::memcmp(data, "SUB", 3);
     } else if(socket_in_ == Type::REQ) {
-        return (data[0] == 'R' && data[1] == 'E' && data[2] == 'Q');
+        return (length >= 3) && !std::memcmp(data, "REQ", 3);
     } else if(socket_in_ == Type::REP) {
-        return (data[0] == 'R' && data[1] == 'E' && data[2] == 'P');
+        return (length >= 3) && !std::memcmp(data, "REP", 3);
     }
 
     return false;

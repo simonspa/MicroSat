@@ -7,8 +7,6 @@
 #include <stdint.h>
 #include <string>
 
-#include <NTPClient.h>
-
 #define CSCP_IDENTIFIER "CSCP\x01"
 
 class CSCPServer : public ZMTPSocket {
@@ -37,12 +35,11 @@ public:
      * \brief Constructor for a CSCP Server (REP socket)
      *
      * \param host_name Name of the CSCP host
-     * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
      */
-    CSCPServer(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+    CSCPServer(const std::string& host_name = "");
 
     template <typename fct, typename obj> void setCallback(fct function_pointer, obj object_pointer) {
-        callback_ = std::bind(function_pointer, object_pointer, std::placeholders::_1);
+        callback_ = std::bind(function_pointer, object_pointer, std::placeholders::_1, std::placeholders::_2);
     }
 
     /**
@@ -78,12 +75,9 @@ private:
     std::string host_name_ {};
 
     // Callback for incoming command messages
-    std::function<Reply(const std::string& cmd)> callback_;
+    std::function<Reply(const std::string& cmd, const std::map<std::string, int>& cfg)> callback_;
 
     // List of clients for opened connections
     std::array<ZClient, 8> clients_;
     std::array<bool, 8> clients_active_;
-
-    // NTP Client pointer
-    NTPClient* time_client_;
 };

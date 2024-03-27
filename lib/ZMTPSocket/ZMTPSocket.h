@@ -88,8 +88,9 @@ private:
     /**
      * \brief Helper to verify correct socket type identifier in received handshake data
      * \param data Pointer to received handshake data
+     * \param length Number of characters available for comparison
      */
-    bool verify_incoming_socket_type(char* data);
+    bool verify_incoming_socket_type(char* data, size_t length);
 
     // Types of ports:
     Type socket_in_;
