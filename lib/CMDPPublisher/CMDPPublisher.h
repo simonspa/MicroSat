@@ -154,7 +154,7 @@ private:
 #define __FILE_NAME__ (strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILE__)
 #endif
 
-#define CMDPLOG(level, ...)                                                                                                 \
+#define LOG(level, ...)                                                                                                     \
     if(CMDPPublisher::Level::level >= CMDPPublisher::getCurrentLevel())                                                     \
     CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, FPSTR(__func__), __LINE__, __VA_ARGS__)
 
