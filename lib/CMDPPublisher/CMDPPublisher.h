@@ -7,8 +7,6 @@
 #include <stdint.h>
 #include <string>
 
-#include <NTPClient.h>
-
 #define CMDP_IDENTIFIER "CMDP\x01"
 
 class CMDPPublisher : public ZMTPSocket {
@@ -33,9 +31,8 @@ public:
      * \brief Initialize the singleton logger instance
      *
      * \param host_name Name of the CMDP host
-     * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
      */
-    static void init(const std::string& host_name, NTPClient* ntp_client);
+    static void init(const std::string& host_name);
 
     CMDPPublisher(CMDPPublisher const&) = delete;
     void operator=(CMDPPublisher const&) = delete;
@@ -109,18 +106,17 @@ public:
     static Level getCurrentLevel() { return getInstance().lowest_subscription_level_; }
 
 private:
-    static CMDPPublisher& getInstanceImpl(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+    static CMDPPublisher& getInstanceImpl(const std::string& host_name = "");
 
     /**
      * \brief Constructor for a CMDPv1 publisher
      * \details This class allow to publish CMDPv1 messages and receive topic subscriptions from multiple clients.
-     * A NTPClient pointer can be passed to allow sending of timestamps, if none is present, the time since start-up of
+     * The TimeLib is used to deduce the local time of sending, if non time is set, the time since start-up of
      * the device will be sent.
      *
      * \param host_name Name of the CMDP host
-     * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
      */
-    CMDPPublisher(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+    CMDPPublisher(const std::string& host_name = "");
 
     // Register new clients and perform handshake
     void handle_connect();
@@ -142,9 +138,6 @@ private:
     std::array<bool, 8> clients_active_;
     std::array<std::set<std::string>, 8> subscriptions_;
     Level lowest_subscription_level_ {Level::OFF};
-
-    // NTP Client pointer
-    NTPClient* time_client_;
 };
 
 #ifndef __FILE_NAME__

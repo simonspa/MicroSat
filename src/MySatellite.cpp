@@ -1,7 +1,7 @@
 #include "MySatellite.h"
 #include "CMDPPublisher.h"
 
-MySatellite::MySatellite(const std::string& host_name, NTPClient* ntp_client) : Satellite(host_name, ntp_client) {};
+MySatellite::MySatellite(const std::string& host_name) : Satellite(host_name) {};
 
 void MySatellite::on_initialize(int param) {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite initializing");

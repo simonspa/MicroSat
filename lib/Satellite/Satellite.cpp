@@ -5,8 +5,8 @@
 #include <DebugLog.h>
 #include <functional>
 
-Satellite::Satellite(const std::string& host_name, NTPClient* ntp_client)
-    : cscp_server_(host_name, ntp_client), fsm_(&NEW), chp_heartbeats_(host_name, ntp_client),
+Satellite::Satellite(const std::string& host_name)
+    : cscp_server_(host_name), fsm_(&NEW), chp_heartbeats_(host_name),
       chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)) {
 
     // Set up transitions:

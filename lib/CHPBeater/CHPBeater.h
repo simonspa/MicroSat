@@ -7,8 +7,6 @@
 #include <stdint.h>
 #include <string>
 
-#include <NTPClient.h>
-
 #define CHP_IDENTIFIER "CHP\x01"
 
 class CHPBeater : public ZMTPSocket {
@@ -17,9 +15,8 @@ public:
      * \brief Constructor for a CHP Server (PUB socket)
      *
      * \param host_name Name of the CHP host
-     * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
      */
-    CHPBeater(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+    CHPBeater(const std::string& host_name = "");
 
     /**
      * \brief Updating of the CHP publisher
@@ -61,7 +58,4 @@ private:
     // List of clients for opened connections
     std::array<ZClient, 16> clients_;
     std::array<bool, 16> clients_active_;
-
-    // NTP Client pointer
-    NTPClient* time_client_;
 };

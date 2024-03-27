@@ -9,7 +9,7 @@
 #include <CHIRPManager.h>
 #include <CHPBeater.h>
 #include <CHPStethoscope.h>
-#include <NTPClient.h>
+
 #include "CSCPServer.h"
 #include "FSM.h"
 
@@ -58,9 +58,8 @@ public:
      * \brief Constructor for a MicroSat Satellite
      *
      * \param host_name Name of the CSCP host
-     * \param ntp_client Optional pointer to a NTPClient to allow sending the local time.
      */
-    Satellite(const std::string& host_name = "", NTPClient* ntp_client = nullptr);
+    Satellite(const std::string& host_name = "");
 
     /**
      * \brief Start the Satellite

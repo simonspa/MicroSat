@@ -14,6 +14,8 @@
 #error "Detected neither ESP8266 nor ESP32"
 #endif
 
+#include <TimeLib.h>
+
 #include <CHIRPManager.h>
 #include <CMDPPublisher.h>
 #include <MySatellite.h>
@@ -31,12 +33,12 @@ NTPClient timeClient(ntpUDP);
 WiFiUDP chirpUDP;
 CHIRPManager chirper(chirpUDP, groupname, canonicalname);
 
-MySatellite satellite(canonicalname, &timeClient);
+MySatellite satellite(canonicalname);
 
 void setup() {
 
     // Prepare one server listening to incoming subscriptions
-    CMDPPublisher::init(canonicalname, &timeClient);
+    CMDPPublisher::init(canonicalname);
 
     // Set up serial console
     Serial.begin(115200);
@@ -56,6 +58,7 @@ void setup() {
 
     // Start NTP client
     timeClient.begin();
+    setTime(timeClient.getEpochTime());
 
     // Start the log publisher
     CMDPPublisher::begin();
@@ -82,6 +85,7 @@ void setup() {
 void loop() {
     // Update local time
     timeClient.update();
+    setTime(timeClient.getEpochTime());
 
     // Process CHIRP requests:
     chirper.update();

@@ -5,9 +5,9 @@
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
 #include <MsgPack.h>
+#include <TimeLib.h>
 
-CSCPServer::CSCPServer(const std::string& host_name, NTPClient* ntp_client)
-    : ZMTPSocket(Type::REQ, Type::REP), host_name_(host_name), time_client_(ntp_client) {}
+CSCPServer::CSCPServer(const std::string& host_name) : ZMTPSocket(Type::REQ, Type::REP), host_name_(host_name) {}
 
 bool CSCPServer::update() {
     // Handshaking with new clients
@@ -147,13 +147,7 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
 
     // Second frame: header, msgpack
     zmtp_msg_t msg_header {0};
-    MsgPack::object::timespec timestamp;
-    if(time_client_) {
-        timestamp = {time_client_->getEpochTime(), 0};
-    } else {
-        int64_t ts = millis();
-        timestamp = {ts / 1000, static_cast<uint32_t>(ts % 1000) * 1000000};
-    }
+    MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
 
     // serialize to msgpack
     MsgPack::Packer header_packer;
