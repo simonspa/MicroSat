@@ -1,4 +1,5 @@
 #include "Satellite.h"
+#include "CMDPPublisher.h"
 
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>
@@ -73,6 +74,8 @@ bool Satellite::update() {
 std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command,
                                                                          const std::map<std::string, int>& cfg) {
 
+    LOG(DEBUG, "CSCP", "Processing transition or command " + command);
+
     // First try commands
     if(command == "get_name") {
         return {CSCPServer::MessageType::SUCCESS, getName()};
@@ -89,15 +92,17 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
     auto cmd = transitions.find(command);
     // Command not found
     if(cmd == transitions.end()) {
+        LOG(WARNING, "CSCP", "Unknown transition or command " + command);
         return {CSCPServer::MessageType::UNKNOWN, "Unknown transition or command"};
     }
 
     if(!can_reconfigure_ && cmd->second == Trigger::TRG_RECONFIGURE) {
+        LOG(INFO, "CSCP", "Satellite does not support reconfiguration");
         return {CSCPServer::MessageType::NOTIMPLEMENTED, "Transition reconfigure is not implemented by this satellite"};
     }
 
     // Trigger transition
-    LOG_DEBUG("Triggering transition ", (int)cmd->second);
+    LOG(DEBUG, "CSCP", "Triggering transition " + std::to_string((int)cmd->second));
     if(fsm_.trigger((int)cmd->second)) {
         return {CSCPServer::MessageType::SUCCESS, "Transition successfully initiated"};
     }
@@ -107,10 +112,12 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
 
 void Satellite::interrupt(const std::string& status) {
     setStatus(status);
+    LOG(WARNING, "CSCP", "Interrupting, status: " + status);
     fsm_.trigger((int)Trigger::TRG_INTERRUPT);
 }
 
 void Satellite::fail(const std::string& status) {
     setStatus(status);
+    LOG(CRITICAL, "CSCP", "Failure, status: " + status);
     fsm_.trigger((int)Trigger::TRG_FAILURE);
 }
