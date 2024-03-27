@@ -1,5 +1,7 @@
 #include "ZMTPSocket.h"
 
+#include <cstring>
+
 bool ZMTPSocket::begin() {
     publisher_.begin();
     return true;
