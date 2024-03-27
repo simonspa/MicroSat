@@ -156,9 +156,6 @@ void CMDPPublisher::log(const Level level,
 
     // check if we are above the minimum logging level:
     if(level < lowest_subscription_level_) {
-        LOGS(TRACE,
-             "Not logging to CMDP, message level " + get_level_identifier(level) + " below lowest subscription " +
-                 get_level_identifier(lowest_subscription_level_));
         return;
     }
 
