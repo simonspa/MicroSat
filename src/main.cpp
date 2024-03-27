@@ -52,14 +52,12 @@ void setup() {
         delay(500);
         Serial.print(".");
     }
-
-    IPAddress ip = WiFi.localIP();
     Serial.println();
 
     // Start NTP client
     timeClient.begin();
 
-    // Start the server
+    // Start the log publisher
     CMDPPublisher::begin();
 
     // Start satellite
@@ -76,33 +74,21 @@ void setup() {
 
     LOG_INFO("Connected to WiFi network", wifi_ssid);
     LOG_INFO("To connect, send a CHIRP request beacon to obtain the endpoint information");
-    LOG_INFO("Alternatively, connect directly to ", ip, "with the following ports:");
+    LOG_INFO("Alternatively, connect directly to ", WiFi.localIP(), "with the following ports:");
     LOG_INFO("CMDP:", CMDPPublisher::getPort());
     LOG_INFO("CSCP:", satellite.getCommandPort());
 }
-
-static long time_last = 0;
-static int msg_counter = 0;
 
 void loop() {
     // Update local time
     timeClient.update();
 
     // Process CHIRP requests:
-    bool chup = chirper.update();
+    chirper.update();
 
-    bool csup = satellite.update();
+    // Run satellite & state machine
+    satellite.update();
 
-    // Update subscriptions etc
+    // Update log subscriptions etc
     CMDPPublisher::update();
-
-    // Publish data!
-    if((millis() - time_last) > 1000) {
-        time_last = millis();
-
-        CMDPLOG(INFO, "SATELLITE", "This is test message #" + std::to_string(++msg_counter));
-        CMDPLOG(WARNING, "Those shall we not go #" + std::to_string(++msg_counter));
-        CMDPLOG(STATUS, "That is an pineapple #" + std::to_string(++msg_counter));
-        CMDPLOG(TRACE, "I'm tracing things. How often? Like #" + std::to_string(++msg_counter));
-    }
 }
