@@ -22,41 +22,56 @@ Constellation Satellite, namely:
   controllers and 16 CHP heartbeat subscribers can be connected.
 * MicroSat has some restrictions in receiving information: It does not provide an interface to subscribe to CMDP messages
   from other hosts, and can track the heartbeats of a maximum of 16 CHP hosts.
+* Since the microcontroller will run during the entire period of it being powered and there is no shutdown mechanism, the
+  MicroSat will never send DEPART messages over CHIRP will its services will simply seize to be.
 
 # Building and flashing the code
 
-The project is built using PlatformIO:
+The project is built using PlatformIO, which manages all dependent libraries as well as the Xtensa toolkit. Install and
+Platformio and build MicroSat as follows:
 
 ```bash
 $ pip install platformio
 
-# Install dependencies
-$ pio lib install hideakitai/DebugLog
-$ pio lib install hideakitai/MsgPack
-$ pio lib install arduino-libraries/NTPClient
-
-# Build the project
+# Build the project - all environments
 $ pio run
 
+# Build one specific environment of the repository
+$ pio run -e nodemcuv2
+
+# Build and upload the firmware for a specific environment:
+$ pio run -e nodemcuv2 -t upload
+
 # Attach to serial port to see debug messages:
-$ pio device monitor -b 115200
+$ pio device monitor -e nodemcuv2
 ```
 
-A subscriber python script is provided as `test_sub.py`, but any CMDPv1-compliant client should be able to subscribe and
-receive log messages.
+There are two environments defined:
 
-Before compilation, the desired wifi credentials have to be added to the `include/config.h` file.
+* `nodemcuv2` matches the ESP8266 microcontroller's NodeMCUv2 development board
+* `esp32-poe-iso` matches the ESP32 microcontroller on the [Olimex POE ISO board](https://www.olimex.com/Products/IoT/ESP32/ESP32-POE-ISO/open-source-hardware)
+
+Before compilation, the desired satellite name as well as WiFi credentials have to be added to the `include/config.h` file.
+
+MicroSat is compatible with standard Constellation implementations.
 
 # Repository structure
 
 This is a PlatformIO project. Accordingly, the repo is structured as follows:
 
 * `include/config.h` is the configuration file which contains e.g WiFi credentials and host names
-* `lib/CHIRP` contains a `OFFER`-only implementation of the CHIRP protocol
-* `lib/CMDPPublisher` contains the CMDP library for publishing log messages and statistics to the Constellation
-* `lib/ZMTPSocket` contains the very basic implementation of the ZMTP protocol for message exchange with ZeroMQ sockets
-* `src/` contains the main executable, an example of how to use the library
-* `platformio.ini` contains the build parameters and platform description (here: ESP8266)
+* `lib` contains support libraries for this project, namely:
+
+  * `CHIRP` contains a full-featured implementation of the CHIRP protocol, capable of receiving and sending beacons
+  * `CHPBeater` contains transmitter and receiver modules for Constellation heartbeats
+  * `CMDPPublisher` contains the CMDP library for publishing log messages and statistics to the Constellation network
+  * `CSCPServer` contains the command server component listening and reacting to CSCP commands of the Constellation
+  * `Satellite` contains the main satellite and finite state machine libraries which combine the above components to a
+     functioning Constellation satellite.
+  * `ZMTPSocket` contains the very basic implementation of the ZMTP protocol for message exchange with ZeroMQ sockets
+
+* `src/` contains the main executable, as well as an example for a user satellite class
+* `platformio.ini` contains the build parameters and platform description
 
 # CHIRP
 
