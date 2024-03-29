@@ -73,13 +73,14 @@ This is a PlatformIO project. Accordingly, the repo is structured as follows:
 * `src/` contains the main executable, as well as an example for a user satellite class
 * `platformio.ini` contains the build parameters and platform description
 
-# CHIRP
+# Announcing Services to the Constellation via CHIRP
 
-This is a `OFFER`-only implementation of the Constellation Host Identification & Reconnaissance Protocol (CHIRP). It is not
-possible to discover other services or to send `REQUEST` beacons with this library. It can only send `OFFER` beacons, both
-upon startup and when receiving `REQUEST` beacons from other CHIRP hosts.
+This is an (almost complete) implementation of the Constellation Host Identification & Reconnaissance Protocol (CHIRP). It
+can send `OFFER` beacons, both upon startup and when receiving `REQUEST` beacons from other CHIRP hosts. It can also register
+remote services when receiving `OFFER` beacons and execute callback functions upon reception. On startup it will also send
+`REQUEST` beacons for all services with a registered callback function to enable late-joiner discovery.
 
-One important limitation of microcontrollers is that we do not have a "clean shutdown" mechanism. The code will simply run
+One important limitation of microcontrollers is that they do not have a "clean shutdown" mechanism. The code will simply run
 until power is cut or the controller is reset via its hardware reset pin. Hence, this CHIRP-implementation *cannot* send
 `DEPART` beacons when a service is not available anymore.
 
@@ -88,8 +89,8 @@ The CHIRP library can be used as follows:
 ```cpp
 // UDP service
 WiFiUDP chirpUDP;
-// CHIRP service, groupname is the name of the Constellation, hostname the identifier of this machine:
-CHIRPManager chirper(chirpUDP, groupname, hostname);
+// CHIRP service, groupname is the name of the Constellation, canonicalname the canonical identifier of this satellite:
+CHIRPManager chirper(chirpUDP, groupname, canonicalname);
 
 void setup() {
     // Start the CHIRP manager:
@@ -97,6 +98,9 @@ void setup() {
 
     // Register a service - this also sends the OFFER CHIRP beacon.
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
+
+    // Register a callback for a remote service - this also sends the corresponding REQUEST beacon:
+    chirper.RegisterCallback(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatCallback());
 }
 
 void loop() {
@@ -154,6 +158,13 @@ Since there is no full implementation of the ZMQ library available for micro con
 simplified version of the ZMTP 3.0 protocol "manually". Not all valid socket combinations are currently supported by this
 implementation, and command messages as well as regular traffic has to be manually decoded and checked by classes using the
 `ZMTPSocket` class as parent.
+
+Child classes using the `ZMTPSocket` as parent need to provide the desired socket types for the local and remote peer via
+the constructor, e.g. the following code for a `REP` socket which accepts connections from remote `REQ` sockets:
+
+```cpp
+MyService::MyService() : ZMTPSocket(Type::REQ, Type::REP) {}
+```
 
 ## Protocol information
 
