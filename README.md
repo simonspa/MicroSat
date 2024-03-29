@@ -105,17 +105,18 @@ void loop() {
 }
 ```
 
-# CMDPPublisher
+# Logging to Serial or Network with the CMDPPublisher
 
 This a limited implementation of the Constellation Monitoring Distribution Protocol (CMDP) v1. It uses the `ZMTPSocket`
-implementation described in detail below.
+implementation described in detail below. In addition to be able to logging via the CMDP protocol to the network, it also
+can log to the serial port of the device.
 It is limited to publishing messages and cannot subscribe and receive messages from other CMDP hosts. There should only be
 one CMDPPublisher active, hence the library is implemented as a static instance which can be set up and initialized as:
 
 ```cpp
 void setup() {
-    // hostname of this machine, optionally a NTPClient for timestamping:
-    CMDPPublisher::init(hostname, &timeClient);
+    // Canonical Constellation name of this machine:
+    CMDPPublisher::init(canonical_name);
     // Starting the publisher
     CMDPPublisher::begin();
 }
@@ -141,30 +142,41 @@ void loop() {
 
     // For TRACE log levels, code location information is automatically attached
     LOG(TRACE, "There is a bug at this location that needs fixing");
+
+    // A separate macro is provided for logging only locally to the serial interface
+    LOGS(TRACE, "This message is only logged locally to the serial interface, not over network");
 }
 ```
 
 # ZMTPSocket
 
-Since there is no full implementation of the ZMQ library available for micro controller platforms, this code implements a simplified version of the ZMTP 3.0 protocol "manually".
-Currently, this is limited to providing a PUB socket, accepting SUB sockets as subscribers.
+Since there is no full implementation of the ZMQ library available for micro controller platforms, this code implements a
+simplified version of the ZMTP 3.0 protocol "manually". Not all valid socket combinations are currently supported by this
+implementation, and command messages as well as regular traffic has to be manually decoded and checked by classes using the
+`ZMTPSocket` class as parent.
 
 ## Protocol information
 
 This code only works for ZMTP v3 subscribers. Connections are set up as follows:
 
 * The peer connects.
-* The host sends the signature bits of the greeting and reads back the peer greeting from the socket. The signature for ZMTP 3.0 is the byte sequence `0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0x7F`.
-* The host sends its greeting version and reads the peer version from the socket. The version consists of two bytes, one for the major and one for the minor version, hence `3, 0`.
-* The host sends the remainder of the greeting sequence (mechanism, as-server flag, filler bytes) and reads the peer greeting from the socket. The connection mechanism chosen is the NULL security mechanism, hence the byte pattern is `'N', 'U', 'L', 'L', 0`. Both as-server and filler flags are `0` and fill the entire greeting to a total length of 64 bytes.
+* The host sends the signature bits of the greeting and reads back the peer greeting from the socket. The signature for ZMTP
+  3.0 is the byte sequence `0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0x7F`.
+* The host sends its greeting version and reads the peer version from the socket. The version consists of two bytes, one for
+  the major and one for the minor version, hence `3, 0`.
+* The host sends the remainder of the greeting sequence (mechanism, as-server flag, filler bytes) and reads the peer greeting
+  from the socket. The connection mechanism chosen is the NULL security mechanism, hence the byte pattern is `'N', 'U', 'L',
+  'L', 0`. Both as-server and filler flags are `0` and fill the entire greeting to a total length of 64 bytes.
 
-After the host and peer have agreed on their greeting procedure, the handshake must be performed. The handshake is already a valid ZMQ message and consists of:
+After the host and peer have agreed on their greeting procedure, the handshake must be performed. The handshake is already a
+valid ZMQ message and consists of:
 
 * Flags (one byte)
 * Size of the message body (one byte for short messages)
 * Message body
 
-Reading a message from the socket therefore always first reads two bytes (flag and size) and then N bytes according to the size read.
+Reading a message from the socket therefore always first reads two bytes (flag and size) and then N bytes according to the
+size read. The flags indicate e.g. `SNDMORE` (`0x1`, more frames to follow in this multipart message), or `COMMAND` (`0x4`).
 
 The handshake looks as follows:
 
@@ -173,9 +185,10 @@ The handshake looks as follows:
 * Message body:
   * 1 byte command size (`5`) followed by the command (`R`, `E`, `A`, `D`, `Y`)
   * 1 byte property name size (`11`) followed by the property name (`Socket-Type`)
-  * 3 bytes of filler (`0, 0, 0`), property value size (`3`) and property value.
+  * 3 bytes of filler (`0, 0, 0`), property value size and property value.
 
-The property value is `PUB` for the host and `SUB` for the connecting peer. After the host has sent its own handshake message,
-it reads the handshake message from the peer and verifies that the socket-type is `SUB`.
+The property value represents the socket type and can be `PUB`, `SUB`, `REQ`, `REP` (value size `3`) or `PULL`, `PUSH` (value
+size `4`). After the host has sent its own handshake message, it reads the handshake message from the peer and verifies that
+the socket-type matches (valid socket pairing according to ZMTP).
 
-With this sequence, a connection is established and the hist can send messages to the connected peer.
+With this sequence, a connection is established and messages can be exchanged between the connected peers.
