@@ -55,7 +55,25 @@ Before compilation, the desired satellite name as well as WiFi credentials have 
 
 MicroSat is compatible with standard Constellation implementations.
 
-# Repository structure
+# Implementing a MicroSat Satellite
+
+MicroSat satellites should be derived as child class from the `Satellite` base class provided within this repository. They
+should implement the relevant FSM transition commands:
+
+* `on_initialize` - initialization transition after receiving configuration from the controller
+* `on_launch` - launching of the satellite, readying it for running
+* `on_land` - landing the satellite, i.e. shutting down any controlled devices
+* `on_start` - starting a new run
+* `on_stop` - stopping the current run
+* `on_interrupt` - autonomous reaction to issues with other satellites in the Constellation
+* `on_failure` - autonomous reaction to an error in this satellite
+* `running` - the loop method called for every microcontroller main loop iteration when in running state
+* `on_reconfigure` - reconfiguration of the satellite, this is an optional transition which allows in-flight reconfiguration
+
+It is recommended to reuse the provided `main.cpp` file since it starts all relevant services in the appropriate order and
+e.g. registers services with the CHIRP manager for network discovery.
+
+# Repository structure & description of support libraries
 
 This is a PlatformIO project. Accordingly, the repo is structured as follows:
 
@@ -73,7 +91,7 @@ This is a PlatformIO project. Accordingly, the repo is structured as follows:
 * `src/` contains the main executable, as well as an example for a user satellite class
 * `platformio.ini` contains the build parameters and platform description
 
-# Announcing Services to the Constellation via CHIRP
+## Announcing Services to the Constellation via CHIRP
 
 This is an (almost complete) implementation of the Constellation Host Identification & Reconnaissance Protocol (CHIRP). It
 can send `OFFER` beacons, both upon startup and when receiving `REQUEST` beacons from other CHIRP hosts. It can also register
@@ -109,7 +127,7 @@ void loop() {
 }
 ```
 
-# Logging to Serial or Network with the CMDPPublisher
+## Logging to Serial or Network with the CMDPPublisher
 
 This a limited implementation of the Constellation Monitoring Distribution Protocol (CMDP) v1. It uses the `ZMTPSocket`
 implementation described in detail below. In addition to be able to logging via the CMDP protocol to the network, it also
@@ -152,7 +170,7 @@ void loop() {
 }
 ```
 
-# ZMTPSocket
+## ZMTPSocket
 
 Since there is no full implementation of the ZMQ library available for micro controller platforms, this code implements a
 simplified version of the ZMTP 3.0 protocol "manually". Not all valid socket combinations are currently supported by this
@@ -166,7 +184,7 @@ the constructor, e.g. the following code for a `REP` socket which accepts connec
 MyService::MyService() : ZMTPSocket(Type::REQ, Type::REP) {}
 ```
 
-## Protocol information
+### Protocol information
 
 This code only works for ZMTP v3 subscribers. Connections are set up as follows:
 
