@@ -135,8 +135,8 @@ bool CHIRPManager::receive_messages() {
     // Read service id:
     auto service_id = ServiceIdentifier(buffer[39]);
 
-    // Read port number:
-    uint16_t port = static_cast<std::uint8_t>((int)buffer[40]) + static_cast<std::uint16_t>(((int)buffer[41]) << 8U);
+    // Read port number, network byte ordering - MSB first
+    uint16_t port = static_cast<std::uint8_t>((int)buffer[41]) + static_cast<std::uint16_t>(((int)buffer[40]) << 8U);
     LOG_DEBUG("Received CHIRP beacon with type is", (uint8_t)type, "and service id", (uint8_t)service_id, "at port", port);
 
     // Handle REQUEST beacons by sending the corresponding OFFER
@@ -181,7 +181,10 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service, IPA
     // Service
     memcpy(buffer + 39, &service.identifier, 1);
     // Port
-    memcpy(buffer + 40, &service.port, 2);
+    auto port = service.port;
+    // Swap bytes for network byte order:
+    port = static_cast<uint16_t>((port << 8U) + (port >> 8U));
+    memcpy(buffer + 40, &port, 2);
 
     // Wrap sending the packet to broadcast address:
     udpclient_->beginPacket(addr, CHIRP_PORT);
