@@ -7,12 +7,12 @@ public:
 protected:
     void running() override {};
 
-    void on_initialize(int param) override;
-    void on_launch(int param) override;
-    void on_land(int param) override;
-    void on_reconfigure(int param) override;
-    void on_start(int param) override;
-    void on_stop(int param) override;
-    void on_interrupt(int param) override;
-    void on_failure(int param) override;
+    void initializing(const Dictionary& config) override;
+    void launching() override;
+    void landing() override;
+    void reconfiguring(const Dictionary& config) override;
+    void starting(uint32_t run) override;
+    void stopping() override;
+    void interrupting() override;
+    void failing() override;
 };
