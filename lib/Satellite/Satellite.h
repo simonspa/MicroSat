@@ -10,6 +10,8 @@
 #include <CHPBeater.h>
 #include <CHPStethoscope.h>
 
+#include <Configuration.h>
+
 #include "CSCPServer.h"
 #include "FSM.h"
 
@@ -157,65 +159,55 @@ protected:
      * \brief Initialization transition action
      * \details This method should be overridden by satellite implementations to perform initialization
      *
-     * \param param Placeholder parameter
+     * \param config Configuration
      */
-    virtual void on_initialize(int param) {};
+    virtual void initializing(const Dictionary& config) {};
 
     /**
      * \brief Launching transition action
      * \details This method should be overridden by satellite implementations to perform launching
-     *
-     * \param param Placeholder parameter
      */
-    virtual void on_launch(int param) {};
+    virtual void launching() {};
 
     /**
      * \brief Landing transition action
      * \details This method should be overridden by satellite implementations to perform landing
-     *
-     * \param param Placeholder parameter
      */
-    virtual void on_land(int param) {};
+    virtual void landing() {};
 
     /**
      * \brief Reconfiguration transition action
      * \details This method should be overridden by satellite implementations to perform reconfiguration
      *
-     * \param param Placeholder parameter
+     * \param config Configuration
      */
-    virtual void on_reconfigure(int param) {};
+    virtual void reconfiguring(const Dictionary& config) {};
 
     /**
      * \brief Starting transition action
      * \details This method should be overridden by satellite implementations to perform starting
      *
-     * \param param Placeholder parameter
+     * \param run Run number
      */
-    virtual void on_start(int param) {};
+    virtual void starting(uint32_t run) {};
 
     /**
      * \brief Stopping transition action
      * \details This method should be overridden by satellite implementations to perform stopping
-     *
-     * \param param Placeholder parameter
      */
-    virtual void on_stop(int param) {};
+    virtual void stopping() {};
 
     /**
      * \brief Interrupting transition action
      * \details This method should be overridden by satellite implementations to perform interrupting to SAFE mode
-     *
-     * \param param Placeholder parameter
      */
-    virtual void on_interrupt(int param) {};
+    virtual void interrupting() {};
 
     /**
      * \brief Failure transition action
      * \details This method should be overridden by satellite implementations to perform failure to ERROR mode
-     *
-     * \param param Placeholder parameter
      */
-    virtual void on_failure(int param) {};
+    virtual void failing() {};
 
 private:
     /**
@@ -226,8 +218,18 @@ private:
      * \param payload Possible payload of the command
      * \return Reply message type and verb string
      */
-    std::pair<CSCPServer::MessageType, std::string> handleCommand(const std::string& command,
-                                                                  const std::map<std::string, int>& payload);
+    std::pair<CSCPServer::MessageType, std::string>
+    handleCommand(const std::string& command, const std::variant<std::monostate, Dictionary, uint32_t>& payload);
+
+    /** Transition callbacks for sorting parameters and calling virtual methods */
+    bool on_initialize(const std::variant<std::monostate, Dictionary, uint32_t>& payload);
+    bool on_launch(const std::variant<std::monostate, Dictionary, uint32_t>&);
+    bool on_land(const std::variant<std::monostate, Dictionary, uint32_t>&);
+    bool on_reconfigure(const std::variant<std::monostate, Dictionary, uint32_t>& payload);
+    bool on_start(const std::variant<std::monostate, Dictionary, uint32_t>& payload);
+    bool on_stop(const std::variant<std::monostate, Dictionary, uint32_t>&);
+    bool on_interrupt(const std::variant<std::monostate, Dictionary, uint32_t>&);
+    bool on_failure(const std::variant<std::monostate, Dictionary, uint32_t>&);
 
     // Command receiver
     CSCPServer cscp_server_;
