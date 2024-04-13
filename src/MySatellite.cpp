@@ -5,8 +5,10 @@ MySatellite::MySatellite(const std::string& host_name) : Satellite(host_name) {}
 
 void MySatellite::initializing(const Configuration& config) {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite initializing");
-    std::string key = strValue(config.at("key1"));
-    LOG(INFO, "SATELLITE", "key1 = " + key);
+
+    if(config.has("key")) {
+        LOG(INFO, "SATELLITE", "key = " + config.getText("key", ""));
+    }
 }
 
 void MySatellite::launching() {
