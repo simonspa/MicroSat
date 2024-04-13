@@ -9,7 +9,7 @@ FSM::Transition
 FSM::create_transition(State* state_from,
                        State* state_to,
                        int event,
-                       std::function<bool(const std::variant<std::monostate, Dictionary, uint32_t>&)> on_transition) {
+                       std::function<bool(const std::variant<std::monostate, Configuration, uint32_t>&)> on_transition) {
     Transition t;
     t.state_from = state_from;
     t.state_to = state_to;
@@ -19,7 +19,7 @@ FSM::create_transition(State* state_from,
     return t;
 }
 
-bool FSM::trigger(int event, const std::variant<std::monostate, Dictionary, uint32_t>& payload) {
+bool FSM::trigger(int event, const std::variant<std::monostate, Configuration, uint32_t>& payload) {
     if(m_initialized) {
         // Find the transition with the current state and given event.
         for(const auto& transition : m_transitions) {
@@ -48,7 +48,7 @@ void FSM::update() {
 }
 
 bool FSM::perform_transition(const Transition* transition,
-                             const std::variant<std::monostate, Dictionary, uint32_t>& payload) {
+                             const std::variant<std::monostate, Configuration, uint32_t>& payload) {
 
     // Execute the handlers in the correct order.
     if(transition->state_from->on_exit != nullptr) {

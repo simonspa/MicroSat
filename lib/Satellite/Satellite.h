@@ -161,7 +161,7 @@ protected:
      *
      * \param config Configuration
      */
-    virtual void initializing(const Dictionary& config) {};
+    virtual void initializing(const Configuration& config) {};
 
     /**
      * \brief Launching transition action
@@ -181,7 +181,7 @@ protected:
      *
      * \param config Configuration
      */
-    virtual void reconfiguring(const Dictionary& config) {};
+    virtual void reconfiguring(const Configuration& config) {};
 
     /**
      * \brief Starting transition action
@@ -219,17 +219,17 @@ private:
      * \return Reply message type and verb string
      */
     std::pair<CSCPServer::MessageType, std::string>
-    handleCommand(const std::string& command, const std::variant<std::monostate, Dictionary, uint32_t>& payload);
+    handleCommand(const std::string& command, const std::variant<std::monostate, Configuration, uint32_t>& payload);
 
     /** Transition callbacks for sorting parameters and calling virtual methods */
-    bool on_initialize(const std::variant<std::monostate, Dictionary, uint32_t>& payload);
-    bool on_launch(const std::variant<std::monostate, Dictionary, uint32_t>&);
-    bool on_land(const std::variant<std::monostate, Dictionary, uint32_t>&);
-    bool on_reconfigure(const std::variant<std::monostate, Dictionary, uint32_t>& payload);
-    bool on_start(const std::variant<std::monostate, Dictionary, uint32_t>& payload);
-    bool on_stop(const std::variant<std::monostate, Dictionary, uint32_t>&);
-    bool on_interrupt(const std::variant<std::monostate, Dictionary, uint32_t>&);
-    bool on_failure(const std::variant<std::monostate, Dictionary, uint32_t>&);
+    bool on_initialize(const std::variant<std::monostate, Configuration, uint32_t>& payload);
+    bool on_launch(const std::variant<std::monostate, Configuration, uint32_t>&);
+    bool on_land(const std::variant<std::monostate, Configuration, uint32_t>&);
+    bool on_reconfigure(const std::variant<std::monostate, Configuration, uint32_t>& payload);
+    bool on_start(const std::variant<std::monostate, Configuration, uint32_t>& payload);
+    bool on_stop(const std::variant<std::monostate, Configuration, uint32_t>&);
+    bool on_interrupt(const std::variant<std::monostate, Configuration, uint32_t>&);
+    bool on_failure(const std::variant<std::monostate, Configuration, uint32_t>&);
 
     // Command receiver
     CSCPServer cscp_server_;

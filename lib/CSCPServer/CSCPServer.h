@@ -76,7 +76,7 @@ private:
     std::string host_name_ {};
 
     // Callback for incoming command messages
-    std::function<Reply(const std::string& cmd, const std::variant<std::monostate, Dictionary, uint32_t>& payload)>
+    std::function<Reply(const std::string& cmd, const std::variant<std::monostate, Configuration, uint32_t>& payload)>
         callback_;
 
     // List of clients for opened connections

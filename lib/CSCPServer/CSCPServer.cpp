@@ -108,7 +108,7 @@ bool CSCPServer::handle_messages() {
             std::transform(command.begin(), command.end(), command.begin(), ::tolower);
 
             // Check SNDMORE flag:
-            std::variant<std::monostate, Dictionary, uint32_t> payload {};
+            std::variant<std::monostate, Configuration, uint32_t> payload {};
             if((msg_verb.flags & 0x1) == 1) {
                 LOG_DEBUG("Message has payload:");
                 zmtp_msg_t msg_payload = {0};
@@ -118,10 +118,10 @@ bool CSCPServer::handle_messages() {
                 // Let's decode the payload:
                 unpacker.feed((uint8_t*)msg_payload.data, msg_payload.size);
                 if(unpacker.isMap()) {
-                    Dictionary config;
-                    if(unpacker.deserialize(config)) {
-                        LOG_DEBUG("Received payload with", config.size(), "items");
-                        payload = config;
+                    Dictionary dict;
+                    if(unpacker.deserialize(dict)) {
+                        LOG_DEBUG("Received payload with", dict.size(), "items");
+                        payload = Configuration(dict);
                     }
                 } else if(unpacker.isUInt()) {
                     uint32_t run;
