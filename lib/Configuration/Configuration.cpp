@@ -145,7 +145,8 @@ void List::to_msgpack(MsgPack::Packer& packer) const {
 void List::from_msgpack(MsgPack::Unpacker& unpacker) {
     // Unpack map
     if(!unpacker.isArray()) {
-        // throw std::invalid_argument("not an array");
+        LOG_WARN("MsgPack structure is not an array, aborting unpacking");
+        return;
     }
 
     const size_t size = unpacker.unpackArraySize();
@@ -170,7 +171,8 @@ void Dictionary::to_msgpack(MsgPack::Packer& packer) const {
 void Dictionary::from_msgpack(MsgPack::Unpacker& unpacker) {
     // Unpack map
     if(!unpacker.isMap()) {
-        // throw std::invalid_argument("not an array");
+        LOG_WARN("MsgPack structure is not a map, aborting unpacking");
+        return;
     }
 
     // Unpack map
@@ -181,7 +183,8 @@ void Dictionary::from_msgpack(MsgPack::Unpacker& unpacker) {
         // Unpack key
         String key;
         if(!unpacker.isStr()) {
-            // throw std::invalid_argument("key is not a string");
+            LOG_WARN("MsgPack map key is not a string, aborting unpacking");
+            return;
         }
         unpacker.unpack(key);
 
@@ -191,5 +194,39 @@ void Dictionary::from_msgpack(MsgPack::Unpacker& unpacker) {
 
         // Insert / overwrite in the map
         this->insert_or_assign(key.c_str(), std::move(value));
+    }
+}
+
+std::size_t Configuration::count(std::initializer_list<std::string> keys) const {
+    if(keys.size() == 0) {
+        return 0;
+    }
+
+    std::size_t found = 0;
+    for(const auto& key : keys) {
+        if(has(key)) {
+            found++;
+        }
+    }
+    return found;
+}
+
+std::string Configuration::getText(const std::string& key) const {
+    return strValue(config_.at(key));
+}
+
+std::string Configuration::getText(const std::string& key, const std::string& def) const {
+    if(!has(key)) {
+        return def;
+    }
+    return getText(key);
+}
+
+/**
+ * All keys that are already defined earlier in this configuration will be overridden.
+ */
+void Configuration::merge(const Configuration& other) {
+    for(const auto& [key, value] : other.config_) {
+        set(key, value);
     }
 }

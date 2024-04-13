@@ -56,19 +56,15 @@ std::string strValue(const Value& val);
 
 /**
  * @brief Get value in requested type
- * @return Value in the type of the requested template parameter
- *
- * @throws invalid_argument If the conversion to the requested type did not succeed
- * @throws bad_variant_access If no suitable conversion was found and direct access did not succeed
+ * @param val Input value
+ * @param retval Output value in target type
+ * @return True if value could be converted and false otherwise
  */
-template <typename T> T fromValue(const Value& val);
+template <typename T> bool fromValue(const Value& val, T& retval);
 
 /**
  * @brief Set value from provided type
  * @return Value
- *
- * @throws invalid_argument If the conversion from the provided type did not succeed
- * @throws bad_variant_access If no suitable conversion was found and direct assignment did not succeed
  */
 template <typename T> Value toValue(const T& value);
 
@@ -94,6 +90,118 @@ public:
 
     /** Unpack list with msgpack */
     void from_msgpack(MsgPack::Unpacker& unpacker);
+};
+
+/**
+ * @brief Generic configuration object storing keys
+ *
+ * The configuration holds a set of keys with arbitrary values that are internally stored as std::variant.
+ */
+class Configuration {
+
+public:
+    /**
+     * @brief Construct an empty configuration object
+     */
+    Configuration() = default;
+    ~Configuration() = default;
+
+    /**
+     * @brief Construct a configuration object from a dictionary
+     *
+     * @param dict Dictionary to construct config object from
+     */
+    Configuration(const Dictionary& dict) : config_(dict) {}
+
+    // Default copy/move constructor/assignment
+    Configuration(const Configuration&) = default;
+    Configuration& operator=(const Configuration&) = default;
+    Configuration(Configuration&&) noexcept = default;
+    Configuration& operator=(Configuration&&) = default;
+
+    /**
+     * @brief Check if key is defined
+     * @param key Key to check for existence
+     * @return True if key exists, false otherwise
+     */
+    bool has(const std::string& key) const { return config_.count(key); }
+
+    /**
+     * @brief Check how many of the given keys are defined
+     *
+     * This is useful to check if two or more conflicting config keys that are defined.
+     *
+     * @param keys Keys to check for existence
+     * @return number of existing keys from the given list
+     */
+    std::size_t count(std::initializer_list<std::string> keys) const;
+
+    /**
+     * @brief Get value of a key in requested type or default value if it does not exists
+     * @param key Key to get value of
+     * @param def Default value to use if key is not defined
+     * @return Value of the key in the type of the requested template parameter
+     *         or the default value if the key does not exists
+     */
+    template <typename T> T get(const std::string& key, const T& def) const;
+
+    /**
+     * @brief Get values for a key containing an array or default array if it does not exists
+     * @param key Key to get values of
+     * @param def Default value array to use if key is not defined
+     * @return List of values in the array in the requested template parameter
+     *         or the default array if the key does not exist
+     */
+    template <typename T> std::vector<T> getArray(const std::string& key, const std::vector<T>& def) const;
+
+    /**
+     * @brief Get literal value of a key as string
+     * @param key Key to get values of
+     * @return Literal value of the key
+     * @note This function does also not remove quotation marks in strings
+     */
+    std::string getText(const std::string& key) const;
+
+    /**
+     * @brief Get literal value of a key as string or a default if it does not exists
+     * @param key Key to get values of
+     * @param def Default value to use if key is not defined
+     * @return Literal value of the key or the default value if the key does not exists
+     * @note This function does also not remove quotation marks in strings
+     */
+    std::string getText(const std::string& key, const std::string& def) const;
+
+    /**
+     * @brief Set value for a key in a given type
+     * @param key Key to set value of
+     * @param val Value to assign to the key
+     */
+    template <typename T> void set(const std::string& key, const T& val);
+
+    /**
+     * @brief Set list of values for a key in a given type
+     * @param key Key to set values of
+     * @param val List of values to assign to the key
+     */
+    template <typename T> void setArray(const std::string& key, const std::vector<T>& val) { set<std::vector<T>>(key, val); }
+
+    /**
+     * @brief Return total number of key / value pairs
+     *
+     * This also counts internal keys.
+     *
+     * @return Number of settings
+     */
+    std::size_t size() const { return config_.size(); }
+
+    /**
+     * @brief Update with keys from another configuration, potentially overriding keys in this configuration
+     * @param other Configuration to merge this one with
+     */
+    void merge(const Configuration& other);
+
+private:
+    Dictionary config_;
 };
 
 // Include template members
