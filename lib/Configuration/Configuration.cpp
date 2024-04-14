@@ -3,7 +3,6 @@
 #include <chrono>
 #include <cstdint>
 #include <ios>
-#include <span>
 #include <sstream>
 #include <string>
 #include <type_traits>
