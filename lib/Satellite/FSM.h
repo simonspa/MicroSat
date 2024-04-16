@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Configuration.h>
+
 #include <functional>
 #include <string>
 #include <vector>
@@ -116,9 +118,10 @@ public:
      * \brief Trigger a transition
      *
      * \param event Transition trigger to be processed
+     * \param payload Payload for the transition
      * \return True if transition was successfully found and processed, else false
      */
-    bool trigger(int event);
+    bool trigger(int event, const std::variant<std::monostate, Configuration, uint32_t>& payload = {});
 
     /**
      * \brief Update routine for the state machine, this calls the state callbacks which are executed in every loop iteration
@@ -146,7 +149,7 @@ private:
         State* state_from;
         State* state_to;
         int event;
-        std::function<void(int)> on_transition;
+        std::function<bool(const std::variant<std::monostate, Configuration, uint32_t>&)> on_transition;
     };
 
     /**
@@ -159,15 +162,20 @@ private:
      * \return Transition object
      */
     static Transition
-    create_transition(State* state_from, State* state_to, int event, std::function<void(int)> on_transition);
+    create_transition(State* state_from,
+                      State* state_to,
+                      int event,
+                      std::function<bool(const std::variant<std::monostate, Configuration, uint32_t>&)> on_transition);
 
     /**
      * \brief Process transition from one to another state
      * \details This method calls exit, transition and entry callbacks and changes the current state of the FSM
      *
      * \param transition Transition to be processed
+     * \param payload Payload for this transition
      */
-    void perform_transition(const Transition* transition);
+    bool perform_transition(const Transition* transition,
+                            const std::variant<std::monostate, Configuration, uint32_t>& payload);
 
 private:
     // Callback for transitions

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Configuration.h>
 #include "ZMTPSocket.h"
 
 #include <array>
@@ -75,7 +76,8 @@ private:
     std::string host_name_ {};
 
     // Callback for incoming command messages
-    std::function<Reply(const std::string& cmd, const std::map<std::string, int>& cfg)> callback_;
+    std::function<Reply(const std::string& cmd, const std::variant<std::monostate, Configuration, uint32_t>& payload)>
+        callback_;
 
     // List of clients for opened connections
     std::array<ZClient, 8> clients_;

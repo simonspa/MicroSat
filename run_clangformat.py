@@ -33,7 +33,7 @@ def formatting_callback(*arg, **kwargs):
 
             for file in files:
                 if file.endswith(
-                    (".c", ".cpp", ".h", ".hpp", ".cc", ".cxx", ".hxx", ".hh")
+                    (".c", ".cpp", ".h", ".hpp", ".cc", ".cxx", ".hxx", ".hh", "tpp")
                 ):
                     file_list.append(os.path.join(root, file))
 

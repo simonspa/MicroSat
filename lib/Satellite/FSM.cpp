@@ -6,7 +6,10 @@ FSM::State::State(const std::string& name, uint8_t code)
 FSM::FSM(State* initial_state) : m_current_state(initial_state) {}
 
 FSM::Transition
-FSM::create_transition(State* state_from, State* state_to, int event, std::function<void(int)> on_transition) {
+FSM::create_transition(State* state_from,
+                       State* state_to,
+                       int event,
+                       std::function<bool(const std::variant<std::monostate, Configuration, uint32_t>&)> on_transition) {
     Transition t;
     t.state_from = state_from;
     t.state_to = state_to;
@@ -16,12 +19,12 @@ FSM::create_transition(State* state_from, State* state_to, int event, std::funct
     return t;
 }
 
-bool FSM::trigger(int event) {
+bool FSM::trigger(int event, const std::variant<std::monostate, Configuration, uint32_t>& payload) {
     if(m_initialized) {
         // Find the transition with the current state and given event.
         for(const auto& transition : m_transitions) {
             if(transition.state_from == m_current_state && transition.event == event) {
-                perform_transition(&transition);
+                perform_transition(&transition, payload);
                 return true;
             }
         }
@@ -44,7 +47,8 @@ void FSM::update() {
     }
 }
 
-void FSM::perform_transition(const Transition* transition) {
+bool FSM::perform_transition(const Transition* transition,
+                             const std::variant<std::monostate, Configuration, uint32_t>& payload) {
 
     // Execute the handlers in the correct order.
     if(transition->state_from->on_exit != nullptr) {
@@ -52,7 +56,9 @@ void FSM::perform_transition(const Transition* transition) {
     }
 
     if(transition->on_transition != nullptr) {
-        transition->on_transition(0);
+        if(!transition->on_transition(payload)) {
+            return false;
+        }
     }
 
     if(transition->state_to->on_enter != nullptr) {
@@ -63,4 +69,6 @@ void FSM::perform_transition(const Transition* transition) {
 
     // Announce new state
     transition_callback_(m_current_state->getCode());
+
+    return true;
 }

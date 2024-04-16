@@ -1,5 +1,6 @@
 #include <utility>
 
+#include "Configuration.h"
 #include "CSCPServer.h"
 
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
@@ -107,28 +108,32 @@ bool CSCPServer::handle_messages() {
             std::transform(command.begin(), command.end(), command.begin(), ::tolower);
 
             // Check SNDMORE flag:
-            std::map<std::string, int> payload;
+            std::variant<std::monostate, Configuration, uint32_t> payload {};
             if((msg_verb.flags & 0x1) == 1) {
                 LOG_DEBUG("Message has payload:");
                 zmtp_msg_t msg_payload = {0};
                 zmtp_recv(&clients_[i], &msg_payload);
                 print_msg(&msg_payload);
 
-                MsgPack::map_t<String, int> decoded_map;
+                // Let's decode the payload:
                 unpacker.feed((uint8_t*)msg_payload.data, msg_payload.size);
-                if(!unpacker.deserialize(decoded_map)) {
+                if(unpacker.isMap()) {
+                    Dictionary dict;
+                    if(unpacker.deserialize(dict)) {
+                        LOG_DEBUG("Received payload with", dict.size(), "items");
+                        payload = Configuration(dict);
+                    }
+                } else if(unpacker.isUInt()) {
+                    uint32_t run;
+                    if(unpacker.deserialize(run)) {
+                        LOG_DEBUG("Received integer as payload");
+                        payload = run;
+                    }
+                } else {
                     LOG_WARN("Received message payload via CSCP from client", i, "that cannot be decoded");
-                    send_reply(&clients_[i],
-                               MessageType::INCOMPLETE,
-                               "Failed to decode payload. This satellite handles only integer values.");
+                    send_reply(&clients_[i], MessageType::INCOMPLETE, "Failed to decode payload.");
                     return saw_message;
                 }
-
-                // Get this thing onto a standard map - I'm sure there are better methods...
-                for(const auto& item : decoded_map) {
-                    payload[item.first.c_str()] = item.second;
-                }
-                LOG_DEBUG("Received payload with", payload.size(), "items");
             }
 
             // Run callback for this command and then process the reply:

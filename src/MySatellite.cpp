@@ -3,34 +3,38 @@
 
 MySatellite::MySatellite(const std::string& host_name) : Satellite(host_name) {};
 
-void MySatellite::on_initialize(int param) {
+void MySatellite::initializing(const Configuration& config) {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite initializing");
+
+    if(config.has("key")) {
+        LOG(INFO, "SATELLITE", "key = " + config.getText("key", ""));
+    }
 }
 
-void MySatellite::on_launch(int param) {
+void MySatellite::launching() {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite launching");
 }
 
-void MySatellite::on_land(int param) {
+void MySatellite::landing() {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite landing");
 }
 
-void MySatellite::on_reconfigure(int param) {
+void MySatellite::reconfiguring(const Configuration& config) {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite reconfiguring");
 }
 
-void MySatellite::on_start(int param) {
-    LOG(INFO, "SATELLITE", "Houston, this is MySatellite starting");
+void MySatellite::starting(uint32_t run) {
+    LOG(INFO, "SATELLITE", "Houston, this is MySatellite starting run " + std::to_string(run));
 }
 
-void MySatellite::on_stop(int param) {
+void MySatellite::stopping() {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite stopping");
 }
 
-void MySatellite::on_interrupt(int param) {
+void MySatellite::interrupting() {
     LOG(WARNING, "SATELLITE", "Houston, you have a problem, going into SAFE mode");
 }
 
-void MySatellite::on_failure(int param) {
+void MySatellite::failing() {
     LOG(CRITICAL, "SATELLITE", "Houston, we have a problem, going into ERROR state");
 }

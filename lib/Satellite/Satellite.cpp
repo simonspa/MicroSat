@@ -71,8 +71,8 @@ bool Satellite::update() {
     return retval;
 }
 
-std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const std::string& command,
-                                                                         const std::map<std::string, int>& cfg) {
+std::pair<CSCPServer::MessageType, std::string>
+Satellite::handleCommand(const std::string& command, const std::variant<std::monostate, Configuration, uint32_t>& payload) {
 
     LOG(DEBUG, "CSCP", "Processing transition or command " + command);
 
@@ -103,7 +103,7 @@ std::pair<CSCPServer::MessageType, std::string> Satellite::handleCommand(const s
 
     // Trigger transition
     LOG(DEBUG, "CSCP", "Triggering transition " + std::to_string((int)cmd->second));
-    if(fsm_.trigger((int)cmd->second)) {
+    if(fsm_.trigger((int)cmd->second, payload)) {
         return {CSCPServer::MessageType::SUCCESS, "Transition successfully initiated"};
     }
 
@@ -120,4 +120,52 @@ void Satellite::fail(const std::string& status) {
     setStatus(status);
     LOG(CRITICAL, "CSCP", "Failure, status: " + status);
     fsm_.trigger((int)Trigger::TRG_FAILURE);
+}
+
+bool Satellite::on_initialize(const std::variant<std::monostate, Configuration, uint32_t>& payload) {
+    if(!std::holds_alternative<Configuration>(payload)) {
+        return false;
+    }
+    initializing(std::get<Configuration>(payload));
+    return true;
+}
+
+bool Satellite::on_launch(const std::variant<std::monostate, Configuration, uint32_t>&) {
+    launching();
+    return true;
+}
+
+bool Satellite::on_land(const std::variant<std::monostate, Configuration, uint32_t>&) {
+    landing();
+    return true;
+}
+
+bool Satellite::on_reconfigure(const std::variant<std::monostate, Configuration, uint32_t>& payload) {
+    if(!std::holds_alternative<Configuration>(payload)) {
+        return false;
+    }
+    reconfiguring(std::get<Configuration>(payload));
+    return true;
+}
+
+bool Satellite::on_start(const std::variant<std::monostate, Configuration, uint32_t>& payload) {
+    if(!std::holds_alternative<uint32_t>(payload)) {
+        return false;
+    }
+    starting(std::get<uint32_t>(payload));
+    return true;
+}
+
+bool Satellite::on_stop(const std::variant<std::monostate, Configuration, uint32_t>&) {
+    stopping();
+    return true;
+}
+
+bool Satellite::on_interrupt(const std::variant<std::monostate, Configuration, uint32_t>&) {
+    interrupting();
+    return true;
+}
+bool Satellite::on_failure(const std::variant<std::monostate, Configuration, uint32_t>&) {
+    failing();
+    return true;
 }
