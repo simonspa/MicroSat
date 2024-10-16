@@ -23,8 +23,8 @@ void MySatellite::reconfiguring(const Configuration& config) {
     LOG(INFO, "SATELLITE", "Houston, this is MySatellite reconfiguring");
 }
 
-void MySatellite::starting(uint32_t run) {
-    LOG(INFO, "SATELLITE", "Houston, this is MySatellite starting run " + std::to_string(run));
+void MySatellite::starting(const std::string& run_identifier) {
+    LOG(INFO, "SATELLITE", "Houston, this is MySatellite starting run " + run_identifier);
 }
 
 void MySatellite::stopping() {

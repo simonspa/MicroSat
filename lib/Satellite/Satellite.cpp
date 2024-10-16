@@ -150,10 +150,11 @@ bool Satellite::on_reconfigure(const CSCPServer::Payload& payload) {
 }
 
 bool Satellite::on_start(const CSCPServer::Payload& payload) {
-    if(!std::holds_alternative<uint32_t>(payload)) {
+    if(!std::holds_alternative<std::string>(payload)) {
         return false;
     }
-    starting(std::get<uint32_t>(payload));
+    run_identifier_ = std::get<std::string>(payload);
+    starting(run_identifier_);
     return true;
 }
 

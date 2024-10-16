@@ -187,9 +187,9 @@ protected:
      * \brief Starting transition action
      * \details This method should be overridden by satellite implementations to perform starting
      *
-     * \param run Run number
+     * \param run_identifier Run identifier string
      */
-    virtual void starting(uint32_t run) {};
+    virtual void starting(const std::string& run_identifier) {};
 
     /**
      * \brief Stopping transition action
@@ -242,6 +242,7 @@ private:
     // Status string
     std::string status_ {};
     bool can_reconfigure_ {false};
+    std::string run_identifier_ {};
 
     // Steady states:
     FSM::State NEW {"NEW", 0x10};

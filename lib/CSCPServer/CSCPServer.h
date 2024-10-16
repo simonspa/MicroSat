@@ -31,7 +31,7 @@ public:
         ERROR = '\x06',
     };
 
-    using Payload = std::variant<std::monostate, Dictionary, List, uint32_t, std::string>;
+    using Payload = std::variant<std::monostate, Dictionary, List, std::string>;
     using Reply = std::tuple<MessageType, std::string, std::optional<Payload>>;
 
     /**

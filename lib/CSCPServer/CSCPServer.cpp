@@ -123,11 +123,11 @@ bool CSCPServer::handle_messages() {
                         LOG_DEBUG("Received payload with", dict.size(), "items");
                         payload = dict;
                     }
-                } else if(unpacker.isUInt()) {
-                    uint32_t run;
+                } else if(unpacker.isStr()) {
+                    MsgPack::str_t run;
                     if(unpacker.deserialize(run)) {
                         LOG_DEBUG("Received integer as payload");
-                        payload = run;
+                        payload = std::string(run.c_str());
                     }
                 } else {
                     LOG_WARN("Received message payload via CSCP from client", i, "that cannot be decoded");
