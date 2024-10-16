@@ -218,18 +218,18 @@ private:
      * \param payload Possible payload of the command
      * \return Reply message type and verb string
      */
-    std::pair<CSCPServer::MessageType, std::string>
-    handleCommand(const std::string& command, const std::variant<std::monostate, Configuration, uint32_t>& payload);
+    std::tuple<CSCPServer::MessageType, std::string, std::optional<CSCPServer::Payload>>
+    handleCommand(const std::string& command, const CSCPServer::Payload& payload);
 
     /** Transition callbacks for sorting parameters and calling virtual methods */
-    bool on_initialize(const std::variant<std::monostate, Configuration, uint32_t>& payload);
-    bool on_launch(const std::variant<std::monostate, Configuration, uint32_t>&);
-    bool on_land(const std::variant<std::monostate, Configuration, uint32_t>&);
-    bool on_reconfigure(const std::variant<std::monostate, Configuration, uint32_t>& payload);
-    bool on_start(const std::variant<std::monostate, Configuration, uint32_t>& payload);
-    bool on_stop(const std::variant<std::monostate, Configuration, uint32_t>&);
-    bool on_interrupt(const std::variant<std::monostate, Configuration, uint32_t>&);
-    bool on_failure(const std::variant<std::monostate, Configuration, uint32_t>&);
+    bool on_initialize(const CSCPServer::Payload& payload);
+    bool on_launch(const CSCPServer::Payload&);
+    bool on_land(const CSCPServer::Payload&);
+    bool on_reconfigure(const CSCPServer::Payload& payload);
+    bool on_start(const CSCPServer::Payload& payload);
+    bool on_stop(const CSCPServer::Payload&);
+    bool on_interrupt(const CSCPServer::Payload&);
+    bool on_failure(const CSCPServer::Payload&);
 
     // Command receiver
     CSCPServer cscp_server_;

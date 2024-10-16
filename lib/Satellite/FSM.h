@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "CSCPServer.h"
+
 class FSM {
 public:
     /**
@@ -121,7 +123,7 @@ public:
      * \param payload Payload for the transition
      * \return True if transition was successfully found and processed, else false
      */
-    bool trigger(int event, const std::variant<std::monostate, Configuration, uint32_t>& payload = {});
+    bool trigger(int event, const CSCPServer::Payload& payload = {});
 
     /**
      * \brief Update routine for the state machine, this calls the state callbacks which are executed in every loop iteration
@@ -149,7 +151,7 @@ private:
         State* state_from;
         State* state_to;
         int event;
-        std::function<bool(const std::variant<std::monostate, Configuration, uint32_t>&)> on_transition;
+        std::function<bool(const CSCPServer::Payload&)> on_transition;
     };
 
     /**
@@ -161,11 +163,10 @@ private:
      * \param on_transition Transition action callback
      * \return Transition object
      */
-    static Transition
-    create_transition(State* state_from,
-                      State* state_to,
-                      int event,
-                      std::function<bool(const std::variant<std::monostate, Configuration, uint32_t>&)> on_transition);
+    static Transition create_transition(State* state_from,
+                                        State* state_to,
+                                        int event,
+                                        std::function<bool(const CSCPServer::Payload&)> on_transition);
 
     /**
      * \brief Process transition from one to another state
@@ -174,8 +175,7 @@ private:
      * \param transition Transition to be processed
      * \param payload Payload for this transition
      */
-    bool perform_transition(const Transition* transition,
-                            const std::variant<std::monostate, Configuration, uint32_t>& payload);
+    bool perform_transition(const Transition* transition, const CSCPServer::Payload& payload);
 
 private:
     // Callback for transitions
