@@ -91,8 +91,14 @@ Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& 
     } else if(command == "get_version") {
         return {CSCPServer::MessageType::SUCCESS, getVersion(), {}};
     } else if(command == "get_commands") {
-
         return {CSCPServer::MessageType::NOTIMPLEMENTED, "Command is not implemented", {}};
+    } else if(command == "get_config") {
+        auto dict = config_.getDictionary();
+        return {CSCPServer::MessageType::SUCCESS,
+                std::to_string(dict.size()) + " configuration keys, dictionary attached in payload",
+                std::move(dict)};
+    } else if(command == "get_run_id") {
+        return {CSCPServer::MessageType::SUCCESS, run_identifier_, {}};
     }
 
     auto cmd = transitions.find(command);
@@ -132,7 +138,8 @@ bool Satellite::on_initialize(const CSCPServer::Payload& payload) {
     if(!std::holds_alternative<Dictionary>(payload)) {
         return false;
     }
-    initializing(Configuration(std::get<Dictionary>(payload)));
+    config_ = Configuration(std::get<Dictionary>(payload));
+    initializing(config_);
     return true;
 }
 
@@ -150,7 +157,9 @@ bool Satellite::on_reconfigure(const CSCPServer::Payload& payload) {
     if(!std::holds_alternative<Dictionary>(payload)) {
         return false;
     }
-    reconfiguring(Configuration(std::get<Dictionary>(payload)));
+    // FIXME we should not just overwrite here!
+    config_ = Configuration(std::get<Dictionary>(payload));
+    reconfiguring(config_);
     return true;
 }
 

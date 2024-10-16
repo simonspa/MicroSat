@@ -202,6 +202,8 @@ public:
      */
     void merge(const Configuration& other);
 
+    Dictionary getDictionary() const { return config_; }
+
 private:
     Dictionary config_;
 };

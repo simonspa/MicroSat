@@ -249,6 +249,7 @@ private:
     std::string status_ {};
     bool can_reconfigure_ {false};
     std::string run_identifier_ {};
+    Configuration config_ {};
 
     // Steady states:
     FSM::State NEW {"NEW", 0x10};
