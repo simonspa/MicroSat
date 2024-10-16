@@ -80,7 +80,12 @@ Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& 
     if(command == "get_name") {
         return {CSCPServer::MessageType::SUCCESS, getName(), {}};
     } else if(command == "get_state") {
-        return {CSCPServer::MessageType::SUCCESS, getState(), {}};
+        Value value;
+        if(toValue(getStateCode(), value)) {
+            return {CSCPServer::MessageType::SUCCESS, getState(), value};
+        } else {
+            return {CSCPServer::MessageType::SUCCESS, getState(), {}};
+        }
     } else if(command == "get_status") {
         return {CSCPServer::MessageType::SUCCESS, getStatus(), {}};
     } else if(command == "get_version") {

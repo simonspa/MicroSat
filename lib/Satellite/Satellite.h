@@ -114,6 +114,12 @@ public:
     std::string getState() const { return fsm_.getState()->getName(); };
 
     /**
+     * \brief Returns state code of the current state
+     * \return State
+     */
+    uint8_t getStateCode() const { return fsm_.getState()->getCode(); };
+
+    /**
      * \brief Returns current satellite status string
      * \return Status
      */
