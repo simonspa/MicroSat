@@ -108,7 +108,7 @@ bool CSCPServer::handle_messages() {
             std::transform(command.begin(), command.end(), command.begin(), ::tolower);
 
             // Check SNDMORE flag:
-            std::variant<std::monostate, Configuration, uint32_t> payload {};
+            Payload payload {};
             if((msg_verb.flags & 0x1) == 1) {
                 LOG_DEBUG("Message has payload:");
                 zmtp_msg_t msg_payload = {0};
@@ -121,7 +121,7 @@ bool CSCPServer::handle_messages() {
                     Dictionary dict;
                     if(unpacker.deserialize(dict)) {
                         LOG_DEBUG("Received payload with", dict.size(), "items");
-                        payload = Configuration(dict);
+                        payload = dict;
                     }
                 } else if(unpacker.isUInt()) {
                     uint32_t run;
@@ -137,14 +137,15 @@ bool CSCPServer::handle_messages() {
             }
 
             // Run callback for this command and then process the reply:
-            auto reply = callback_(std::string(command.c_str()), payload);
-            send_reply(&clients_[i], reply.first, reply.second);
+            auto [reply_type, reply_verb, reply_payload] = callback_(std::string(command.c_str()), payload);
+            send_reply(&clients_[i], reply_type, reply_verb, reply_payload);
         }
     }
     return saw_message;
 }
 
-void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply) {
+// FIXME copies currently :/
+void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply, std::optional<Payload> payload) {
 
     // First frame: empty delimiter
     zmtp_msg_t empty {0};
@@ -169,10 +170,32 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
     memcpy(msg_verb.data, verb_packer.data(), verb_packer.size());
     msg_verb.size = verb_packer.size();
     LOG_TRACE("Prepared:", msg_verb.data);
+    if(payload.has_value()) {
+        msg_verb.flags = '\x1'; // SNDMORE
+    }
     print_msg(&msg_verb);
 
     // Send multimessage to this peer:
     zmtp_send(client, &empty);
     zmtp_send(client, &msg_header);
     zmtp_send(client, &msg_verb);
+
+    // Fourth frame: payload
+    if(!payload.has_value()) {
+        return;
+    }
+
+    const auto payload_val = payload.value();
+    zmtp_msg_t msg_payload {0};
+    MsgPack::Packer payload_packer;
+    if(std::holds_alternative<Dictionary>(payload_val)) {
+        payload_packer.serialize(std::get<Dictionary>(payload_val));
+    } else if(std::holds_alternative<List>(payload_val)) {
+        payload_packer.serialize(std::get<List>(payload_val));
+    } else if(std::holds_alternative<std::string>(payload_val)) {
+        payload_packer.serialize(std::get<std::string>(payload_val).c_str());
+    }
+    memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
+    msg_payload.size = payload_packer.size();
+    zmtp_send(client, &msg_payload);
 }

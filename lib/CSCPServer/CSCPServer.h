@@ -4,6 +4,7 @@
 #include "ZMTPSocket.h"
 
 #include <array>
+#include <optional>
 #include <set>
 #include <stdint.h>
 #include <string>
@@ -30,7 +31,8 @@ public:
         ERROR = '\x06',
     };
 
-    using Reply = std::pair<MessageType, std::string>;
+    using Payload = std::variant<std::monostate, Dictionary, List, uint32_t, std::string>;
+    using Reply = std::tuple<MessageType, std::string, std::optional<Payload>>;
 
     /**
      * \brief Constructor for a CSCP Server (REP socket)
@@ -70,14 +72,13 @@ private:
     void handle_disconnect();
 
     // reply to command
-    void send_reply(ZClient* client, MessageType type, std::string reply);
+    void send_reply(ZClient* client, MessageType type, std::string reply, std::optional<Payload> payload = {});
 
     // Host name of this CMDP publisher
     std::string host_name_ {};
 
     // Callback for incoming command messages
-    std::function<Reply(const std::string& cmd, const std::variant<std::monostate, Configuration, uint32_t>& payload)>
-        callback_;
+    std::function<Reply(const std::string& cmd, const Payload& payload)> callback_;
 
     // List of clients for opened connections
     std::array<ZClient, 8> clients_;
