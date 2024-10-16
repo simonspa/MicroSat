@@ -192,6 +192,8 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
         payload_packer.serialize(std::get<Dictionary>(payload_val));
     } else if(std::holds_alternative<List>(payload_val)) {
         payload_packer.serialize(std::get<List>(payload_val));
+    } else if(std::holds_alternative<Value>(payload_val)) {
+        pack_value_msgpack(payload_packer, std::get<Value>(payload_val));
     } else if(std::holds_alternative<std::string>(payload_val)) {
         payload_packer.serialize(std::get<std::string>(payload_val).c_str());
     }
