@@ -17,7 +17,7 @@ stages:
   needs: []
 
 before_script:
-  - "pip install -U platformio"
+  - "pip install -U platformio codespell reuse"
 
 esp8266:
   extends:
