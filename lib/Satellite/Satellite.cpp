@@ -100,7 +100,30 @@ Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& 
     } else if(command == "get_version") {
         return {CSCPServer::MessageType::SUCCESS, getVersion(), {}};
     } else if(command == "get_commands") {
-        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Command is not implemented", {}};
+        Dictionary command_dict;
+        command_dict["initialize"] = "Initialize satellite (payload: config as flat MessagePack dict with strings as keys)";
+        command_dict["launch"] = "Launch satellite";
+        command_dict["land"] = "Land satellite";
+        if(can_reconfigure_) {
+            command_dict["reconfigure"] =
+                "Reconfigure satellite (payload: partial config as flat MessagePack dict with strings as keys)";
+        }
+        command_dict["start"] = "Start new run (payload: run number as MessagePack integer)";
+        command_dict["stop"] = "Stop run";
+
+        // Get commands
+        command_dict["get_name"] = "Get canonical name of satellite";
+        command_dict["get_version"] = "Get Constellation version of satellite";
+        command_dict["get_commands"] =
+            "Get commands supported by satellite (returned in payload as flat MessagePack dict with strings as keys)";
+        command_dict["get_state"] = "Get state of satellite";
+        command_dict["get_status"] = "Get status of satellite";
+        command_dict["get_config"] =
+            "Get config of satellite (returned in payload as flat MessagePack dict with strings as keys)";
+        command_dict["get_run_id"] = "Current or last run identifier";
+        return {CSCPServer::MessageType::SUCCESS,
+                std::to_string(command_dict.size()) + " commands known, list attached in payload",
+                std::move(command_dict)};
     } else if(command == "get_config") {
         auto dict = config_.getDictionary();
         return {CSCPServer::MessageType::SUCCESS,
