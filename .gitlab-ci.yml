@@ -1,4 +1,7 @@
-image: python:3.9
+# SPDX-FileCopyrightText: 2023 DESY and the Constellation authors
+# SPDX-License-Identifier: CC0-1.0
+
+image: python:3.12
 
 cache:
   paths:
@@ -6,15 +9,52 @@ cache:
     - ~/.platformio/.cache
 
 stages:
- - test
+ - build
+ - format
+
+
+# build stage
+
+.build:
+  stage: build
+  needs: []
 
 before_script:
-  - "pip install -U platformio"
+  - "pip install -U platformio codespell reuse"
 
 esp8266:
-  stage: test
-  script: "pio run -e nodemcuv2"
+  extends:
+    - .build
+  script:
+    - pio run -e nodemcuv2
 
 esp32:
-  stage: test
-  script: "pio run -e esp32-poe-iso"
+  extends:
+    - .build
+  script:
+    - pio run -e esp32-poe-iso
+
+
+# format stage
+
+.format:
+  stage: format
+  needs: []
+
+format:clang-format:
+  extends:
+    - .format
+  script:
+    - pio run -e nodemcuv2 -t check-format
+
+format:reuse:
+  extends: .format
+  image: registry.cern.ch/docker.io/fsfe/reuse:latest
+  script:
+    - reuse lint
+
+format:codespell:
+  extends:
+    - .format
+  script:
+    - codespell

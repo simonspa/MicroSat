@@ -1,3 +1,12 @@
+/**
+ * @file
+ * @brief MicroSat Finite State Machine implementation
+ *
+ * @copyright Copyright (c) 2024 DESY and the Constellation authors.
+ * This software is distributed under the terms of the EUPL-1.2 License, copied verbatim in the file "LICENSE.md".
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 #include "FSM.h"
 
 FSM::State::State(const std::string& name, uint8_t code)

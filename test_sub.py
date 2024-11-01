@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""
+SPDX-FileCopyrightText: 2024 DESY and the Constellation authors
+SPDX-License-Identifier: EUPL-1.2
+
+Testing script for MicroSat CMDP messages
+"""
 
 import argparse
 import sys
