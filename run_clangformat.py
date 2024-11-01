@@ -1,6 +1,7 @@
+#!/usr/bin/env python3
 """
 SPDX-FileCopyrightText: 2024 DESY and the Constellation authors
-SPDX-License-Identifier: CC-BY-4.0
+SPDX-License-Identifier: EUPL-1.2
 
 This script adds additional targets to the PlatformIO environment for formatting via clang-format
 """
