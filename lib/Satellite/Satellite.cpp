@@ -71,43 +71,55 @@ bool Satellite::update() {
     return retval;
 }
 
-std::pair<CSCPServer::MessageType, std::string>
-Satellite::handleCommand(const std::string& command, const std::variant<std::monostate, Configuration, uint32_t>& payload) {
+std::tuple<CSCPServer::MessageType, std::string, std::optional<CSCPServer::Payload>>
+Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& payload) {
 
     LOG(DEBUG, "CSCP", "Processing transition or command " + command);
 
     // First try commands
     if(command == "get_name") {
-        return {CSCPServer::MessageType::SUCCESS, getName()};
+        return {CSCPServer::MessageType::SUCCESS, getName(), {}};
     } else if(command == "get_state") {
-        return {CSCPServer::MessageType::SUCCESS, getState()};
+        Value value;
+        if(toValue(getStateCode(), value)) {
+            return {CSCPServer::MessageType::SUCCESS, getState(), value};
+        } else {
+            return {CSCPServer::MessageType::SUCCESS, getState(), {}};
+        }
     } else if(command == "get_status") {
-        return {CSCPServer::MessageType::SUCCESS, getStatus()};
+        return {CSCPServer::MessageType::SUCCESS, getStatus(), {}};
     } else if(command == "get_version") {
-        return {CSCPServer::MessageType::SUCCESS, getVersion()};
+        return {CSCPServer::MessageType::SUCCESS, getVersion(), {}};
     } else if(command == "get_commands") {
-        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Command is not implemented"};
+        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Command is not implemented", {}};
+    } else if(command == "get_config") {
+        auto dict = config_.getDictionary();
+        return {CSCPServer::MessageType::SUCCESS,
+                std::to_string(dict.size()) + " configuration keys, dictionary attached in payload",
+                std::move(dict)};
+    } else if(command == "get_run_id") {
+        return {CSCPServer::MessageType::SUCCESS, run_identifier_, {}};
     }
 
     auto cmd = transitions.find(command);
     // Command not found
     if(cmd == transitions.end()) {
         LOG(WARNING, "CSCP", "Unknown transition or command " + command);
-        return {CSCPServer::MessageType::UNKNOWN, "Unknown transition or command"};
+        return {CSCPServer::MessageType::UNKNOWN, "Unknown transition or command", {}};
     }
 
     if(!can_reconfigure_ && cmd->second == Trigger::TRG_RECONFIGURE) {
         LOG(INFO, "CSCP", "Satellite does not support reconfiguration");
-        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Transition reconfigure is not implemented by this satellite"};
+        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Transition reconfigure is not implemented by this satellite", {}};
     }
 
     // Trigger transition
     LOG(DEBUG, "CSCP", "Triggering transition " + std::to_string((int)cmd->second));
     if(fsm_.trigger((int)cmd->second, payload)) {
-        return {CSCPServer::MessageType::SUCCESS, "Transition successfully initiated"};
+        return {CSCPServer::MessageType::SUCCESS, "Transition successfully initiated", {}};
     }
 
-    return {CSCPServer::MessageType::INVALID, "Invalid transition for current state"};
+    return {CSCPServer::MessageType::INVALID, "Invalid transition for current state", {}};
 }
 
 void Satellite::interrupt(const std::string& status) {
@@ -122,50 +134,54 @@ void Satellite::fail(const std::string& status) {
     fsm_.trigger((int)Trigger::TRG_FAILURE);
 }
 
-bool Satellite::on_initialize(const std::variant<std::monostate, Configuration, uint32_t>& payload) {
-    if(!std::holds_alternative<Configuration>(payload)) {
+bool Satellite::on_initialize(const CSCPServer::Payload& payload) {
+    if(!std::holds_alternative<Dictionary>(payload)) {
         return false;
     }
-    initializing(std::get<Configuration>(payload));
+    config_ = Configuration(std::get<Dictionary>(payload));
+    initializing(config_);
     return true;
 }
 
-bool Satellite::on_launch(const std::variant<std::monostate, Configuration, uint32_t>&) {
+bool Satellite::on_launch(const CSCPServer::Payload&) {
     launching();
     return true;
 }
 
-bool Satellite::on_land(const std::variant<std::monostate, Configuration, uint32_t>&) {
+bool Satellite::on_land(const CSCPServer::Payload&) {
     landing();
     return true;
 }
 
-bool Satellite::on_reconfigure(const std::variant<std::monostate, Configuration, uint32_t>& payload) {
-    if(!std::holds_alternative<Configuration>(payload)) {
+bool Satellite::on_reconfigure(const CSCPServer::Payload& payload) {
+    if(!std::holds_alternative<Dictionary>(payload)) {
         return false;
     }
-    reconfiguring(std::get<Configuration>(payload));
+    // FIXME we should not just overwrite here!
+    config_ = Configuration(std::get<Dictionary>(payload));
+    reconfiguring(config_);
     return true;
 }
 
-bool Satellite::on_start(const std::variant<std::monostate, Configuration, uint32_t>& payload) {
-    if(!std::holds_alternative<uint32_t>(payload)) {
+bool Satellite::on_start(const CSCPServer::Payload& payload) {
+    if(!std::holds_alternative<std::string>(payload)) {
         return false;
     }
-    starting(std::get<uint32_t>(payload));
+    run_identifier_ = std::get<std::string>(payload);
+    starting(run_identifier_);
     return true;
 }
 
-bool Satellite::on_stop(const std::variant<std::monostate, Configuration, uint32_t>&) {
+bool Satellite::on_stop(const CSCPServer::Payload&) {
     stopping();
     return true;
 }
 
-bool Satellite::on_interrupt(const std::variant<std::monostate, Configuration, uint32_t>&) {
+bool Satellite::on_interrupt(const CSCPServer::Payload&) {
     interrupting();
     return true;
 }
-bool Satellite::on_failure(const std::variant<std::monostate, Configuration, uint32_t>&) {
+bool Satellite::on_failure(const CSCPServer::Payload&) {
     failing();
     return true;
 }

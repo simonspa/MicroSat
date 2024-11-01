@@ -64,9 +64,11 @@ template <typename T> bool fromValue(const Value& val, T& retval);
 
 /**
  * @brief Set value from provided type
- * @return Value
+ * @param val Input value in source type
+ * @param retval Output value
+ * @return True if value could be converted and false otherwise
  */
-template <typename T> Value toValue(const T& value);
+template <typename T> bool toValue(const T& val, Value& retval);
 
 /**
  * List type with serialization functions for MessagePack
@@ -199,6 +201,8 @@ public:
      * @param other Configuration to merge this one with
      */
     void merge(const Configuration& other);
+
+    Dictionary getDictionary() const { return config_; }
 
 private:
     Dictionary config_;

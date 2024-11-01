@@ -11,7 +11,7 @@ protected:
     void launching() override;
     void landing() override;
     void reconfiguring(const Configuration& config) override;
-    void starting(uint32_t run) override;
+    void starting(const std::string& run_identifier) override;
     void stopping() override;
     void interrupting() override;
     void failing() override;
