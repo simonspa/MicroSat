@@ -1,3 +1,10 @@
+"""
+SPDX-FileCopyrightText: 2024 DESY and the Constellation authors
+SPDX-License-Identifier: CC-BY-4.0
+
+This script generates a version number from the current git commit-ish at build time
+"""
+
 import subprocess
 
 Import("env")
