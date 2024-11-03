@@ -9,6 +9,8 @@
 
 #include "ZMTPSocket.h"
 
+#include "log.h"
+
 #include <cstring>
 
 bool ZMTPSocket::begin() {
@@ -25,7 +27,10 @@ ZClient ZMTPSocket::query_clients() {
 }
 
 bool ZMTPSocket::perform_handshake(ZClient* client) {
-    LOG_DEBUG("Establishing connection with client at", client->remoteIP(), ":", client->remotePort());
+    LOG(TRACE,
+        "ZMTP",
+        "Establishing connection with client at " + std::string(client->remoteIP().toString().c_str()) + ":" +
+            std::to_string(client->remotePort()));
 
     // Send greeting (64 octets)
     static zmtp_greeting_t outgoing = {
@@ -42,19 +47,19 @@ bool ZMTPSocket::perform_handshake(ZClient* client) {
     client->write(outgoing.signature, sizeof(outgoing.signature));
     int iBytes = client->readBytes(incoming.signature, sizeof(incoming.signature));
     if(iBytes != sizeof(outgoing.signature) || memcmp(outgoing.signature, incoming.signature, 10)) {
-        LOG_ERROR("Incompatible ZMTP signature");
+        LOG(WARNING, "ZMTP", "Incompatible ZMTP signature");
         return false;
     }
-    LOG_DEBUG("Verified ZMTP signature match");
+    LOG(TRACE, "ZMTP", "Verified ZMTP signature match");
 
     // Send and read versions - only compare major version
     client->write(outgoing.version, sizeof(outgoing.version));
     iBytes = client->readBytes(incoming.version, sizeof(incoming.version));
     if(iBytes != sizeof(outgoing.version) || outgoing.version[0] != incoming.version[0]) {
-        LOG_ERROR("Incompatible ZMTP version received:", incoming.version[0]);
+        LOG(WARNING, "ZMTP", "Incompatible ZMTP version received: " + std::to_string(incoming.version[0]));
         return false;
     }
-    LOG_DEBUG("Verified ZMTP version match");
+    LOG(TRACE, "ZMTP", "Verified ZMTP version match");
 
     // Send and receive the remainder of the greeting
     client->write(outgoing.mechanism, sizeof(outgoing.mechanism));
@@ -91,7 +96,7 @@ bool ZMTPSocket::perform_handshake(ZClient* client) {
     // filler (4x 0)
 
     if(handshake.size >= 25 && verify_incoming_socket_type(handshake.data + 22, handshake.size - 22)) {
-        LOG_DEBUG("Verified that remote peer has correct socket type, accepting.");
+        LOG(TRACE, "ZMTP", "Verified that remote peer has correct socket type, accepting.");
         return true;
     }
 
@@ -146,7 +151,7 @@ void ZMTPSocket::print_bytes(int bytes, char* buf) {
             sprintf(line + i * 3 + 5, "|%02X", buf[i]);
         }
         sprintf(line + bytes * 3 + 5, "|");
-        LOG_TRACE(line);
+        LOG(TRACE, "ZMTP", line);
     }
 }
 
