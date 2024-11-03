@@ -27,20 +27,10 @@ bool CHPStethoscope::update() {
             // Check for pending heartbeats and update
             if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
 
-                // Read delimiter frame:
-                zmtp_msg_t msg_delimiter = {0};
-                zmtp_recv(&clients_[i], &msg_delimiter);
-                LOG_TRACE("Received delimiter frame with flags", msg_delimiter.flags);
-
-                // Check that frame is empty and has SNDMORE flag
-                if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
-                    LOG_WARN("Delimiter frame from client", i, "is not empty or is missing SNDMORE flag - ignoring message");
-                }
-
                 // Read heartbeat message
                 zmtp_msg_t msg_heartbeat = {0};
                 zmtp_recv(&clients_[i], &msg_heartbeat);
-                LOG_TRACE("Received heartbeat frame with flags", msg_heartbeat.flags);
+                LOG_TRACE("Received heartbeat frame from client", i, "with flags", msg_heartbeat.flags);
                 print_msg(&msg_heartbeat);
 
                 MsgPack::Unpacker unpacker;

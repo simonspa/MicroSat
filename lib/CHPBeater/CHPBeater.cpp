@@ -37,6 +37,7 @@ bool CHPBeater::update() {
 }
 
 void CHPBeater::send_extrasystole(uint8_t state_code) {
+    LOG_DEBUG("Received extrasystole request for code ", (int)state_code);
     current_state_code_ = state_code;
     send_heartbeat();
 }
@@ -97,11 +98,6 @@ void CHPBeater::send_heartbeat() {
     // Update our last sent timestamp - rather now than later...
     last_heartbeat_sent_ = millis();
 
-    // First frame: empty delimiter
-    zmtp_msg_t empty {0};
-    empty.flags = '\x1'; // SNDMORE
-
-    // Second frame: heartbeat
     zmtp_msg_t msg_heartbeat {0};
     MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
 
@@ -110,7 +106,6 @@ void CHPBeater::send_heartbeat() {
     heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, heartbeat_period_);
     memcpy(msg_heartbeat.data, heartbeat_packer.data(), heartbeat_packer.size());
     msg_heartbeat.size = heartbeat_packer.size();
-    msg_heartbeat.flags = '\x1'; // SNDMORE
 
     for(byte i = 0; i < 16; i++) {
         // Skip if we have no client:
@@ -118,8 +113,7 @@ void CHPBeater::send_heartbeat() {
             continue;
         }
 
-        // Send multimessage to this peer:
-        zmtp_send(&clients_[i], &empty);
+        // Send message to this peer:
         zmtp_send(&clients_[i], &msg_heartbeat);
 
         LOG_DEBUG("Sent heartbeat with state",
