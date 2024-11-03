@@ -96,7 +96,7 @@ void CMDPPublisher::handle_messages() {
             // Read subscription message - beware, this does not have the COMMAND flag set in the message!
             zmtp_msg_t msg = {0};
             zmtp_recv(&clients_[i], &msg);
-            LOGS(TRACE, "CMDP", "Received frame with flags " + std::to_string(msg.flags));
+            LOG(TRACE, "CMDP", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
             // Decode message - %d1 is subscribe, %d0 is unsubscribe
@@ -106,7 +106,7 @@ void CMDPPublisher::handle_messages() {
                 subscriptions_[i].insert(topic);
                 update_logging_level();
 
-                LOGS(INFO, "CMDP", "Client " + std::to_string(i) + "  subscribed to topic: " + topic);
+                LOG(DEBUG, "CMDP", "Client " + std::to_string(i) + " subscribed to topic: " + topic);
             } else if(msg.size >= 1 && msg.data[0] == 0) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
@@ -117,7 +117,7 @@ void CMDPPublisher::handle_messages() {
                 }
                 update_logging_level();
 
-                LOGS(DEBUG, "CMDP", "Client " + std::to_string(i) + " unsubscribed from topic: " + topic);
+                LOG(DEBUG, "CMDP", "Client " + std::to_string(i) + " unsubscribed from topic: " + topic);
             } else {
                 LOG(WARNING,
                     "CMDP",
@@ -141,14 +141,14 @@ void CMDPPublisher::update_logging_level() {
                 return (topic.rfind(s, 0) == 0);
             });
             if(pos != subscriptions_[i].end()) {
-                LOGS(TRACE, "CMDP", "Setting lowest subscription level to " + get_level_identifier(lvl));
+                LOG(TRACE, "CMDP", "Setting lowest subscription level to " + get_level_identifier(lvl));
                 lowest_subscription_level_ = lvl;
                 return;
             }
         }
     }
 
-    LOGS(TRACE, "CMDP", "Switching off logging");
+    LOG(TRACE, "CMDP", "Switching off logging");
     lowest_subscription_level_ = Level::OFF;
 }
 
