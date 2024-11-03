@@ -13,8 +13,6 @@
 #include "CMDPPublisher.h"
 #include "log.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
-#include <DebugLog.h>
 #include <MsgPack.h>
 
 CMDPPublisher::CMDPPublisher(const std::string& host_name) : ZMTPSocket(Type::SUB, Type::PUB), host_name_(host_name) {}
