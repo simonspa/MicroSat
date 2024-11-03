@@ -247,8 +247,6 @@ void CMDPPublisher::log(const Level level,
         zmtp_send(&clients_[i], &msg_topic);
         zmtp_send(&clients_[i], &msg_header);
         zmtp_send(&clients_[i], &msg_payload);
-
-        LOGS(TRACE, "CMDP", "   ...published to client" + std::to_string(i));
     }
 }
 

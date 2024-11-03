@@ -135,7 +135,7 @@ bool CSCPServer::handle_messages() {
                 if(unpacker.isMap()) {
                     Dictionary dict;
                     if(unpacker.deserialize(dict)) {
-                        LOG(DEBUG, "CSCP", "Received payload dictionary with " + std::to_string(dict.size()) + "items");
+                        LOG(DEBUG, "CSCP", "Received payload dictionary with " + std::to_string(dict.size()) + " items");
                         payload = dict;
                     }
                 } else if(unpacker.isStr()) {
