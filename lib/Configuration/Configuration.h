@@ -17,8 +17,6 @@
 #include <variant>
 #include <vector>
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
-#include <DebugLog.h>
 #include <MsgPack.h>
 
 /** Check if a type can be held by a variant */

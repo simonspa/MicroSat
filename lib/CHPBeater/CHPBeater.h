@@ -58,13 +58,12 @@ private:
     std::string host_name_ {};
 
     // Keep last state we had seen from FSM
-    uint8_t current_state_code_ {};
+    uint8_t current_state_code_ {0x10};
 
     // Keep track of heartbeats:
     long unsigned int last_heartbeat_sent_ {millis()};
     long unsigned int heartbeat_period_ {10000};
 
     // List of clients for opened connections
-    std::array<ZClient, 16> clients_;
-    std::array<bool, 16> clients_active_;
+    std::array<ZMTPClient, 16> clients_;
 };

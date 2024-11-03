@@ -8,15 +8,16 @@
  */
 
 #include "Satellite.h"
-#include "CMDPPublisher.h"
+#include "log.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
-#include <DebugLog.h>
 #include <functional>
 
 Satellite::Satellite(const std::string& host_name)
     : cscp_server_(host_name), fsm_(&NEW), chp_heartbeats_(host_name),
       chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)) {
+
+    // Prepare one server listening to incoming subscriptions
+    CMDPPublisher::init(host_name);
 
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
@@ -37,8 +38,10 @@ Satellite::Satellite(const std::string& host_name)
 
     // Recovery transitions - nothing to do from SAFE to INIT
     fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_RECOVER);
+    fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
     // Recovery transitions - same to do as initialization from ERROR to INIT
     fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_RESET, &Satellite::on_initialize, this);
+    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
 
     // Now register our command handler callback with the CSCP server:
     cscp_server_.setCallback(&Satellite::handleCommand, this);
@@ -61,10 +64,17 @@ std::function<void(bool, IPAddress, uint16_t)> Satellite::getHeartbeatCallback()
 }
 
 void Satellite::begin() {
+    // Start the log publisher
+    CMDPPublisher::begin();
+
+    LOG(STATUS, "MicroSat " + getVersion());
+
     // Start listening for commands
     cscp_server_.begin();
     // Start sending heartbeats
     chp_heartbeats_.begin();
+
+    LOG(STATUS, "Starting satellite " + getName());
 }
 
 bool Satellite::update() {
@@ -100,7 +110,30 @@ Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& 
     } else if(command == "get_version") {
         return {CSCPServer::MessageType::SUCCESS, getVersion(), {}};
     } else if(command == "get_commands") {
-        return {CSCPServer::MessageType::NOTIMPLEMENTED, "Command is not implemented", {}};
+        Dictionary command_dict;
+        command_dict["initialize"] = "Initialize satellite (payload: config as flat MessagePack dict with strings as keys)";
+        command_dict["launch"] = "Launch satellite";
+        command_dict["land"] = "Land satellite";
+        if(can_reconfigure_) {
+            command_dict["reconfigure"] =
+                "Reconfigure satellite (payload: partial config as flat MessagePack dict with strings as keys)";
+        }
+        command_dict["start"] = "Start new run (payload: run number as MessagePack integer)";
+        command_dict["stop"] = "Stop run";
+
+        // Get commands
+        command_dict["get_name"] = "Get canonical name of satellite";
+        command_dict["get_version"] = "Get Constellation version of satellite";
+        command_dict["get_commands"] =
+            "Get commands supported by satellite (returned in payload as flat MessagePack dict with strings as keys)";
+        command_dict["get_state"] = "Get state of satellite";
+        command_dict["get_status"] = "Get status of satellite";
+        command_dict["get_config"] =
+            "Get config of satellite (returned in payload as flat MessagePack dict with strings as keys)";
+        command_dict["get_run_id"] = "Current or last run identifier";
+        return {CSCPServer::MessageType::SUCCESS,
+                std::to_string(command_dict.size()) + " commands known, list attached in payload",
+                std::move(command_dict)};
     } else if(command == "get_config") {
         auto dict = config_.getDictionary();
         return {CSCPServer::MessageType::SUCCESS,
@@ -132,15 +165,17 @@ Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& 
 }
 
 void Satellite::interrupt(const std::string& status) {
-    setStatus(status);
-    LOG(WARNING, "CSCP", "Interrupting, status: " + status);
-    fsm_.trigger((int)Trigger::TRG_INTERRUPT);
+    if(fsm_.trigger((int)Trigger::TRG_INTERRUPT)) {
+        setStatus(status);
+        LOG(WARNING, "CSCP", "Interrupting operation: " + status);
+    }
 }
 
 void Satellite::fail(const std::string& status) {
-    setStatus(status);
-    LOG(CRITICAL, "CSCP", "Failure, status: " + status);
-    fsm_.trigger((int)Trigger::TRG_FAILURE);
+    if(fsm_.trigger((int)Trigger::TRG_FAILURE)) {
+        setStatus(status);
+        LOG(CRITICAL, "CSCP", "Critical failure: " + status);
+    }
 }
 
 bool Satellite::on_initialize(const CSCPServer::Payload& payload) {

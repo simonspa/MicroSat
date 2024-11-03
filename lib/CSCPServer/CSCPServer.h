@@ -81,7 +81,7 @@ private:
     void handle_disconnect();
 
     // reply to command
-    void send_reply(ZClient* client, MessageType type, std::string reply, std::optional<Payload> payload = {});
+    void send_reply(ZMTPClient* client, MessageType type, std::string reply, std::optional<Payload> payload = {});
 
     // Host name of this CMDP publisher
     std::string host_name_ {};
@@ -90,6 +90,5 @@ private:
     std::function<Reply(const std::string& cmd, const Payload& payload)> callback_;
 
     // List of clients for opened connections
-    std::array<ZClient, 8> clients_;
-    std::array<bool, 8> clients_active_;
+    std::array<ZMTPClient, 8> clients_;
 };

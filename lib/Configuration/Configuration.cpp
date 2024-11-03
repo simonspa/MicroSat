@@ -9,6 +9,8 @@
 
 #include "Configuration.h"
 
+#include "log.h"
+
 #include <chrono>
 #include <cstdint>
 #include <ios>
@@ -153,7 +155,7 @@ void List::to_msgpack(MsgPack::Packer& packer) const {
 void List::from_msgpack(MsgPack::Unpacker& unpacker) {
     // Unpack map
     if(!unpacker.isArray()) {
-        LOG_WARN("MsgPack structure is not an array, aborting unpacking");
+        LOG(WARNING, "MsgPack structure is not an array, aborting unpacking");
         return;
     }
 
@@ -179,7 +181,7 @@ void Dictionary::to_msgpack(MsgPack::Packer& packer) const {
 void Dictionary::from_msgpack(MsgPack::Unpacker& unpacker) {
     // Unpack map
     if(!unpacker.isMap()) {
-        LOG_WARN("MsgPack structure is not a map, aborting unpacking");
+        LOG(WARNING, "MsgPack structure is not a map, aborting unpacking");
         return;
     }
 
@@ -191,7 +193,7 @@ void Dictionary::from_msgpack(MsgPack::Unpacker& unpacker) {
         // Unpack key
         String key;
         if(!unpacker.isStr()) {
-            LOG_WARN("MsgPack map key is not a string, aborting unpacking");
+            LOG(WARNING, "MsgPack map key is not a string, aborting unpacking");
             return;
         }
         unpacker.unpack(key);

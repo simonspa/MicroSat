@@ -45,7 +45,8 @@ public:
          * \param objptr Object pointer to bind function call to
          */
         template <typename fct, typename obj>
-        State(const std::string& name, uint8_t code, fct state, obj objptr) : on_state(std::bind(state, objptr)) {};
+        State(const std::string& name, uint8_t code, fct state, obj objptr)
+            : name_(name), code_(code), on_state(std::bind(state, objptr)) {};
 
         /**
          * \brief Constructor for a state with entry, exit actions and "on_state" method called while FSM is in this state
@@ -59,7 +60,8 @@ public:
          */
         template <typename fct, typename obj>
         State(const std::string& name, uint8_t code, fct enter, fct state, fct exit, obj objptr)
-            : on_enter(std::bind(enter, objptr)), on_state(std::bind(state, objptr)), on_exit(std::bind(exit, objptr)) {};
+            : name_(name), code_(code), on_enter(std::bind(enter, objptr)), on_state(std::bind(state, objptr)),
+              on_exit(std::bind(exit, objptr)) {};
 
         /**
          * \brief Return human-readable name of this state

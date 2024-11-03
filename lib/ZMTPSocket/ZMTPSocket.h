@@ -9,20 +9,7 @@
 
 #pragma once
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
-#include <DebugLog.h>
-
-#if defined(ESP8266)
-#include <ArduinoWiFiServer.h>
-using ZServer = ArduinoWiFiServer;
-using ZClient = WiFiClient;
-#elif defined(ESP32)
-#include <WiFiServer.h>
-using ZServer = WiFiServer;
-using ZClient = WiFiClient;
-#else
-#error "Detected neither ESP8266 nor ESP32"
-#endif
+#include "ZMTPClient.h"
 
 class ZMTPSocket {
 public:
@@ -56,9 +43,9 @@ protected:
 
     bool begin();
 
-    ZClient query_clients();
+    ZMTPClient query_clients();
 
-    bool perform_handshake(ZClient* client);
+    bool perform_handshake(ZMTPClient* client);
 
     //  ZMTP 2.0 or 3.0 short frame
     // Flags are: SNDMORE (bit 0), LONG (bit 1) and COMMAND (bit 2), the rest must be zero
@@ -69,9 +56,9 @@ protected:
     } zmtp_msg_t;
 
     // Helper to receive ZMQ messages. First reads the message length and then accordingly many bytes
-    static void zmtp_recv(ZClient* client, zmtp_msg_t* msg);
+    static void zmtp_recv(ZMTPClient* client, zmtp_msg_t* msg);
     // Helper to send ZMQ messages
-    static void zmtp_send(ZClient* client, zmtp_msg_t* msg);
+    static void zmtp_send(ZMTPClient* client, zmtp_msg_t* msg);
 
     // Print bytes from buffer verbatim
     static void print_bytes(int bytes, char* buf);

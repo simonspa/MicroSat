@@ -11,8 +11,8 @@
 
 #include "CHPStethoscope.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
-#include <DebugLog.h>
+#include "log.h"
+
 #include <MsgPack.h>
 
 CHPStethoscope::CHPStethoscope(std::function<void(const std::string&)> callback)
@@ -22,25 +22,18 @@ bool CHPStethoscope::update() {
 
     // Loop over all clients
     for(byte i = 0; i < 16; i++) {
-        if(clients_[i]) {
+        if(clients_[i].active()) {
 
             // Check for pending heartbeats and update
-            if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
-
-                // Read delimiter frame:
-                zmtp_msg_t msg_delimiter = {0};
-                zmtp_recv(&clients_[i], &msg_delimiter);
-                LOG_TRACE("Received delimiter frame with flags", msg_delimiter.flags);
-
-                // Check that frame is empty and has SNDMORE flag
-                if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
-                    LOG_WARN("Delimiter frame from client", i, "is not empty or is missing SNDMORE flag - ignoring message");
-                }
+            if(clients_[i].connected() && clients_[i].available()) {
 
                 // Read heartbeat message
                 zmtp_msg_t msg_heartbeat = {0};
                 zmtp_recv(&clients_[i], &msg_heartbeat);
-                LOG_TRACE("Received heartbeat frame with flags", msg_heartbeat.flags);
+                LOG(TRACE,
+                    "CHP",
+                    "Received heartbeat frame from client " + clients_[i].getName() + " with flags " +
+                        std::to_string(msg_heartbeat.flags));
                 print_msg(&msg_heartbeat);
 
                 MsgPack::Unpacker unpacker;
@@ -51,25 +44,26 @@ bool CHPStethoscope::update() {
 
                 unpacker.feed((uint8_t*)msg_heartbeat.data, msg_heartbeat.size);
                 unpacker.deserialize(identifier, host, timestamp, state, heartbeat_period_[i]);
-                LOG_TRACE("Deserialized heartbeat message state", state, "and period", heartbeat_period_[i]);
+                LOG(TRACE,
+                    "CHP",
+                    "Deserialized heartbeat message state " + std::to_string(state) + " and period " +
+                        std::to_string(heartbeat_period_[i]));
 
-                if(client_names_[i].empty()) {
-                    client_names_[i] = std::string(host.c_str());
+                if(!clients_[i].hasName()) {
+                    clients_[i].setName(std::string(host.c_str()));
                 }
 
                 // We detected an ERROR state - act immediately and go to SAFE mode
                 // FIXME state codes are hardcoded...
                 if(state == 0xF0) {
-                    LOG_WARN("Detected ERROR state on client at", clients_[i].remoteIP(), ":", clients_[i].remotePort());
-                    callback_("Detected ERROR state on client " + client_names_[i]);
+                    LOG(WARNING, "CHP", "Detected ERROR state on client " + clients_[i].getName());
+                    callback_("Detected ERROR state on client " + clients_[i].getName());
                 }
 
-                LOG_DEBUG("Received heartbeat from client at",
-                          clients_[i].remoteIP(),
-                          ":",
-                          clients_[i].remotePort(),
-                          "last period was",
-                          (millis() - last_heartbeat_[i]));
+                LOG(DEBUG,
+                    "CHP",
+                    "Received heartbeat from client " + clients_[i].getName() + ", last period was " +
+                        std::to_string(millis() - last_heartbeat_[i]));
                 // Otherwise update things - we might use the remote timestamp
                 // but on a microcontroller using millis() is so much easier, let's stick with this:
                 lives_[i] = 3;
@@ -80,26 +74,19 @@ bool CHPStethoscope::update() {
             // FIXME millis rollover!
             if((millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
                 lives_[i]--;
-                LOG_WARN("Client",
-                         i,
-                         "at",
-                         clients_[i].remoteIP(),
-                         ":",
-                         clients_[i].remotePort(),
-                         "lost a life,",
-                         lives_[i],
-                         "remaining");
+                LOG(DEBUG,
+                    "CHP",
+                    "Missed heartbeat from " + clients_[i].getName() + ", reduced lives to " + std::to_string(lives_[i]));
                 // Update last heartbeat - the missing one:
                 last_heartbeat_[i] = millis();
             }
 
             // If the remote has no lives anymore, it's gone and we should go into SAFE mode:
             if(lives_[i] <= 0) {
-                LOG_WARN("Client", i, "at", clients_[i].remoteIP(), ":", clients_[i].remotePort(), "is unresponsive");
+                LOG(DEBUG, "CHP", "Missed heartbeats from " + clients_[i].getName() + ", no lives left");
                 clients_[i].stop();
-                clients_[i] = ZClient();
-                // FIXME how do we recover? We would need to reconnect?
-                callback_("Client " + client_names_[i] + " is unresponsive");
+                clients_[i] = ZMTPClient();
+                callback_("No signs of life detected anymore from " + clients_[i].getName());
             }
         }
     }
@@ -107,21 +94,24 @@ bool CHPStethoscope::update() {
 }
 
 void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t port) {
-    LOG_DEBUG("Processing heartbeat callback, message type", (depart ? "DEPART" : "OFFER"), "client", addr, ":", port);
+    LOG(DEBUG,
+        "CHP",
+        "Processing heartbeat callback, message type " + std::string(depart ? "DEPART" : "OFFER") + ", client " +
+            std::string(addr.toString().c_str()) + ":" + std::to_string(port));
     if(!depart) {
         // Check if we have this client already:
         for(byte i = 0; i < 16; i++) {
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
-                LOG_DEBUG("Already established connection to this remote client");
+                LOG(DEBUG, "CHP", "Already established connection to this remote client");
                 return;
             }
         }
 
         // Let's try to handshake:
-        ZClient remote_satellite;
+        ZMTPClient remote_satellite;
         remote_satellite.connect(addr, port);
         if(!perform_handshake(&remote_satellite)) {
-            LOG_DEBUG("Handshake with remote client unsuccessful");
+            LOG(DEBUG, "CHP", "Handshake with remote client unsuccessful");
             return;
         }
 
@@ -130,7 +120,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         msg.data[0] = 1;
         msg.size = 1;
         zmtp_send(&remote_satellite, &msg);
-        LOG_INFO("Subscribed to client at", remote_satellite.remoteIP(), ":", remote_satellite.remotePort());
+        LOG(DEBUG, "CHP", "Subscribed to client at " + remote_satellite.getEndpoint());
 
         // All seems fine, let's store it
         for(byte i = 0; i < 16; i++) {
@@ -140,7 +130,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
                 // Add graceful initial heartbeat period:
                 heartbeat_period_[i] = 30000;
                 last_heartbeat_[i] = millis();
-                LOG_DEBUG("Added new remote client to slot", i);
+                LOG(DEBUG, "CHP", "Added new remote client to slot " + std::to_string(i));
                 break;
             }
         }
@@ -148,10 +138,9 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         // Handle DEPART
         for(byte i = 0; i < 16; i++) {
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
-                LOG_DEBUG("Terminating established connection with remote client");
+                LOG(DEBUG, "CHP", "Terminating established connection with remote client");
                 clients_[i].stop();
-                clients_[i] = ZClient();
-                client_names_[i] = std::string();
+                clients_[i] = ZMTPClient();
                 break;
             }
         }

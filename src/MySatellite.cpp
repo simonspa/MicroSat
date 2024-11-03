@@ -8,7 +8,7 @@
  */
 
 #include "MySatellite.h"
-#include "CMDPPublisher.h"
+#include "log.h"
 
 MySatellite::MySatellite(const std::string& host_name) : Satellite(host_name) {};
 

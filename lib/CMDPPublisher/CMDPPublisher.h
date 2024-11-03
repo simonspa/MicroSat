@@ -180,27 +180,7 @@ private:
     std::string host_name_ {};
 
     // List of clients for opened connections
-    std::array<ZClient, 8> clients_;
-    std::array<bool, 8> clients_active_;
+    std::array<ZMTPClient, 8> clients_;
     std::array<std::set<std::string>, 8> subscriptions_;
     Level lowest_subscription_level_ {Level::OFF};
 };
-
-#ifndef __FILE_NAME__
-/**
- *  @brief Base name of the file without the directory
- */
-#define __FILE_NAME__ (strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILE__)
-#endif
-
-#define LOG(level, ...)                                                                                                     \
-    if(CMDPPublisher::Level::level >= CMDPPublisher::getCurrentLevel())                                                     \
-    CMDPPublisher::getInstance().log(CMDPPublisher::Level::level, __FILE_NAME__, FPSTR(__func__), __LINE__, __VA_ARGS__)
-
-#define LOGS(level, ...)                                                                                                    \
-    if(CMDPPublisher::Level::level >= CMDPPublisher::Level::LOG_LEVEL_SERIAL)                                               \
-    CMDPPublisher::getInstance().log_serial(                                                                                \
-        CMDPPublisher::Level::level, __FILE_NAME__, FPSTR(__func__), __LINE__, __VA_ARGS__)
-
-// Some comment on __func__: this resides on flash storage, so we need to access it using FPSTR(). Copying it to string is
-// cumbersome, so passing through the pointer and creating the final object directly from the __FlashStringHelper pointer.
