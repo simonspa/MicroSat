@@ -48,5 +48,4 @@ private:
 
     // List of clients for opened connections
     std::array<ZMTPClient, 16> clients_;
-    std::array<std::string, 16> client_names_;
 };

@@ -33,10 +33,7 @@ void CSCPServer::handle_connect() {
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients_[i]) {
-                LOG(DEBUG,
-                    "CSCP",
-                    "Accepted new connection from client " + std::to_string(i) + " at " +
-                        new_client.remoteIP().toString().c_str() + ":" + std::to_string(new_client.remotePort()));
+                LOG(DEBUG, "CSCP", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
                 clients_active_[i] = true;
@@ -52,7 +49,7 @@ void CSCPServer::handle_disconnect() {
     // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
         if(clients_active_[i] && !clients_[i].connected()) {
-            LOG(DEBUG, "CSCP", "Disconnecting from client " + std::to_string(i));
+            LOG(DEBUG, "CSCP", "Disconnecting from client " + clients_[i].getName());
 
             clients_[i].stop();
             clients_active_[i] = false;
@@ -89,7 +86,9 @@ bool CSCPServer::handle_messages() {
 
             // Check for SNDMORE flag
             if((msg_head.flags & 0x1) != 1) {
-                LOG(WARNING, "CSCP", "Received message header from client " + std::to_string(i) + " without SNDMORE flag");
+                LOG(WARNING,
+                    "CSCP",
+                    "Received message header from client " + clients_[i].getName() + " without SNDMORE flag");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid header frame");
                 continue;
             }
@@ -108,14 +107,16 @@ bool CSCPServer::handle_messages() {
             // Decode message header
             if(type != (int)MessageType::REQUEST) {
                 // We only handle requests - what to reply? required for ZMQ state
-                LOG(WARNING, "CSCP", "Received message verb from client " + std::to_string(i) + " that is not REQUEST type");
+                LOG(WARNING,
+                    "CSCP",
+                    "Received message verb from client " + clients_[i].getName() + " that is not REQUEST type");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid message verb, expecting REQUEST");
                 continue;
             }
 
             LOG(DEBUG,
                 "CSCP",
-                "Received CSCP REQUEST message from client " + std::to_string(i) + " with command " + command.c_str() +
+                "Received CSCP REQUEST message from client " + clients_[i].getName() + " with command " + command.c_str() +
                     ", message flags " + std::to_string(msg_verb.flags));
             print_msg(&msg_verb);
 
@@ -147,7 +148,8 @@ bool CSCPServer::handle_messages() {
                 } else {
                     LOG(WARNING,
                         "CSCP",
-                        "Received message payload via CSCP from client " + std::to_string(i) + " that cannot be decoded");
+                        "Received message payload via CSCP from client " + clients_[i].getName() +
+                            " that cannot be decoded");
                     send_reply(&clients_[i], MessageType::INCOMPLETE, "Failed to decode payload.");
                     return saw_message;
                 }

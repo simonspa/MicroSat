@@ -20,6 +20,25 @@ ZMTPClient::ZMTPClient(const ZClient& other) : ZClient(other) {
     name_ = endpoint_;
 }
 
+int ZMTPClient::connect(IPAddress ip, uint16_t port) {
+    endpoint_ = std::string(ip.toString().c_str()) + ":" + std::to_string(port);
+    return ZClient::connect(ip, port);
+}
+
+bool ZMTPClient::hasName() const {
+    return has_name_;
+}
+void ZMTPClient::setName(const std::string& name) {
+    name_ = name;
+    has_name_ = true;
+}
+const std::string& ZMTPClient::getName() const {
+    return name_;
+}
+const std::string& ZMTPClient::getEndpoint() const {
+    return endpoint_;
+}
+
 bool ZMTPSocket::begin() {
     publisher_.begin();
     return true;
@@ -34,10 +53,7 @@ ZMTPClient ZMTPSocket::query_clients() {
 }
 
 bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
-    LOG(TRACE,
-        "ZMTP",
-        "Establishing connection with client at " + std::string(client->remoteIP().toString().c_str()) + ":" +
-            std::to_string(client->remotePort()));
+    LOG(TRACE, "ZMTP", "Establishing connection with client at " + client->getEndpoint());
 
     // Send greeting (64 octets)
     static zmtp_greeting_t outgoing = {

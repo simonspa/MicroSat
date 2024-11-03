@@ -32,7 +32,7 @@ bool CHPStethoscope::update() {
                 zmtp_recv(&clients_[i], &msg_heartbeat);
                 LOG(TRACE,
                     "CHP",
-                    "Received heartbeat frame from client " + std::to_string(i) + " with flags " +
+                    "Received heartbeat frame from client " + clients_[i].getName() + " with flags " +
                         std::to_string(msg_heartbeat.flags));
                 print_msg(&msg_heartbeat);
 
@@ -49,20 +49,20 @@ bool CHPStethoscope::update() {
                     "Deserialized heartbeat message state " + std::to_string(state) + " and period " +
                         std::to_string(heartbeat_period_[i]));
 
-                if(client_names_[i].empty()) {
-                    client_names_[i] = std::string(host.c_str());
+                if(!clients_[i].hasName()) {
+                    clients_[i].setName(std::string(host.c_str()));
                 }
 
                 // We detected an ERROR state - act immediately and go to SAFE mode
                 // FIXME state codes are hardcoded...
                 if(state == 0xF0) {
-                    LOG(WARNING, "CHP", "Detected ERROR state on client " + client_names_[i]);
-                    callback_("Detected ERROR state on client " + client_names_[i]);
+                    LOG(WARNING, "CHP", "Detected ERROR state on client " + clients_[i].getName());
+                    callback_("Detected ERROR state on client " + clients_[i].getName());
                 }
 
                 LOG(DEBUG,
                     "CHP",
-                    "Received heartbeat from client " + client_names_[i] + ", last period was " +
+                    "Received heartbeat from client " + clients_[i].getName() + ", last period was " +
                         std::to_string(millis() - last_heartbeat_[i]));
                 // Otherwise update things - we might use the remote timestamp
                 // but on a microcontroller using millis() is so much easier, let's stick with this:
@@ -76,18 +76,18 @@ bool CHPStethoscope::update() {
                 lives_[i]--;
                 LOG(WARNING,
                     "CHP",
-                    "Client " + client_names_[i] + " lost a life, " + std::to_string(lives_[i]) + "remaining");
+                    "Client " + clients_[i].getName() + " lost a life, " + std::to_string(lives_[i]) + "remaining");
                 // Update last heartbeat - the missing one:
                 last_heartbeat_[i] = millis();
             }
 
             // If the remote has no lives anymore, it's gone and we should go into SAFE mode:
             if(lives_[i] <= 0) {
-                LOG(WARNING, "CHP", "Client " + client_names_[i] + " is unresponsive");
+                LOG(WARNING, "CHP", "Client " + clients_[i].getName() + " is unresponsive");
                 clients_[i].stop();
                 clients_[i] = ZMTPClient();
                 // FIXME how do we recover? We would need to reconnect?
-                callback_("Client " + client_names_[i] + " is unresponsive");
+                callback_("Client " + clients_[i].getName() + " is unresponsive");
             }
         }
     }
@@ -121,10 +121,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         msg.data[0] = 1;
         msg.size = 1;
         zmtp_send(&remote_satellite, &msg);
-        LOG(DEBUG,
-            "CHP",
-            "Subscribed to client at " + std::string(remote_satellite.remoteIP().toString().c_str()) + ":" +
-                std::to_string(remote_satellite.remotePort()));
+        LOG(DEBUG, "CHP", "Subscribed to client at " + remote_satellite.getEndpoint());
 
         // All seems fine, let's store it
         for(byte i = 0; i < 16; i++) {
@@ -145,7 +142,6 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
                 LOG(DEBUG, "CHP", "Terminating established connection with remote client");
                 clients_[i].stop();
                 clients_[i] = ZMTPClient();
-                client_names_[i] = std::string();
                 break;
             }
         }

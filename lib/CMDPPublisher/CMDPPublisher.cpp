@@ -58,11 +58,7 @@ void CMDPPublisher::handle_connect() {
                 subscriptions_[i].clear();
                 update_logging_level();
 
-                LOGS(DEBUG,
-                     "CMDP",
-                     "Accepted new connection from client " + std::to_string(i) + " at " +
-                         std::string(new_client.remoteIP().toString().c_str()) + ":" +
-                         std::to_string(new_client.remotePort()));
+                LOGS(DEBUG, "CMDP", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
                 clients_active_[i] = true;
@@ -78,7 +74,7 @@ void CMDPPublisher::handle_disconnect() {
     // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
         if(clients_active_[i] && !clients_[i].connected()) {
-            LOGS(INFO, "CMDP", "Disconnecting from client " + std::to_string(i));
+            LOGS(INFO, "CMDP", "Disconnecting from client " + clients_[i].getName());
 
             clients_[i].stop();
             clients_active_[i] = false;

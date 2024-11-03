@@ -47,11 +47,7 @@ void CHPBeater::handle_connect() {
     if(new_client) {
         for(byte i = 0; i < 16; i++) {
             if(!clients_[i]) {
-                LOG(DEBUG,
-                    "CHP",
-                    "Accepted new connection from client" + std::to_string(i) + " at " +
-                        std::string(new_client.remoteIP().toString().c_str()) + ":" +
-                        std::to_string(new_client.remotePort()));
+                LOG(DEBUG, "CHP", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
                 clients_active_[i] = true;
@@ -67,7 +63,7 @@ void CHPBeater::handle_disconnect() {
     // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 16; i++) {
         if(clients_active_[i] && !clients_[i].connected()) {
-            LOG(DEBUG, "CHP", "Disconnecting from client " + std::to_string(i));
+            LOG(DEBUG, "CHP", "Disconnecting from client " + clients_[i].getName());
 
             clients_[i].stop();
             clients_active_[i] = false;
@@ -89,7 +85,7 @@ void CHPBeater::handle_messages() {
 
             // Decode message - %d1 is subscribe, %d0 is unsubscribe
             if(msg.size == 1 && msg.data[0] == 1) {
-                LOG(DEBUG, "CHP", "Client " + std::to_string(i) + " subscribed to heartbeats");
+                LOG(DEBUG, "CHP", "Client " + clients_[i].getName() + " subscribed to heartbeats");
             }
         }
     }
@@ -121,8 +117,7 @@ void CHPBeater::send_heartbeat() {
         LOG(DEBUG,
             "CHP",
             "Sent heartbeat with state " + std::to_string((int)current_state_code_) + " period " +
-                std::to_string(heartbeat_period_) + " to client at " +
-                std::string(clients_[i].remoteIP().toString().c_str()) + ":" + std::to_string(clients_[i].remotePort()) +
+                std::to_string(heartbeat_period_) + " to client " + clients_[i].getName() +
                 ", time: " + std::to_string(last_heartbeat_sent_));
     }
 }

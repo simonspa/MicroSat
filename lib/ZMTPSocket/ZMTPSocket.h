@@ -28,12 +28,15 @@ public:
     ZMTPClient() = default;
     ZMTPClient(const ZClient& other);
 
-    void setName(const std::string& name) { name_ = name; };
-    const std::string& getName() { return name_; };
-    const std::string& getEndpoint() { return endpoint_; };
+    int connect(IPAddress ip, uint16_t port) override;
+    bool hasName() const;
+    void setName(const std::string& name);
+    const std::string& getName() const;
+    const std::string& getEndpoint() const;
 
 private:
     std::string name_ {};
+    bool has_name_ {false};
     std::string endpoint_ {};
 };
 
