@@ -33,7 +33,7 @@
 #include <WiFiUdp.h>
 
 // Prepare canonical name:
-std::string canonicalname = "microsat." + hostname;
+std::string canonicalname = "MicroSat." + hostname;
 
 // Prepare NTP client to get current time
 WiFiUDP ntpUDP;
