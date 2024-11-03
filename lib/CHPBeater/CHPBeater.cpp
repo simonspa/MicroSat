@@ -71,7 +71,7 @@ void CHPBeater::handle_disconnect() {
 void CHPBeater::handle_messages() {
 
     for(byte i = 0; i < 16; i++) {
-        if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
+        if(clients_[i].connected() && clients_[i].available()) {
 
             // Read frame:
             zmtp_msg_t msg = {0};
@@ -103,7 +103,7 @@ void CHPBeater::send_heartbeat() {
 
     for(byte i = 0; i < 16; i++) {
         // Skip if we have no client:
-        if(!clients_[i] || !clients_[i].connected()) {
+        if(!clients_[i].active() || !clients_[i].connected()) {
             continue;
         }
 

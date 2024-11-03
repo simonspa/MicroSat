@@ -84,7 +84,7 @@ void CMDPPublisher::handle_disconnect() {
 void CMDPPublisher::handle_messages() {
     // Work with any client that wants something
     for(byte i = 0; i < 8; i++) {
-        if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
+        if(clients_[i].connected() && clients_[i].available()) {
             // Read subscription message - beware, this does not have the COMMAND flag set in the message!
             zmtp_msg_t msg = {0};
             zmtp_recv(&clients_[i], &msg);
@@ -224,7 +224,7 @@ void CMDPPublisher::log(const Level level,
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:
-        if(!clients_[i] || !clients_[i].connected()) {
+        if(!clients_[i].active() || !clients_[i].connected()) {
             continue;
         }
 

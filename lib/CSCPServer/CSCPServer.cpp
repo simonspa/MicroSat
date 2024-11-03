@@ -59,7 +59,7 @@ bool CSCPServer::handle_messages() {
 
     // Work with any client that wants something
     for(byte i = 0; i < 8; i++) {
-        if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
+        if(clients_[i].connected() && clients_[i].available()) {
             saw_message = true;
 
             // Read delimiter frame:
