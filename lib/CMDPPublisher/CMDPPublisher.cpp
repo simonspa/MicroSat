@@ -182,9 +182,11 @@ void CMDPPublisher::log(const Level level,
     topic.reserve(4 + 8 + name.size() + 1);
     topic += "LOG/";
     topic += get_level_identifier(level);
+    topic += "/";
     if(!name.empty()) {
-        topic += "/";
         topic += name;
+    } else {
+        topic += "DEFAULT";
     }
 
     zmtp_msg_t msg_topic {0};
@@ -279,11 +281,13 @@ void CMDPPublisher::log_serial(const Level level,
             get_level_identifier(level).c_str());
     Serial.print(buff);
 
+    Serial.print("[");
     if(!name.empty()) {
-        Serial.print("[");
         Serial.print(name.c_str());
-        Serial.print("] ");
+    } else {
+        Serial.print("DEFAULT");
     }
+    Serial.print("] ");
     Serial.println(logmsg.c_str());
 }
 
