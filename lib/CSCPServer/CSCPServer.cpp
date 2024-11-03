@@ -12,8 +12,8 @@
 #include "Configuration.h"
 #include "CSCPServer.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
-#include <DebugLog.h>
+#include "log.h"
+
 #include <MsgPack.h>
 #include <TimeLib.h>
 
@@ -33,8 +33,10 @@ void CSCPServer::handle_connect() {
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients_[i]) {
-                LOG_INFO(
-                    "Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
+                LOG(DEBUG,
+                    "CSCP",
+                    "Accepted new connection from client " + std::to_string(i) + " at " +
+                        new_client.remoteIP().toString().c_str() + ":" + std::to_string(new_client.remotePort()));
 
                 clients_[i] = new_client;
                 clients_active_[i] = true;
@@ -50,7 +52,7 @@ void CSCPServer::handle_disconnect() {
     // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
         if(clients_active_[i] && !clients_[i].connected()) {
-            LOG_INFO("Disconnecting from client", i);
+            LOG(DEBUG, "CSCP", "Disconnecting from client " + std::to_string(i));
 
             clients_[i].stop();
             clients_active_[i] = false;
@@ -70,22 +72,24 @@ bool CSCPServer::handle_messages() {
             // Read delimiter frame:
             zmtp_msg_t msg_delimiter = {0};
             zmtp_recv(&clients_[i], &msg_delimiter);
-            LOG_TRACE("Received delimiter frame with flags", msg_delimiter.flags);
+            LOG(TRACE, "CSCP", "Received delimiter frame with flags " + std::to_string(msg_delimiter.flags));
             // Check that frame is empty and has SNDMORE flag
             if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
-                LOG_WARN("Delimiter frame from client", i, "is not empty or is missing SNDMORE flag");
+                LOG(WARNING,
+                    "CSCP",
+                    "Delimiter frame from client " + std::to_string(i) + " is not empty or is missing SNDMORE flag");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid delimiter frame");
                 continue;
             }
             // Read message header
             zmtp_msg_t msg_head = {0};
             zmtp_recv(&clients_[i], &msg_head);
-            LOG_TRACE("Received message header with flags", msg_head.flags);
+            LOG(TRACE, "CSCP", "Received message header with flags " + std::to_string(msg_head.flags));
             print_msg(&msg_head);
 
             // Check for SNDMORE flag
             if((msg_head.flags & 0x1) != 1) {
-                LOG_WARN("Received message header via CSCP from client", i, "without SNDMORE flag");
+                LOG(WARNING, "CSCP", "Received message header from client " + std::to_string(i) + " without SNDMORE flag");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid header frame");
                 continue;
             }
@@ -104,13 +108,15 @@ bool CSCPServer::handle_messages() {
             // Decode message header
             if(type != (int)MessageType::REQUEST) {
                 // We only handle requests - what to reply? required for ZMQ state
-                LOG_WARN("Received message verb via CSCP from client", i, "that is not REQUEST type");
+                LOG(WARNING, "CSCP", "Received message verb from client " + std::to_string(i) + " that is not REQUEST type");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid message verb, expecting REQUEST");
                 continue;
             }
 
-            LOG_DEBUG(
-                "Received CSCP REQUEST message from client", i, "with command", command, "message flags", msg_verb.flags);
+            LOG(DEBUG,
+                "CSCP",
+                "Received CSCP REQUEST message from client " + std::to_string(i) + " with command " + command.c_str() +
+                    ", message flags " + std::to_string(msg_verb.flags));
             print_msg(&msg_verb);
 
             // Transform to lower-case:
@@ -119,7 +125,7 @@ bool CSCPServer::handle_messages() {
             // Check SNDMORE flag:
             Payload payload {};
             if((msg_verb.flags & 0x1) == 1) {
-                LOG_DEBUG("Message has payload:");
+                LOG(TRACE, "CSCP", "Message has payload:");
                 zmtp_msg_t msg_payload = {0};
                 zmtp_recv(&clients_[i], &msg_payload);
                 print_msg(&msg_payload);
@@ -129,17 +135,19 @@ bool CSCPServer::handle_messages() {
                 if(unpacker.isMap()) {
                     Dictionary dict;
                     if(unpacker.deserialize(dict)) {
-                        LOG_DEBUG("Received payload with", dict.size(), "items");
+                        LOG(DEBUG, "CSCP", "Received payload dictionary with " + std::to_string(dict.size()) + "items");
                         payload = dict;
                     }
                 } else if(unpacker.isStr()) {
                     MsgPack::str_t run;
                     if(unpacker.deserialize(run)) {
-                        LOG_DEBUG("Received integer as payload");
+                        LOG(DEBUG, "CSCP", "Received string as payload");
                         payload = std::string(run.c_str());
                     }
                 } else {
-                    LOG_WARN("Received message payload via CSCP from client", i, "that cannot be decoded");
+                    LOG(WARNING,
+                        "CSCP",
+                        "Received message payload via CSCP from client " + std::to_string(i) + " that cannot be decoded");
                     send_reply(&clients_[i], MessageType::INCOMPLETE, "Failed to decode payload.");
                     return saw_message;
                 }
@@ -178,9 +186,7 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
     verb_packer.serialize((int)type, reply.c_str());
     memcpy(msg_verb.data, verb_packer.data(), verb_packer.size());
     msg_verb.size = verb_packer.size();
-    LOG_TRACE("Prepared:", msg_verb.data);
     if(payload.has_value()) {
-        LOG_DEBUG("This message has payload");
         msg_verb.flags = '\x1'; // SNDMORE
     }
     print_msg(&msg_verb);
@@ -207,7 +213,7 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
     } else if(std::holds_alternative<std::string>(payload_val)) {
         payload_packer.serialize(std::get<std::string>(payload_val).c_str());
     } else {
-        LOG_WARN("Could not serialize payload");
+        LOG(WARNING, "CSCP", "Could not serialize payload");
     }
     memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
     msg_payload.size = payload_packer.size();
