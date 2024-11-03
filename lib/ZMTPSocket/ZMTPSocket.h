@@ -63,6 +63,10 @@ protected:
                 free(data);
             }
         }
+
+        void recv(ZMTPClient* client);
+        void send(ZMTPClient* client);
+
         byte flags {0};
         size_t size {0};
         char* data {nullptr};
@@ -88,11 +92,6 @@ protected:
     ZMTPClient query_clients();
 
     bool perform_handshake(ZMTPClient* client);
-
-    // Helper to receive ZMQ messages. First reads the message length and then accordingly many bytes
-    static void zmtp_recv(ZMTPClient* client, ZMTPFrame* msg);
-    // Helper to send ZMQ messages
-    static void zmtp_send(ZMTPClient* client, ZMTPFrame* msg);
 
     // Print bytes from buffer verbatim
     static void print_bytes(int bytes, const char* buf);

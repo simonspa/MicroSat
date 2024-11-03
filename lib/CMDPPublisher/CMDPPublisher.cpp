@@ -87,7 +87,7 @@ void CMDPPublisher::handle_messages() {
         if(clients_[i].connected() && clients_[i].available()) {
             // Read subscription message - beware, this does not have the COMMAND flag set in the message!
             ZMTPFrame msg;
-            zmtp_recv(&clients_[i], &msg);
+            msg.recv(&clients_[i]);
             LOG(TRACE, "CMDP", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
@@ -227,9 +227,9 @@ void CMDPPublisher::log(const Level level,
         }
 
         // Send multimessage to this peer:
-        zmtp_send(&clients_[i], &msg_topic);
-        zmtp_send(&clients_[i], &msg_header);
-        zmtp_send(&clients_[i], &msg_payload);
+        msg_topic.send(&clients_[i]);
+        msg_header.send(&clients_[i]);
+        msg_payload.send(&clients_[i]);
     }
 }
 

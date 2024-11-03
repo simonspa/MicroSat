@@ -75,7 +75,7 @@ void CHPBeater::handle_messages() {
 
             // Read frame:
             ZMTPFrame msg = {0};
-            zmtp_recv(&clients_[i], &msg);
+            msg.recv(&clients_[i]);
             LOG(TRACE, "CHP", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
@@ -106,7 +106,7 @@ void CHPBeater::send_heartbeat() {
         }
 
         // Send message to this peer:
-        zmtp_send(&clients_[i], &msg_heartbeat);
+        msg_heartbeat.send(&clients_[i]);
 
         LOG(DEBUG,
             "CHP",

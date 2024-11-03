@@ -82,10 +82,10 @@ bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
     handshake.greedy = true;
     memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00", 21);
     append_outgoing_socket_type(handshake.data + 21);
-    zmtp_send(client, &handshake);
+    handshake.send(client);
 
     // Read handshake from subscriber
-    zmtp_recv(client, &handshake);
+    handshake.recv(client);
     print_msg(&handshake);
     // Incoming message content:
     // command size (5) and command ("READY")
@@ -128,49 +128,50 @@ void ZMTPSocket::append_outgoing_socket_type(void* data) {
     }
 }
 
-void ZMTPSocket::zmtp_recv(ZMTPClient* client, ZMTPFrame* msg) {
+void ZMTPSocket::ZMTPFrame::recv(ZMTPClient* client) {
     // Read flags
-    client->readBytes(&msg->flags, 1);
+    client->readBytes(&this->flags, 1);
 
     // Read size
-    if(msg->flags & 0x2) {
+    if(this->flags & 0x2) {
+        // FIXME
     } else {
-        uint8_t size;
-        client->readBytes(&size, 1);
-        msg->size = size;
+        uint8_t sz;
+        client->readBytes(&sz, 1);
+        this->size = sz;
     }
 
-    msg->data = (char*)malloc(sizeof(char) * msg->size);
-    msg->greedy = true;
-    client->readBytes(msg->data, msg->size);
+    this->data = (char*)malloc(sizeof(char) * this->size);
+    this->greedy = true;
+    client->readBytes(this->data, this->size);
 }
 
-void ZMTPSocket::zmtp_send(ZMTPClient* client, ZMTPFrame* msg) {
+void ZMTPSocket::ZMTPFrame::send(ZMTPClient* client) {
     // Write flags
-    client->write(&msg->flags, 1);
+    client->write(&this->flags, 1);
 
     // Send size:
-    if(msg->size <= 255) {
-        auto size = static_cast<uint8_t>(msg->size);
-        client->write(&size, 1);
+    if(this->size <= 255) {
+        auto sz = static_cast<uint8_t>(this->size);
+        client->write(&sz, 1);
     } else {
         byte buffer[8];
-        buffer[0] = msg->size >> 56;
-        buffer[1] = msg->size >> 48;
-        buffer[2] = msg->size >> 40;
-        buffer[3] = msg->size >> 32;
-        buffer[4] = msg->size >> 24;
-        buffer[5] = msg->size >> 16;
-        buffer[6] = msg->size >> 8;
-        buffer[7] = msg->size;
+        buffer[0] = this->size >> 56;
+        buffer[1] = this->size >> 48;
+        buffer[2] = this->size >> 40;
+        buffer[3] = this->size >> 32;
+        buffer[4] = this->size >> 24;
+        buffer[5] = this->size >> 16;
+        buffer[6] = this->size >> 8;
+        buffer[7] = this->size;
         client->write(buffer, 8);
     }
 
     // Write data
-    client->write(msg->data, msg->size);
+    client->write(this->data, this->size);
 
     // Flush as soon as there is no SNDMORE flag
-    if(!(msg->flags & 0x1)) {
+    if(!(this->flags & 0x1)) {
         client->flush();
     }
 }

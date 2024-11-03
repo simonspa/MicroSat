@@ -64,7 +64,7 @@ bool CSCPServer::handle_messages() {
 
             // Read delimiter frame:
             ZMTPFrame msg_delimiter;
-            zmtp_recv(&clients_[i], &msg_delimiter);
+            msg_delimiter.recv(&clients_[i]);
             LOG(TRACE, "CSCP", "Received delimiter frame with flags " + std::to_string(msg_delimiter.flags));
             // Check that frame is empty and has SNDMORE flag
             if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
@@ -76,7 +76,7 @@ bool CSCPServer::handle_messages() {
             }
             // Read message header
             ZMTPFrame msg_head;
-            zmtp_recv(&clients_[i], &msg_head);
+            msg_head.recv(&clients_[i]);
             LOG(TRACE, "CSCP", "Received message header with flags " + std::to_string(msg_head.flags));
             print_msg(&msg_head);
 
@@ -91,7 +91,7 @@ bool CSCPServer::handle_messages() {
 
             // Read message verb and unpack it
             ZMTPFrame msg_verb;
-            zmtp_recv(&clients_[i], &msg_verb);
+            msg_verb.recv(&clients_[i]);
 
             MsgPack::Unpacker unpacker;
 
@@ -124,7 +124,7 @@ bool CSCPServer::handle_messages() {
             if((msg_verb.flags & 0x1) == 1) {
                 LOG(TRACE, "CSCP", "Message has payload:");
                 ZMTPFrame msg_payload;
-                zmtp_recv(&clients_[i], &msg_payload);
+                msg_payload.recv(&clients_[i]);
                 print_msg(&msg_payload);
 
                 // Let's decode the payload:
@@ -184,9 +184,9 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     print_msg(&msg_verb);
 
     // Send multimessage to this peer:
-    zmtp_send(client, &empty);
-    zmtp_send(client, &msg_header);
-    zmtp_send(client, &msg_verb);
+    empty.send(client);
+    msg_header.send(client);
+    msg_verb.send(client);
 
     // Fourth frame: payload
     if(!payload.has_value()) {
@@ -208,5 +208,5 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     }
 
     ZMTPFrame msg_payload {0, payload_packer.size(), (const char*)payload_packer.data()};
-    zmtp_send(client, &msg_payload);
+    msg_payload.send(client);
 }
