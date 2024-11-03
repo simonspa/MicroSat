@@ -56,7 +56,7 @@ void CSCPServer::handle_disconnect() {
 
             clients_[i].stop();
             clients_active_[i] = false;
-            clients_[i] = ZClient();
+            clients_[i] = ZMTPClient();
         }
     }
 }
@@ -162,7 +162,7 @@ bool CSCPServer::handle_messages() {
 }
 
 // FIXME copies currently :/
-void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply, std::optional<Payload> payload) {
+void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string reply, std::optional<Payload> payload) {
 
     // First frame: empty delimiter
     zmtp_msg_t empty {0};

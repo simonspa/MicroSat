@@ -65,6 +65,6 @@ private:
     long unsigned int heartbeat_period_ {10000};
 
     // List of clients for opened connections
-    std::array<ZClient, 16> clients_;
+    std::array<ZMTPClient, 16> clients_;
     std::array<bool, 16> clients_active_;
 };

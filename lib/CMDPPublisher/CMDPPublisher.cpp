@@ -83,7 +83,7 @@ void CMDPPublisher::handle_disconnect() {
             clients_[i].stop();
             clients_active_[i] = false;
             subscriptions_[i].clear();
-            clients_[i] = ZClient();
+            clients_[i] = ZMTPClient();
             update_logging_level();
         }
     }

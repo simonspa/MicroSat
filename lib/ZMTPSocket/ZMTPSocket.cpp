@@ -13,20 +13,27 @@
 
 #include <cstring>
 
+ZMTPClient::ZMTPClient(const ZClient& other) : ZClient(other) {
+    endpoint_ = std::string(remoteIP().toString().c_str()) + ":" + std::to_string(remotePort());
+
+    // Name defaults to endpoint until it is set explicitly:
+    name_ = endpoint_;
+}
+
 bool ZMTPSocket::begin() {
     publisher_.begin();
     return true;
 }
 
-ZClient ZMTPSocket::query_clients() {
-    ZClient new_client = publisher_.accept();
+ZMTPClient ZMTPSocket::query_clients() {
+    ZMTPClient new_client = publisher_.accept();
     if(new_client && perform_handshake(&new_client)) {
         return new_client;
     }
     return {};
 }
 
-bool ZMTPSocket::perform_handshake(ZClient* client) {
+bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
     LOG(TRACE,
         "ZMTP",
         "Establishing connection with client at " + std::string(client->remoteIP().toString().c_str()) + ":" +
@@ -129,12 +136,12 @@ void ZMTPSocket::append_outgoing_socket_type(void* data) {
     }
 }
 
-void ZMTPSocket::zmtp_recv(ZClient* client, zmtp_msg_t* msg) {
+void ZMTPSocket::zmtp_recv(ZMTPClient* client, zmtp_msg_t* msg) {
     client->readBytes((byte*)msg, 2);
     client->readBytes(msg->data, msg->size);
 }
 
-void ZMTPSocket::zmtp_send(ZClient* client, zmtp_msg_t* msg) {
+void ZMTPSocket::zmtp_send(ZMTPClient* client, zmtp_msg_t* msg) {
     client->write((byte*)msg, msg->size + 2);
 
     // Flush as soon as there is no SNDMORE flag

@@ -71,7 +71,7 @@ void CHPBeater::handle_disconnect() {
 
             clients_[i].stop();
             clients_active_[i] = false;
-            clients_[i] = ZClient();
+            clients_[i] = ZMTPClient();
         }
     }
 }

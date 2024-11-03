@@ -85,7 +85,7 @@ bool CHPStethoscope::update() {
             if(lives_[i] <= 0) {
                 LOG(WARNING, "CHP", "Client " + client_names_[i] + " is unresponsive");
                 clients_[i].stop();
-                clients_[i] = ZClient();
+                clients_[i] = ZMTPClient();
                 // FIXME how do we recover? We would need to reconnect?
                 callback_("Client " + client_names_[i] + " is unresponsive");
             }
@@ -109,7 +109,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         }
 
         // Let's try to handshake:
-        ZClient remote_satellite;
+        ZMTPClient remote_satellite;
         remote_satellite.connect(addr, port);
         if(!perform_handshake(&remote_satellite)) {
             LOG(DEBUG, "CHP", "Handshake with remote client unsuccessful");
@@ -144,7 +144,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
                 LOG(DEBUG, "CHP", "Terminating established connection with remote client");
                 clients_[i].stop();
-                clients_[i] = ZClient();
+                clients_[i] = ZMTPClient();
                 client_names_[i] = std::string();
                 break;
             }
