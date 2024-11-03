@@ -8,7 +8,7 @@
  */
 
 #include "Satellite.h"
-#include "CMDPPublisher.h"
+#include "log.h"
 
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
 #include <DebugLog.h>

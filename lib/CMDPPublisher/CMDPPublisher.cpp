@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "CMDPPublisher.h"
+#include "log.h"
 
 #define DEBUGLOG_DEFAULT_LOG_LEVEL_TRACE
 #include <DebugLog.h>

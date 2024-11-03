@@ -25,6 +25,8 @@
 
 #include <TimeLib.h>
 
+#include <log.h>
+
 #include <CHIRPManager.h>
 #include <CMDPPublisher.h>
 #include <MySatellite.h>
@@ -53,11 +55,11 @@ void setup() {
     Serial.begin(115200);
 
     Serial.println();
-    LOG_INFO("Connecting to ", wifi_ssid);
+    LOGS(INFO, "Connecting to " + wifi_ssid);
 
     // Connecting to WiFi
     WiFi.setHostname(canonicalname.c_str());
-    WiFi.begin(wifi_ssid, wifi_password);
+    WiFi.begin(wifi_ssid.c_str(), wifi_password);
 
     while(WiFi.status() != WL_CONNECTED) {
         delay(500);
@@ -84,11 +86,13 @@ void setup() {
     chirper.RegisterService(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatPort());
     chirper.RegisterCallback(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatCallback());
 
-    LOG_INFO("Connected to WiFi network", wifi_ssid);
-    LOG_INFO("To connect, send a CHIRP request beacon to obtain the endpoint information");
-    LOG_INFO("Alternatively, connect directly to ", WiFi.localIP(), "with the following ports:");
-    LOG_INFO("CMDP:", CMDPPublisher::getPort());
-    LOG_INFO("CSCP:", satellite.getCommandPort());
+    const auto ipaddress = std::string(WiFi.localIP().toString().c_str());
+    LOGS(INFO, "Connected to WiFi network" + wifi_ssid);
+    LOGS(INFO, "To connect, send a CHIRP request beacon to obtain the endpoint information");
+    LOGS(INFO, "Alternatively, connect directly to " + ipaddress + "with the following ports:");
+    LOGS(INFO, "CMDP:" + CMDPPublisher::getPort());
+    LOGS(INFO, "CSCP:" + satellite.getCommandPort());
+    LOGS(INFO, "CHP:" + satellite.getHeartbeatPort());
 }
 
 void loop() {
