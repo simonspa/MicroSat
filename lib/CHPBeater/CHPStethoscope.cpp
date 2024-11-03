@@ -22,10 +22,10 @@ bool CHPStethoscope::update() {
 
     // Loop over all clients
     for(byte i = 0; i < 16; i++) {
-        if(clients_[i]) {
+        if(clients_[i].active()) {
 
             // Check for pending heartbeats and update
-            if(clients_[i] && clients_[i].connected() && clients_[i].available()) {
+            if(clients_[i].connected() && clients_[i].available()) {
 
                 // Read heartbeat message
                 zmtp_msg_t msg_heartbeat = {0};
@@ -74,20 +74,19 @@ bool CHPStethoscope::update() {
             // FIXME millis rollover!
             if((millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
                 lives_[i]--;
-                LOG(WARNING,
+                LOG(DEBUG,
                     "CHP",
-                    "Client " + clients_[i].getName() + " lost a life, " + std::to_string(lives_[i]) + "remaining");
+                    "Missed heartbeat from " + clients_[i].getName() + ", reduced lives to " + std::to_string(lives_[i]));
                 // Update last heartbeat - the missing one:
                 last_heartbeat_[i] = millis();
             }
 
             // If the remote has no lives anymore, it's gone and we should go into SAFE mode:
             if(lives_[i] <= 0) {
-                LOG(WARNING, "CHP", "Client " + clients_[i].getName() + " is unresponsive");
+                LOG(DEBUG, "CHP", "Missed heartbeats from " + clients_[i].getName() + ", no lives left");
                 clients_[i].stop();
                 clients_[i] = ZMTPClient();
-                // FIXME how do we recover? We would need to reconnect?
-                callback_("Client " + clients_[i].getName() + " is unresponsive");
+                callback_("No signs of life detected anymore from " + clients_[i].getName());
             }
         }
     }
@@ -97,7 +96,7 @@ bool CHPStethoscope::update() {
 void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t port) {
     LOG(DEBUG,
         "CHP",
-        "Processing heartbeat callback, message type" + std::string(depart ? "DEPART" : "OFFER") + ", client " +
+        "Processing heartbeat callback, message type " + std::string(depart ? "DEPART" : "OFFER") + ", client " +
             std::string(addr.toString().c_str()) + ":" + std::to_string(port));
     if(!depart) {
         // Check if we have this client already:

@@ -39,6 +39,12 @@ public:
      */
     bool disconnected();
 
+    /**
+     * \brief Helper to indicate whether this socket has ever been active
+     * \return True if this socket has or had a connection, false otherwise
+     */
+    bool active() const;
+
     bool hasName() const;
     void setName(const std::string& name);
     const std::string& getName() const;

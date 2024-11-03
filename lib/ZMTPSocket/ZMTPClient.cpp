@@ -29,6 +29,10 @@ bool ZMTPClient::disconnected() {
     return active_ && !connected();
 }
 
+bool ZMTPClient::active() const {
+    return active_;
+}
+
 bool ZMTPClient::hasName() const {
     return has_name_;
 }
