@@ -13,9 +13,11 @@
 
 #if defined(ESP8266)
 #include <ArduinoWiFiServer.h>
+#include <ESP8266WiFi.h>
 using ZServer = ArduinoWiFiServer;
 using ZClient = WiFiClient;
 #elif defined(ESP32)
+#include <WiFi.h>
 #include <WiFiServer.h>
 using ZServer = WiFiServer;
 using ZClient = WiFiClient;

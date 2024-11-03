@@ -87,6 +87,9 @@ bool Satellite::update() {
 
     // Update the FSM state, i.e. execute the on_state method
     fsm_.update();
+
+    // Update log subscriptions etc
+    retval |= CMDPPublisher::update();
     return retval;
 }
 

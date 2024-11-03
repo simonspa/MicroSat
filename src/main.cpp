@@ -98,7 +98,4 @@ void loop() {
 
     // Run satellite & state machine
     satellite.update();
-
-    // Update log subscriptions etc
-    CMDPPublisher::update();
 }
