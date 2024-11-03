@@ -180,6 +180,7 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
     msg_verb.size = verb_packer.size();
     LOG_TRACE("Prepared:", msg_verb.data);
     if(payload.has_value()) {
+        LOG_DEBUG("This message has payload");
         msg_verb.flags = '\x1'; // SNDMORE
     }
     print_msg(&msg_verb);
@@ -205,6 +206,8 @@ void CSCPServer::send_reply(ZClient* client, MessageType type, std::string reply
         pack_value_msgpack(payload_packer, std::get<Value>(payload_val));
     } else if(std::holds_alternative<std::string>(payload_val)) {
         payload_packer.serialize(std::get<std::string>(payload_val).c_str());
+    } else {
+        LOG_WARN("Could not serialize payload");
     }
     memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
     msg_payload.size = payload_packer.size();

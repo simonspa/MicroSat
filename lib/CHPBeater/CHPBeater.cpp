@@ -26,6 +26,7 @@ bool CHPBeater::update() {
 
     // Check if we need to send a heartbeat just now - send one every half period to be safe:
     if((millis() - last_heartbeat_sent_) < heartbeat_period_ / 2) {
+        LOG_TRACE("No new heartbeat required yet.");
         return false;
     }
     // FIXME handle millis() rollover!
@@ -128,6 +129,8 @@ void CHPBeater::send_heartbeat() {
                   "to client at",
                   clients_[i].remoteIP(),
                   ":",
-                  clients_[i].remotePort());
+                  clients_[i].remotePort(),
+                  "time:",
+                  last_heartbeat_sent_);
     }
 }
