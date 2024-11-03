@@ -27,6 +27,48 @@ public:
     uint16_t getPort() { return port_; }
 
 protected:
+    //  ZMTP Frame
+    // Flags are: SNDMORE (bit 0), LONG (bit 1) and COMMAND (bit 2), the rest must be zero
+    class ZMTPFrame {
+    public:
+        enum class Flags : uint8_t {
+            SNDMORE = 0x1,
+            LONG = 0x2,
+            COMMAND = 0x4,
+        };
+
+        ZMTPFrame(byte f, size_t s, const char* ptr) : flags(f), size(s), data((char*)ptr), greedy(!ptr) {
+            // Set correct size flag:
+            if(size > 255) {
+                flags |= (uint8_t)Flags::LONG;
+            }
+        }
+
+        ZMTPFrame(byte f, size_t s = 0) : flags(f), size(s) {
+            // Set correct size flag:
+            if(size > 255) {
+                flags |= (uint8_t)Flags::LONG;
+            }
+            // if we have non-zero size, let's allocate memory:
+            if(size > 0) {
+                greedy = true;
+                data = (char*)malloc(sizeof(char) * size);
+            }
+        }
+
+        ZMTPFrame() = default;
+
+        ~ZMTPFrame() {
+            if(greedy) {
+                free(data);
+            }
+        }
+        byte flags {0};
+        size_t size {0};
+        char* data {nullptr};
+        bool greedy {false};
+    };
+
     /**
      * \brief Constructor which takes a defined port to listen for messages on
      *
@@ -47,23 +89,15 @@ protected:
 
     bool perform_handshake(ZMTPClient* client);
 
-    //  ZMTP 2.0 or 3.0 short frame
-    // Flags are: SNDMORE (bit 0), LONG (bit 1) and COMMAND (bit 2), the rest must be zero
-    typedef struct {
-        byte flags;
-        byte size;
-        char data[255];
-    } zmtp_msg_t;
-
     // Helper to receive ZMQ messages. First reads the message length and then accordingly many bytes
-    static void zmtp_recv(ZMTPClient* client, zmtp_msg_t* msg);
+    static void zmtp_recv(ZMTPClient* client, ZMTPFrame* msg);
     // Helper to send ZMQ messages
-    static void zmtp_send(ZMTPClient* client, zmtp_msg_t* msg);
+    static void zmtp_send(ZMTPClient* client, ZMTPFrame* msg);
 
     // Print bytes from buffer verbatim
-    static void print_bytes(int bytes, char* buf);
+    static void print_bytes(int bytes, const char* buf);
     // Print content of ZMQ message as bytes verbatim
-    static void print_msg(zmtp_msg_t* msg);
+    static void print_msg(ZMTPFrame* msg);
 
 private:
     //  ZMTP 3.0 greeting (64 bytes)

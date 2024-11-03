@@ -68,7 +68,7 @@ bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
 
     // Do NULL security handshake (0x4 for command, size 25)
     // clang-format off
-    zmtp_msg_t handshake = {
+    ZMTPFrame handshake = {
         .flags = 0x4,
         .size = 25
     };
@@ -78,6 +78,8 @@ bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
     // command size (5) and command ("READY")
     // property size (11) and property ("Socket-Type")
     // filler (3x 0), value size (3) and value (e.g. "PUB")
+    handshake.data = (char*)malloc(sizeof(char) * handshake.size);
+    handshake.greedy = true;
     memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00", 21);
     append_outgoing_socket_type(handshake.data + 21);
     zmtp_send(client, &handshake);
@@ -126,13 +128,46 @@ void ZMTPSocket::append_outgoing_socket_type(void* data) {
     }
 }
 
-void ZMTPSocket::zmtp_recv(ZMTPClient* client, zmtp_msg_t* msg) {
-    client->readBytes((byte*)msg, 2);
+void ZMTPSocket::zmtp_recv(ZMTPClient* client, ZMTPFrame* msg) {
+    // Read flags
+    client->readBytes(&msg->flags, 1);
+
+    // Read size
+    if(msg->flags & 0x2) {
+    } else {
+        uint8_t size;
+        client->readBytes(&size, 1);
+        msg->size = size;
+    }
+
+    msg->data = (char*)malloc(sizeof(char) * msg->size);
+    msg->greedy = true;
     client->readBytes(msg->data, msg->size);
 }
 
-void ZMTPSocket::zmtp_send(ZMTPClient* client, zmtp_msg_t* msg) {
-    client->write((byte*)msg, msg->size + 2);
+void ZMTPSocket::zmtp_send(ZMTPClient* client, ZMTPFrame* msg) {
+    // Write flags
+    client->write(&msg->flags, 1);
+
+    // Send size:
+    if(msg->size <= 255) {
+        auto size = static_cast<uint8_t>(msg->size);
+        client->write(&size, 1);
+    } else {
+        byte buffer[8];
+        buffer[0] = msg->size >> 56;
+        buffer[1] = msg->size >> 48;
+        buffer[2] = msg->size >> 40;
+        buffer[3] = msg->size >> 32;
+        buffer[4] = msg->size >> 24;
+        buffer[5] = msg->size >> 16;
+        buffer[6] = msg->size >> 8;
+        buffer[7] = msg->size;
+        client->write(buffer, 8);
+    }
+
+    // Write data
+    client->write(msg->data, msg->size);
 
     // Flush as soon as there is no SNDMORE flag
     if(!(msg->flags & 0x1)) {
@@ -140,7 +175,7 @@ void ZMTPSocket::zmtp_send(ZMTPClient* client, zmtp_msg_t* msg) {
     }
 }
 
-void ZMTPSocket::print_bytes(int bytes, char* buf) {
+void ZMTPSocket::print_bytes(int bytes, const char* buf) {
     if(bytes) {
         char* line = new char[3 * bytes + 6];
         sprintf(line, "[%02d] ", bytes);
@@ -152,6 +187,6 @@ void ZMTPSocket::print_bytes(int bytes, char* buf) {
     }
 }
 
-void ZMTPSocket::print_msg(zmtp_msg_t* msg) {
+void ZMTPSocket::print_msg(ZMTPFrame* msg) {
     print_bytes(msg->size, msg->data);
 }

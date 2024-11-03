@@ -86,7 +86,7 @@ void CMDPPublisher::handle_messages() {
     for(byte i = 0; i < 8; i++) {
         if(clients_[i].connected() && clients_[i].available()) {
             // Read subscription message - beware, this does not have the COMMAND flag set in the message!
-            zmtp_msg_t msg = {0};
+            ZMTPFrame msg;
             zmtp_recv(&clients_[i], &msg);
             LOG(TRACE, "CMDP", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
@@ -180,14 +180,9 @@ void CMDPPublisher::log(const Level level,
     } else {
         topic += "DEFAULT";
     }
-
-    zmtp_msg_t msg_topic {0};
-    strcpy(msg_topic.data, topic.c_str());
-    msg_topic.size = topic.size();
-    msg_topic.flags = '\x1'; // SNDMORE
+    ZMTPFrame msg_topic {'\x1', topic.size(), topic.c_str()};
 
     // Second frame: header, msgpack
-    zmtp_msg_t msg_header {0};
     MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
 
     // serialize to msgpack
@@ -213,14 +208,10 @@ void CMDPPublisher::log(const Level level,
         // clang-format on
         header_packer.serialize(CMDP_IDENTIFIER, host_name_.c_str(), timestamp, payload);
     }
-    memcpy(msg_header.data, header_packer.data(), header_packer.size());
-    msg_header.size = header_packer.size();
-    msg_header.flags = '\x1'; // SNDMORE
+    ZMTPFrame msg_header {'\x1', header_packer.size(), (const char*)header_packer.data()};
 
     // Third frame: message
-    zmtp_msg_t msg_payload {0};
-    strcpy(msg_payload.data, logmsg.c_str());
-    msg_payload.size = logmsg.size();
+    ZMTPFrame msg_payload {0, logmsg.size(), logmsg.c_str()};
 
     for(byte i = 0; i < 8; i++) {
         // Skip if we have no client:

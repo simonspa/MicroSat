@@ -63,7 +63,7 @@ bool CSCPServer::handle_messages() {
             saw_message = true;
 
             // Read delimiter frame:
-            zmtp_msg_t msg_delimiter = {0};
+            ZMTPFrame msg_delimiter;
             zmtp_recv(&clients_[i], &msg_delimiter);
             LOG(TRACE, "CSCP", "Received delimiter frame with flags " + std::to_string(msg_delimiter.flags));
             // Check that frame is empty and has SNDMORE flag
@@ -75,7 +75,7 @@ bool CSCPServer::handle_messages() {
                 continue;
             }
             // Read message header
-            zmtp_msg_t msg_head = {0};
+            ZMTPFrame msg_head;
             zmtp_recv(&clients_[i], &msg_head);
             LOG(TRACE, "CSCP", "Received message header with flags " + std::to_string(msg_head.flags));
             print_msg(&msg_head);
@@ -90,7 +90,7 @@ bool CSCPServer::handle_messages() {
             }
 
             // Read message verb and unpack it
-            zmtp_msg_t msg_verb = {0};
+            ZMTPFrame msg_verb;
             zmtp_recv(&clients_[i], &msg_verb);
 
             MsgPack::Unpacker unpacker;
@@ -123,7 +123,7 @@ bool CSCPServer::handle_messages() {
             Payload payload {};
             if((msg_verb.flags & 0x1) == 1) {
                 LOG(TRACE, "CSCP", "Message has payload:");
-                zmtp_msg_t msg_payload = {0};
+                ZMTPFrame msg_payload;
                 zmtp_recv(&clients_[i], &msg_payload);
                 print_msg(&msg_payload);
 
@@ -163,27 +163,21 @@ bool CSCPServer::handle_messages() {
 void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string reply, std::optional<Payload> payload) {
 
     // First frame: empty delimiter
-    zmtp_msg_t empty {0};
-    empty.flags = '\x1'; // SNDMORE
+    ZMTPFrame empty {'\x1'}; // SNDMORE
 
     // Second frame: header, msgpack
-    zmtp_msg_t msg_header {0};
     MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
 
     // serialize to msgpack
     MsgPack::Packer header_packer;
     header_packer.serialize(
         CSCP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {});
-    memcpy(msg_header.data, header_packer.data(), header_packer.size());
-    msg_header.size = header_packer.size();
-    msg_header.flags = '\x1'; // SNDMORE
+    ZMTPFrame msg_header {'\x1', header_packer.size(), (const char*)header_packer.data()};
 
     // Third frame: verb
-    zmtp_msg_t msg_verb {0};
     MsgPack::Packer verb_packer;
     verb_packer.serialize((int)type, reply.c_str());
-    memcpy(msg_verb.data, verb_packer.data(), verb_packer.size());
-    msg_verb.size = verb_packer.size();
+    ZMTPFrame msg_verb {0, verb_packer.size(), (const char*)verb_packer.data()};
     if(payload.has_value()) {
         msg_verb.flags = '\x1'; // SNDMORE
     }
@@ -200,7 +194,6 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     }
 
     const auto payload_val = payload.value();
-    zmtp_msg_t msg_payload {0};
     MsgPack::Packer payload_packer;
     if(std::holds_alternative<Dictionary>(payload_val)) {
         payload_packer.serialize(std::get<Dictionary>(payload_val));
@@ -213,7 +206,7 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     } else {
         LOG(WARNING, "CSCP", "Could not serialize payload");
     }
-    memcpy(msg_payload.data, payload_packer.data(), payload_packer.size());
-    msg_payload.size = payload_packer.size();
+
+    ZMTPFrame msg_payload {0, payload_packer.size(), (const char*)payload_packer.data()};
     zmtp_send(client, &msg_payload);
 }

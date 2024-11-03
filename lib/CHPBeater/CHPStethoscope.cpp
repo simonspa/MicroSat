@@ -28,7 +28,7 @@ bool CHPStethoscope::update() {
             if(clients_[i].connected() && clients_[i].available()) {
 
                 // Read heartbeat message
-                zmtp_msg_t msg_heartbeat = {0};
+                ZMTPFrame msg_heartbeat = {0};
                 zmtp_recv(&clients_[i], &msg_heartbeat);
                 LOG(TRACE,
                     "CHP",
@@ -116,9 +116,8 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         }
 
         // Let's subscribe to heartbeats (empty topic):
-        zmtp_msg_t msg = {0};
+        ZMTPFrame msg = {0, 1};
         msg.data[0] = 1;
-        msg.size = 1;
         zmtp_send(&remote_satellite, &msg);
         LOG(DEBUG, "CHP", "Subscribed to client at " + remote_satellite.getEndpoint());
 
