@@ -36,7 +36,6 @@ void CSCPServer::handle_connect() {
                 LOG(DEBUG, "CSCP", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
-                clients_active_[i] = true;
                 break;
             }
         }
@@ -45,14 +44,11 @@ void CSCPServer::handle_connect() {
 
 void CSCPServer::handle_disconnect() {
     // Stop any clients which disconnect
-    // Unfortunately they seem to just vanish without requiring an explicit stopping. So we need another means to detect if
-    // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
-        if(clients_active_[i] && !clients_[i].connected()) {
+        if(clients_[i].disconnected()) {
             LOG(DEBUG, "CSCP", "Disconnecting from client " + clients_[i].getName());
 
             clients_[i].stop();
-            clients_active_[i] = false;
             clients_[i] = ZMTPClient();
         }
     }

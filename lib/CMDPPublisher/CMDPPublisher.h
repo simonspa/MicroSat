@@ -181,7 +181,6 @@ private:
 
     // List of clients for opened connections
     std::array<ZMTPClient, 8> clients_;
-    std::array<bool, 8> clients_active_;
     std::array<std::set<std::string>, 8> subscriptions_;
     Level lowest_subscription_level_ {Level::OFF};
 };

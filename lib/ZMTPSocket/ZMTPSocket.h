@@ -29,12 +29,23 @@ public:
     ZMTPClient(const ZClient& other);
 
     int connect(IPAddress ip, uint16_t port) override;
+
+    /**
+     * \brief Helper to check if this client used to be active but has disconnected meanwhile
+     * \details Unfortunately clients seem to vanish without requiring an explicit stopping. This means we need another way
+     *          to detect if the client has actively disconnected. We use an explicit active flag to keep track of its
+     *          previous state and compare it to the current connection status
+     * \return True if this client has disconnected
+     */
+    bool disconnected();
+
     bool hasName() const;
     void setName(const std::string& name);
     const std::string& getName() const;
     const std::string& getEndpoint() const;
 
 private:
+    bool active_ {false};
     std::string name_ {};
     bool has_name_ {false};
     std::string endpoint_ {};
