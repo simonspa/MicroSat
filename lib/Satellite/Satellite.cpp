@@ -38,8 +38,10 @@ Satellite::Satellite(const std::string& host_name)
 
     // Recovery transitions - nothing to do from SAFE to INIT
     fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_RECOVER);
+    fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
     // Recovery transitions - same to do as initialization from ERROR to INIT
     fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_RESET, &Satellite::on_initialize, this);
+    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
 
     // Now register our command handler callback with the CSCP server:
     cscp_server_.setCallback(&Satellite::handleCommand, this);
@@ -163,15 +165,17 @@ Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& 
 }
 
 void Satellite::interrupt(const std::string& status) {
-    setStatus(status);
-    LOG(WARNING, "CSCP", "Interrupting, status: " + status);
-    fsm_.trigger((int)Trigger::TRG_INTERRUPT);
+    if(fsm_.trigger((int)Trigger::TRG_INTERRUPT)) {
+        setStatus(status);
+        LOG(WARNING, "CSCP", "Interrupting operation: " + status);
+    }
 }
 
 void Satellite::fail(const std::string& status) {
-    setStatus(status);
-    LOG(CRITICAL, "CSCP", "Failure, status: " + status);
-    fsm_.trigger((int)Trigger::TRG_FAILURE);
+    if(fsm_.trigger((int)Trigger::TRG_FAILURE)) {
+        setStatus(status);
+        LOG(CRITICAL, "CSCP", "Critical failure: " + status);
+    }
 }
 
 bool Satellite::on_initialize(const CSCPServer::Payload& payload) {
