@@ -90,9 +90,9 @@ void setup() {
     LOGS(INFO, "Connected to WiFi network" + wifi_ssid);
     LOGS(INFO, "To connect, send a CHIRP request beacon to obtain the endpoint information");
     LOGS(INFO, "Alternatively, connect directly to " + ipaddress + "with the following ports:");
-    LOGS(INFO, "CMDP:" + CMDPPublisher::getPort());
-    LOGS(INFO, "CSCP:" + satellite.getCommandPort());
-    LOGS(INFO, "CHP:" + satellite.getHeartbeatPort());
+    LOGS(INFO, "CMDP: " + std::to_string(CMDPPublisher::getPort()));
+    LOGS(INFO, "CSCP: " + std::to_string(satellite.getCommandPort()));
+    LOGS(INFO, "CHP:  " + std::to_string(satellite.getHeartbeatPort()));
 }
 
 void loop() {
