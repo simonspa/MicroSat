@@ -16,6 +16,9 @@ Satellite::Satellite(const std::string& host_name)
     : cscp_server_(host_name), fsm_(&NEW), chp_heartbeats_(host_name),
       chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)) {
 
+    // Prepare one server listening to incoming subscriptions
+    CMDPPublisher::init(host_name);
+
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
     fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &Satellite::on_launch, this);
@@ -59,10 +62,17 @@ std::function<void(bool, IPAddress, uint16_t)> Satellite::getHeartbeatCallback()
 }
 
 void Satellite::begin() {
+    // Start the log publisher
+    CMDPPublisher::begin();
+
+    LOG(STATUS, "MicroSat " + getVersion());
+
     // Start listening for commands
     cscp_server_.begin();
     // Start sending heartbeats
     chp_heartbeats_.begin();
+
+    LOG(STATUS, "Starting satellite " + getName());
 }
 
 bool Satellite::update() {

@@ -28,7 +28,6 @@
 #include <log.h>
 
 #include <CHIRPManager.h>
-#include <CMDPPublisher.h>
 #include <MySatellite.h>
 
 #include <NTPClient.h>
@@ -47,9 +46,6 @@ CHIRPManager chirper(chirpUDP, groupname, canonicalname);
 MySatellite satellite(canonicalname);
 
 void setup() {
-
-    // Prepare one server listening to incoming subscriptions
-    CMDPPublisher::init(canonicalname);
 
     // Set up serial console
     Serial.begin(115200);
@@ -70,9 +66,6 @@ void setup() {
     // Start NTP client
     timeClient.begin();
     setTime(timeClient.getEpochTime());
-
-    // Start the log publisher
-    CMDPPublisher::begin();
 
     // Start satellite
     satellite.begin();

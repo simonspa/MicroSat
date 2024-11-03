@@ -9,6 +9,8 @@
 
 #include "FSM.h"
 
+#include "log.h"
+
 FSM::State::State(const std::string& name, uint8_t code)
     : name_(name), code_(code), on_enter(nullptr), on_state(nullptr), on_exit(nullptr) {}
 
@@ -75,6 +77,7 @@ bool FSM::perform_transition(const Transition* transition, const CSCPServer::Pay
     m_current_state = transition->state_to;
 
     // Announce new state
+    LOG(STATUS, "FSM", "New state: " + m_current_state->getName());
     transition_callback_(m_current_state->getCode());
 
     return true;
