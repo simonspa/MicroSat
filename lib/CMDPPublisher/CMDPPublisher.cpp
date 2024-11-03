@@ -26,8 +26,13 @@ CMDPPublisher& CMDPPublisher::getInstanceImpl(const std::string& host_name) {
 }
 
 void CMDPPublisher::init(const std::string& host_name) {
-    LOG_TRACE("Initializing CMDPPublisher");
+    // Set up serial console
+    Serial.begin(115200);
+
+    Serial.println();
+
     getInstanceImpl(host_name);
+    LOGS(TRACE, "CMDP", "Initializing CMDPPublisher");
 }
 
 bool CMDPPublisher::begin() {
@@ -55,8 +60,11 @@ void CMDPPublisher::handle_connect() {
                 subscriptions_[i].clear();
                 update_logging_level();
 
-                LOG_INFO(
-                    "Accepted new connection from client", i, "at", new_client.remoteIP(), ":", new_client.remotePort());
+                LOGS(DEBUG,
+                     "CMDP",
+                     "Accepted new connection from client " + std::to_string(i) + " at " +
+                         std::string(new_client.remoteIP().toString().c_str()) + ":" +
+                         std::to_string(new_client.remotePort()));
 
                 clients_[i] = new_client;
                 clients_active_[i] = true;
@@ -72,7 +80,7 @@ void CMDPPublisher::handle_disconnect() {
     // need to trigger log level recalculation - a boolean flag clients_active_
     for(byte i = 0; i < 8; i++) {
         if(clients_active_[i] && !clients_[i].connected()) {
-            LOG_INFO("Disconnecting from client", i);
+            LOGS(INFO, "CMDP", "Disconnecting from client " + std::to_string(i));
 
             clients_[i].stop();
             clients_active_[i] = false;
@@ -90,7 +98,7 @@ void CMDPPublisher::handle_messages() {
             // Read subscription message - beware, this does not have the COMMAND flag set in the message!
             zmtp_msg_t msg = {0};
             zmtp_recv(&clients_[i], &msg);
-            LOG_TRACE("Received frame with flags", msg.flags);
+            LOGS(TRACE, "CMDP", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
             // Decode message - %d1 is subscribe, %d0 is unsubscribe
@@ -100,7 +108,7 @@ void CMDPPublisher::handle_messages() {
                 subscriptions_[i].insert(topic);
                 update_logging_level();
 
-                LOG_INFO("Client", i, "subscribed to topic: ", topic.c_str());
+                LOGS(INFO, "CMDP", "Client " + std::to_string(i) + "  subscribed to topic: " + topic);
             } else if(msg.size >= 1 && msg.data[0] == 0) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
@@ -111,9 +119,11 @@ void CMDPPublisher::handle_messages() {
                 }
                 update_logging_level();
 
-                LOG_INFO("Client", i, "unsubscribed from topic: ", topic.c_str());
+                LOGS(DEBUG, "CMDP", "Client " + std::to_string(i) + " unsubscribed from topic: " + topic);
             } else {
-                LOG_WARN("Unknown message with size ", msg.size, "and flags", msg.flags);
+                LOG(WARNING,
+                    "CMDP",
+                    "Unknown message with size " + std::to_string(msg.size) + " and flags " + std::to_string(msg.flags));
             }
         }
     }
@@ -133,14 +143,14 @@ void CMDPPublisher::update_logging_level() {
                 return (topic.rfind(s, 0) == 0);
             });
             if(pos != subscriptions_[i].end()) {
-                LOG_TRACE("Setting lowest subscription level to", get_level_identifier(lvl).c_str());
+                LOGS(TRACE, "CMDP", "Setting lowest subscription level to " + get_level_identifier(lvl));
                 lowest_subscription_level_ = lvl;
                 return;
             }
         }
     }
 
-    LOG_TRACE("Switching off logging");
+    LOGS(TRACE, "CMDP", "Switching off logging");
     lowest_subscription_level_ = Level::OFF;
 }
 
@@ -238,8 +248,7 @@ void CMDPPublisher::log(const Level level,
         zmtp_send(&clients_[i], &msg_header);
         zmtp_send(&clients_[i], &msg_payload);
 
-        LOG_TRACE("   ...published to client", i);
-        LOGS(TRACE, "   ...published to client" + std::to_string(i));
+        LOGS(TRACE, "CMDP", "   ...published to client" + std::to_string(i));
     }
 }
 
