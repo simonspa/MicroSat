@@ -10,8 +10,6 @@
 #include "Satellite.h"
 #include "log.h"
 
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
-#include <DebugLog.h>
 #include <functional>
 
 Satellite::Satellite(const std::string& host_name)
