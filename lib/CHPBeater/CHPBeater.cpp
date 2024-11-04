@@ -74,8 +74,8 @@ void CHPBeater::handle_messages() {
         if(clients_[i].connected() && clients_[i].available()) {
 
             // Read frame:
-            zmtp_msg_t msg = {0};
-            zmtp_recv(&clients_[i], &msg);
+            ZMTPFrame msg = {0};
+            msg.recv(&clients_[i]);
             LOG(TRACE, "CHP", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
@@ -92,14 +92,12 @@ void CHPBeater::send_heartbeat() {
     // Update our last sent timestamp - rather now than later...
     last_heartbeat_sent_ = millis();
 
-    zmtp_msg_t msg_heartbeat {0};
     MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
 
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;
     heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, heartbeat_period_);
-    memcpy(msg_heartbeat.data, heartbeat_packer.data(), heartbeat_packer.size());
-    msg_heartbeat.size = heartbeat_packer.size();
+    ZMTPFrame msg_heartbeat {0, heartbeat_packer.size(), (const char*)heartbeat_packer.data()};
 
     for(byte i = 0; i < 16; i++) {
         // Skip if we have no client:
@@ -108,7 +106,7 @@ void CHPBeater::send_heartbeat() {
         }
 
         // Send message to this peer:
-        zmtp_send(&clients_[i], &msg_heartbeat);
+        msg_heartbeat.send(&clients_[i]);
 
         LOG(DEBUG,
             "CHP",

@@ -68,7 +68,7 @@ bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
 
     // Do NULL security handshake (0x4 for command, size 25)
     // clang-format off
-    zmtp_msg_t handshake = {
+    ZMTPFrame handshake = {
         .flags = 0x4,
         .size = 25
     };
@@ -78,12 +78,14 @@ bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
     // command size (5) and command ("READY")
     // property size (11) and property ("Socket-Type")
     // filler (3x 0), value size (3) and value (e.g. "PUB")
+    handshake.data = (char*)malloc(sizeof(char) * handshake.size);
+    handshake.greedy = true;
     memcpy(handshake.data, "\x05\x52\x45\x41\x44\x59\x0B\x53\x6F\x63\x6B\x65\x74\x2D\x54\x79\x70\x65\x00\x00\x00", 21);
     append_outgoing_socket_type(handshake.data + 21);
-    zmtp_send(client, &handshake);
+    handshake.send(client);
 
     // Read handshake from subscriber
-    zmtp_recv(client, &handshake);
+    handshake.recv(client);
     print_msg(&handshake);
     // Incoming message content:
     // command size (5) and command ("READY")
@@ -126,21 +128,57 @@ void ZMTPSocket::append_outgoing_socket_type(void* data) {
     }
 }
 
-void ZMTPSocket::zmtp_recv(ZMTPClient* client, zmtp_msg_t* msg) {
-    client->readBytes((byte*)msg, 2);
-    client->readBytes(msg->data, msg->size);
+void ZMTPSocket::ZMTPFrame::recv(ZMTPClient* client) {
+    // Read flags
+    client->readBytes(&this->flags, 1);
+
+    // Read size
+    if(this->flags & 0x2) {
+        // Beware, size_t is 32bit, so we need to read 64bit before down-casting.
+        // No point in using 64bit as length, we don't have that much memory anyway.
+        uint64_t length;
+        client->readBytes(reinterpret_cast<char*>(&length), 8);
+        this->size = static_cast<size_t>(ntohll(length));
+    } else {
+        uint8_t sz;
+        client->readBytes(&sz, 1);
+        this->size = sz;
+    }
+
+    // Free previously allocated memory, if any:
+    if(greedy && this->data) {
+        free(this->data);
+    }
+
+    this->data = (char*)malloc(sizeof(char) * this->size);
+    this->greedy = true;
+    client->readBytes(this->data, this->size);
 }
 
-void ZMTPSocket::zmtp_send(ZMTPClient* client, zmtp_msg_t* msg) {
-    client->write((byte*)msg, msg->size + 2);
+void ZMTPSocket::ZMTPFrame::send(ZMTPClient* client) {
+    // Write flags
+    client->write(&this->flags, 1);
+
+    // Send size:
+    if(this->flags & 0x2) {
+        // Swap for network byte order (big-endian) after casting up to 64bit:
+        auto swp = htonll(static_cast<uint64_t>(this->size));
+        client->write(reinterpret_cast<char*>(&swp), 8);
+    } else {
+        auto sz = static_cast<uint8_t>(this->size);
+        client->write(&sz, 1);
+    }
+
+    // Write data
+    client->write(this->data, this->size);
 
     // Flush as soon as there is no SNDMORE flag
-    if(!(msg->flags & 0x1)) {
+    if(!(this->flags & 0x1)) {
         client->flush();
     }
 }
 
-void ZMTPSocket::print_bytes(int bytes, char* buf) {
+void ZMTPSocket::print_bytes(int bytes, const char* buf) {
     if(bytes) {
         char* line = new char[3 * bytes + 6];
         sprintf(line, "[%02d] ", bytes);
@@ -152,6 +190,6 @@ void ZMTPSocket::print_bytes(int bytes, char* buf) {
     }
 }
 
-void ZMTPSocket::print_msg(zmtp_msg_t* msg) {
+void ZMTPSocket::print_msg(ZMTPFrame* msg) {
     print_bytes(msg->size, msg->data);
 }
