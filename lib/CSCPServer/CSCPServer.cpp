@@ -208,5 +208,6 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     }
 
     ZMTPFrame msg_payload {0, payload_packer.size(), (const char*)payload_packer.data()};
+    print_msg(&msg_payload);
     msg_payload.send(client);
 }

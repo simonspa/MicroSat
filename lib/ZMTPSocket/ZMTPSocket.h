@@ -11,6 +11,16 @@
 
 #include "ZMTPClient.h"
 
+#include <machine/endian.h>
+
+#if _BYTE_ORDER == _LITTLE_ENDIAN
+#define htonll(_x) __bswap64(_x)
+#define ntohll(_x) __bswap64(_x)
+#else
+#define htonll(_x) ((__uint64_t)(_x))
+#define ntohll(_x) ((__uint64_t)(_x))
+#endif
+
 class ZMTPSocket {
 public:
     enum class Type {

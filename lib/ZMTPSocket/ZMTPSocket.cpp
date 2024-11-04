@@ -134,11 +134,20 @@ void ZMTPSocket::ZMTPFrame::recv(ZMTPClient* client) {
 
     // Read size
     if(this->flags & 0x2) {
-        // FIXME
+        // Beware, size_t is 32bit, so we need to read 64bit before down-casting.
+        // No point in using 64bit as length, we don't have that much memory anyway.
+        uint64_t length;
+        client->readBytes(reinterpret_cast<char*>(&length), 8);
+        this->size = static_cast<size_t>(ntohll(length));
     } else {
         uint8_t sz;
         client->readBytes(&sz, 1);
         this->size = sz;
+    }
+
+    // Free previously allocated memory of any:
+    if(greedy && this->data) {
+        free(this->data);
     }
 
     this->data = (char*)malloc(sizeof(char) * this->size);
@@ -151,20 +160,13 @@ void ZMTPSocket::ZMTPFrame::send(ZMTPClient* client) {
     client->write(&this->flags, 1);
 
     // Send size:
-    if(this->size <= 255) {
+    if(this->flags & 0x2) {
+        // Swap for network byte order (big-endian):
+        auto swp = htonll(static_cast<uint64_t>(this->size));
+        client->write(reinterpret_cast<char*>(&swp), 8);
+    } else {
         auto sz = static_cast<uint8_t>(this->size);
         client->write(&sz, 1);
-    } else {
-        byte buffer[8];
-        buffer[0] = this->size >> 56;
-        buffer[1] = this->size >> 48;
-        buffer[2] = this->size >> 40;
-        buffer[3] = this->size >> 32;
-        buffer[4] = this->size >> 24;
-        buffer[5] = this->size >> 16;
-        buffer[6] = this->size >> 8;
-        buffer[7] = this->size;
-        client->write(buffer, 8);
     }
 
     // Write data
