@@ -145,7 +145,7 @@ void ZMTPSocket::ZMTPFrame::recv(ZMTPClient* client) {
         this->size = sz;
     }
 
-    // Free previously allocated memory of any:
+    // Free previously allocated memory, if any:
     if(greedy && this->data) {
         free(this->data);
     }
@@ -161,7 +161,7 @@ void ZMTPSocket::ZMTPFrame::send(ZMTPClient* client) {
 
     // Send size:
     if(this->flags & 0x2) {
-        // Swap for network byte order (big-endian):
+        // Swap for network byte order (big-endian) after casting up to 64bit:
         auto swp = htonll(static_cast<uint64_t>(this->size));
         client->write(reinterpret_cast<char*>(&swp), 8);
     } else {
