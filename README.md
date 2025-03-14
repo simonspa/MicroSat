@@ -1,14 +1,14 @@
-<!--
-SPDX-FileCopyrightText: 2024 DESY and the Constellation authors
-SPDX-License-Identifier: CC-BY-4.0
--->
-
-# MicroSat
-## A Minimalist Implementation of a Constellation Satellite for Microcontrollers
+---
+# SPDX-FileCopyrightText: 2024-2025 Simon Spannagel
+# SPDX-License-Identifier: CC-BY-4.0 OR EUPL-1.2
+title: "MicroSat"
+subtitle: "A Minimalist Implementation of a Constellation Satellite for Microcontrollers"
+language: "C++"
+---
 
 This is repository contains a minimalist implementation of a Constellation satellite for micro controllers of the ESP family.
 
-# Limitations
+## Limitations
 
 This satellite runs on a microcontroller and therefore comes with a few restrictions compared to a fully-featured
 Constellation Satellite, namely:
@@ -25,7 +25,7 @@ Constellation Satellite, namely:
 * Since the microcontroller will run during the entire period of it being powered and there is no shutdown mechanism, the
   MicroSat will never send DEPART messages over CHIRP will its services will simply seize to be.
 
-# Building and flashing the code
+## Building and flashing the code
 
 The project is built using PlatformIO, which manages all dependent libraries as well as the Xtensa toolkit. Install and
 Platformio and build MicroSat as follows:
@@ -55,7 +55,7 @@ Before compilation, the desired satellite name as well as WiFi credentials have 
 
 MicroSat is compatible with standard Constellation implementations.
 
-# Implementing a MicroSat Satellite
+## Implementing a MicroSat Satellite
 
 MicroSat satellites should be derived as child class from the `Satellite` base class provided within this repository. They
 should implement the relevant FSM transition commands:
@@ -73,7 +73,7 @@ should implement the relevant FSM transition commands:
 It is recommended to reuse the provided `main.cpp` file since it starts all relevant services in the appropriate order and
 e.g. registers services with the CHIRP manager for network discovery.
 
-# Repository structure & description of support libraries
+## Repository structure & description of support libraries
 
 This is a PlatformIO project. Accordingly, the repo is structured as follows:
 

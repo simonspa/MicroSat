@@ -49,7 +49,7 @@ format:clang-format:
 
 format:reuse:
   extends: .format
-  image: registry.cern.ch/docker.io/fsfe/reuse:latest
+  image: tollerort.desy.de/hub.docker.com/fsfe/reuse:latest
   script:
     - reuse lint
 
