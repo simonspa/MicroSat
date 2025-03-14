@@ -75,7 +75,7 @@ e.g. registers services with the CHIRP manager for network discovery.
 
 ## Repository structure & description of support libraries
 
-This is a PlatformIO project. Accordingly, the repo is structured as follows:
+This is a PlatformIO project. Accordingly, the repository is structured as follows:
 
 * `include/config.h` is the configuration file which contains e.g WiFi credentials and host names
 * `lib` contains support libraries for this project, namely:
