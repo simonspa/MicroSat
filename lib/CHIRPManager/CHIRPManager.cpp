@@ -12,6 +12,9 @@
 #include "log.h"
 
 MD5Builder md5(std::string str) {
+    // CHIRP MD5 identifier are built from lower-case host name
+    std::transform(str.begin(), str.end(), str.begin(), ::tolower);
+
     MD5Builder _md5;
     _md5.begin();
     _md5.add(str.c_str());
