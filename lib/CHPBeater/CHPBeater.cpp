@@ -46,10 +46,14 @@ void CHPBeater::send_extrasystole(uint8_t state_code) {
 
 void CHPBeater::recalculate_heartbeat_period() {
     const auto sub = std::max(active_clients_, static_cast<uint8_t>(1)) - 1;
-    heartbeat_period_ = std::min(
+    auto new_heartbeat_period = std::min(
         max_heartbeat_period_,
         std::max(CHP_MIN_INTERVAL, static_cast<long unsigned int>(CHP_MIN_INTERVAL * std::sqrt(sub) * CHP_LOAD_FACTOR)));
-    LOG(DEBUG, "LINK", "Recalculated heartbeat interval to " + std::to_string(heartbeat_period_) + "ms");
+
+    if(new_heartbeat_period != heartbeat_period_) {
+        heartbeat_period_ = new_heartbeat_period;
+        LOG(DEBUG, "LINK", "Recalculated heartbeat interval to " + std::to_string(heartbeat_period_) + "ms");
+    }
 }
 
 void CHPBeater::handle_connect() {
