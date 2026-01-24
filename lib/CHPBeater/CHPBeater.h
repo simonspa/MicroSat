@@ -18,6 +18,15 @@
 
 #define CHP_IDENTIFIER "CHP\x01"
 
+/** Minimal interval between heartbeat messages */
+#define CHP_MIN_INTERVAL 500UL
+
+/** Default maximum interval between heartbeat messages */
+#define CHP_MAX_INTERVAL 30000
+
+/** Load factor to scale CHP subscriber weight in interval scaling */
+#define CHP_LOAD_FACTOR 3
+
 class CHPBeater : public ZMTPSocket {
 public:
     /**
@@ -54,6 +63,8 @@ private:
 
     void send_heartbeat();
 
+    void recalculate_heartbeat_period();
+
     // Host name of this CHP publisher
     std::string host_name_ {};
 
@@ -62,8 +73,11 @@ private:
 
     // Keep track of heartbeats:
     long unsigned int last_heartbeat_sent_ {millis()};
-    long unsigned int heartbeat_period_ {10000};
+    // FIXME allow configuration
+    long unsigned int max_heartbeat_period_ {CHP_MAX_INTERVAL};
+    long unsigned int heartbeat_period_ {CHP_MAX_INTERVAL};
 
     // List of clients for opened connections
     std::array<ZMTPClient, 16> clients_;
+    uint8_t active_clients_ {};
 };

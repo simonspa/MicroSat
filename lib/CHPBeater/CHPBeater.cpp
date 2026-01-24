@@ -41,6 +41,13 @@ void CHPBeater::send_extrasystole(uint8_t state_code) {
     send_heartbeat();
 }
 
+void CHPBeater::recalculate_heartbeat_period() {
+    const auto sub = std::max(active_clients_, static_cast<uint8_t>(1)) - 1;
+    heartbeat_period_ = std::min(
+        max_heartbeat_period_,
+        std::max(CHP_MIN_INTERVAL, static_cast<long unsigned int>(CHP_MIN_INTERVAL * std::sqrt(sub) * CHP_LOAD_FACTOR)));
+}
+
 void CHPBeater::handle_connect() {
     // Accept new clients as soon as they have sent their greeting
     auto new_client = query_clients();
@@ -50,10 +57,13 @@ void CHPBeater::handle_connect() {
                 LOG(DEBUG, "CHP", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
+                active_clients_++;
                 break;
             }
         }
     }
+
+    recalculate_heartbeat_period();
 }
 
 void CHPBeater::handle_disconnect() {
@@ -64,8 +74,11 @@ void CHPBeater::handle_disconnect() {
 
             clients_[i].stop();
             clients_[i] = ZMTPClient();
+            active_clients_--;
         }
     }
+
+    recalculate_heartbeat_period();
 }
 
 void CHPBeater::handle_messages() {
