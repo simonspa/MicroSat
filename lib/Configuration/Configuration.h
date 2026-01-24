@@ -151,7 +151,7 @@ public:
      * @return Value of the key in the type of the requested template parameter
      *         or the default value if the key does not exists
      */
-    template <typename T> T get(const std::string& key, const T& def) const;
+    template <typename T> T get(const std::string& key, const T& def);
 
     /**
      * @brief Get values for a key containing an array or default array if it does not exists
@@ -160,7 +160,7 @@ public:
      * @return List of values in the array in the requested template parameter
      *         or the default array if the key does not exist
      */
-    template <typename T> std::vector<T> getArray(const std::string& key, const std::vector<T>& def) const;
+    template <typename T> std::vector<T> getArray(const std::string& key, const std::vector<T>& def);
 
     /**
      * @brief Get literal value of a key as string
@@ -177,7 +177,7 @@ public:
      * @return Literal value of the key or the default value if the key does not exists
      * @note This function does also not remove quotation marks in strings
      */
-    std::string getText(const std::string& key, const std::string& def) const;
+    std::string getText(const std::string& key, const std::string& def);
 
     /**
      * @brief Set value for a key in a given type

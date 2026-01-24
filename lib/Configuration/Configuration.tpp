@@ -89,7 +89,7 @@ template <typename T> bool toValue(const T& val, Value& retval) {
     return true;
 }
 
-template <typename T> T Configuration::get(const std::string& key, const T& def) const {
+template <typename T> T Configuration::get(const std::string& key, const T& def) {
     if(has(key)) {
         const auto& dictval = config_.at(key);
         T val;
@@ -97,10 +97,12 @@ template <typename T> T Configuration::get(const std::string& key, const T& def)
             return val;
         }
     }
+    // Set the default
+    set(key, def);
     return def;
 }
 
-template <typename T> std::vector<T> Configuration::getArray(const std::string& key, const std::vector<T>& def) const {
+template <typename T> std::vector<T> Configuration::getArray(const std::string& key, const std::vector<T>& def) {
     if(has(key)) {
         const auto& dictval = config_.at(key);
         std::vector<T> val;
@@ -108,6 +110,8 @@ template <typename T> std::vector<T> Configuration::getArray(const std::string& 
             return val;
         }
     }
+    // Set the default
+    set(key, def);
     return def;
 }
 

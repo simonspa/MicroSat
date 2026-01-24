@@ -227,7 +227,7 @@ std::string Configuration::getText(const std::string& key) const {
     return strValue(config_.at(key));
 }
 
-std::string Configuration::getText(const std::string& key, const std::string& def) const {
+std::string Configuration::getText(const std::string& key, const std::string& def) {
     if(!has(key)) {
         return def;
     }
