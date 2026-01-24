@@ -50,7 +50,6 @@ bool CHIRPManager::begin() {
     // We need to manually join the defined multicast group
     ip_addr_t multicast_addr;
     multicast_addr.addr = static_cast<uint32_t>(CHIRP_MULTICAST_ADDR);
-    // Or join with WiFi.localIP()? Neither works...
     if(igmp_joingroup(IP_ADDR_ANY, &multicast_addr) != ERR_OK) {
         LOG(DEBUG, "LINK", "Issue joining multicast group");
     }
