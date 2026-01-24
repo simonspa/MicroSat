@@ -34,21 +34,22 @@ bool CHPBeater::update() {
     recalculate_heartbeat_period();
 
     // Send the heartbeat
-    send_heartbeat();
+    send_heartbeat(false);
     return true;
 }
 
 void CHPBeater::send_extrasystole(uint8_t state_code) {
     LOG(DEBUG, "LINK", "Received extrasystole request for code " + std::to_string((int)state_code));
     current_state_code_ = state_code;
-    send_heartbeat();
+    send_heartbeat(true);
 }
 
 void CHPBeater::recalculate_heartbeat_period() {
     const auto sub = std::max(active_clients_, static_cast<uint8_t>(1)) - 1;
-    auto new_heartbeat_period = std::min(
-        max_heartbeat_period_,
-        std::max(CHP_MIN_INTERVAL, static_cast<long unsigned int>(CHP_MIN_INTERVAL * std::sqrt(sub) * CHP_LOAD_FACTOR)));
+    auto new_heartbeat_period =
+        std::min(max_heartbeat_period_,
+                 std::max(CHP_MIN_INTERVAL * 1000,
+                          static_cast<long unsigned int>(CHP_MIN_INTERVAL * 1000 * std::sqrt(sub) * CHP_LOAD_FACTOR)));
 
     if(new_heartbeat_period != heartbeat_period_) {
         heartbeat_period_ = new_heartbeat_period;
@@ -104,21 +105,19 @@ void CHPBeater::handle_messages() {
     }
 }
 
-void CHPBeater::send_heartbeat() {
+void CHPBeater::send_heartbeat(bool extrasystole) {
 
     // Update our last sent timestamp - rather now than later...
     last_heartbeat_sent_ = millis();
 
     MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
 
+    auto flags = (extrasystole ? MessageFlags::IS_EXTRASYSTOLE : MessageFlags::NONE);
+
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;
-    heartbeat_packer.serialize(CHP_IDENTIFIER,
-                               host_name_.c_str(),
-                               timestamp,
-                               current_state_code_,
-                               static_cast<uint8_t>(MessageFlags::NONE),
-                               heartbeat_period_);
+    heartbeat_packer.serialize(
+        CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, static_cast<uint8_t>(flags), heartbeat_period_);
     ZMTPFrame msg_heartbeat {0, heartbeat_packer.size(), (const char*)heartbeat_packer.data()};
 
     for(byte i = 0; i < 16; i++) {

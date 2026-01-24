@@ -19,10 +19,10 @@
 #define CHP_IDENTIFIER "CHP\x01"
 
 /** Minimal interval between heartbeat messages */
-#define CHP_MIN_INTERVAL 1500UL
+#define CHP_MIN_INTERVAL 2UL
 
 /** Default maximum interval between heartbeat messages */
-#define CHP_MAX_INTERVAL 30000
+#define CHP_MAX_INTERVAL 30UL
 
 /** Load factor to scale CHP subscriber weight in interval scaling */
 #define CHP_LOAD_FACTOR 4
@@ -68,6 +68,9 @@ public:
 
     std::string getHostname() const { return host_name_; }
 
+    void setMaxHeartbeatInterval(long unsigned int interval) { max_heartbeat_period_ = interval; }
+    void setRole();
+
     void send_extrasystole(uint8_t state_code);
 
 private:
@@ -78,7 +81,7 @@ private:
     // Clean up after client disconnect
     void handle_disconnect();
 
-    void send_heartbeat();
+    void send_heartbeat(bool extrasystole);
 
     void recalculate_heartbeat_period();
 
@@ -91,8 +94,8 @@ private:
     // Keep track of heartbeats:
     long unsigned int last_heartbeat_sent_ {millis()};
     // FIXME allow configuration
-    long unsigned int max_heartbeat_period_ {CHP_MAX_INTERVAL};
-    long unsigned int heartbeat_period_ {CHP_MAX_INTERVAL};
+    long unsigned int max_heartbeat_period_ {CHP_MAX_INTERVAL * 1000};
+    long unsigned int heartbeat_period_ {CHP_MAX_INTERVAL * 1000};
 
     // List of clients for opened connections
     std::array<ZMTPClient, 16> clients_;
