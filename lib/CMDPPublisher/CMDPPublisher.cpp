@@ -99,6 +99,10 @@ void CMDPPublisher::handle_messages() {
                 update_logging_level();
 
                 LOG(DEBUG, "MNTR", "Client " + std::to_string(i) + " subscribed to topic: " + topic);
+                if(topic == "LOG?") {
+                    LOG(TRACE, "MNTR", "Sending log notification to client " + std::to_string(i));
+                    send_log_notification(&clients_[i]);
+                }
             } else if(msg.size >= 1 && msg.data[0] == 0) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
@@ -142,6 +146,37 @@ void CMDPPublisher::update_logging_level() {
 
     LOG(TRACE, "MNTR", "Switching off logging");
     lowest_subscription_level_ = Level::OFF;
+}
+
+void CMDPPublisher::send_log_notification(ZMTPClient* client) {
+
+    std::string topic = "LOG?";
+    ZMTPFrame msg_topic {'\x1', topic.size(), topic.c_str()};
+
+    // Second frame: header, msgpack
+    MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
+
+    // serialize to msgpack
+    MsgPack::Packer header_packer;
+    header_packer.serialize(
+        CMDP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {});
+    ZMTPFrame msg_header {'\x1', header_packer.size(), (const char*)header_packer.data()};
+
+    // Third frame: payload
+    MsgPack::Packer payload_packer;
+    payload_packer.serialize(MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {
+        {"MICROSAT", ""},
+        {"LINK",     ""},
+        {"CTRL",     ""},
+        {"MNTR",     ""},
+        {"FSM",      ""}
+    });
+    ZMTPFrame msg_payload {0, payload_packer.size(), (const char*)payload_packer.data()};
+
+    // Send multimessage to this peer:
+    msg_topic.send(client);
+    msg_header.send(client);
+    msg_payload.send(client);
 }
 
 void CMDPPublisher::log(const Level level,

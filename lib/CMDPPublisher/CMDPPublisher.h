@@ -174,6 +174,8 @@ private:
     // Update the global logging level from the lowest subscription level we have
     void update_logging_level();
 
+    void send_log_notification(ZMTPClient* client);
+
     std::string get_level_identifier(const Level lvl);
 
     // Host name of this CMDP publisher
