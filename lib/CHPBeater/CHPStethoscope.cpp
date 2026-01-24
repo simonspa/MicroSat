@@ -9,6 +9,7 @@
 
 #include <utility>
 
+#include "CHPBeater.h"
 #include "CHPStethoscope.h"
 
 #include "log.h"
@@ -54,11 +55,15 @@ bool CHPStethoscope::update() {
                     clients_[i].setName(std::string(host.c_str()));
                 }
 
-                // We detected an ERROR state - act immediately and go to SAFE mode
-                // FIXME state codes are hardcoded...
-                if(state == 0xF0) {
-                    LOG(WARNING, "CHP", "Detected ERROR state on client " + clients_[i].getName());
-                    callback_("Detected ERROR state on client " + clients_[i].getName());
+                if(flags & MessageFlags::TRIGGER_INTERRUPT) {
+                    LOG(TRACE, "CHP", "Remote flags indicate TRIGGER_INTERRUPT");
+
+                    // We detected an ERROR or SAFE state - act immediately and go to SAFE mode
+                    if(state == 0xF0 || state == 0xE0) {
+                        const auto state_string = std::string(state == 0xF0 ? "ERROR" : "SAFE");
+                        LOG(WARNING, "CHP", "Detected " + state_string + " state on client " + clients_[i].getName());
+                        callback_("Detected " + state_string + " state on client " + clients_[i].getName());
+                    }
                 }
 
                 LOG(DEBUG,
@@ -69,6 +74,7 @@ bool CHPStethoscope::update() {
                 // but on a microcontroller using millis() is so much easier, let's stick with this:
                 lives_[i] = 3;
                 last_heartbeat_[i] = millis();
+                flags_[i] = MessageFlags(flags);
             }
 
             // Now check if we saw a missing heartbeat and subtract a life
@@ -130,6 +136,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
                 // Add graceful initial heartbeat period:
                 heartbeat_period_[i] = 30000;
                 last_heartbeat_[i] = millis();
+                flags_[i] = MessageFlags::NONE;
                 LOG(DEBUG, "CHP", "Added new remote client to slot " + std::to_string(i));
                 break;
             }
@@ -140,6 +147,12 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
                 LOG(DEBUG, "CHP", "Terminating established connection with remote client");
                 clients_[i].stop();
+                // Oh-oh, this one shouldn't have gone!
+                if(flags_[i] & MessageFlags::DENY_DEPARTURE) {
+                    LOG(WARNING, "CHP", "Client " + clients_[i].getName() + " departed but requested DENY_DEPARTURE");
+                    callback_("Client " + clients_[i].getName() + " departed but requested DENY_DEPARTURE");
+                }
+
                 clients_[i] = ZMTPClient();
                 break;
             }

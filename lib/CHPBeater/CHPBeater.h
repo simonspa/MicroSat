@@ -27,25 +27,25 @@
 /** Load factor to scale CHP subscriber weight in interval scaling */
 #define CHP_LOAD_FACTOR 4
 
+/** Possible CHP message flags */
+enum MessageFlags : uint8_t {
+    NONE = 0x00,
+
+    /** Indicating that the sender should not be allowed to depart, and an interrupt should be triggered */
+    DENY_DEPARTURE = 0x01,
+
+    /** Indicating that ERROR or SAFE states and missing heartbeats should trigger an interrupt */
+    TRIGGER_INTERRUPT = 0x02,
+
+    /** Indicating that the current run should me marked as degraded if this sender reports failure or disappears */
+    MARK_DEGRADED = 0x04,
+
+    /* Indicate a extrasystole message */
+    IS_EXTRASYSTOLE = 0x80,
+};
+
 class CHPBeater : public ZMTPSocket {
 public:
-    /** Possible CHP message flags */
-    enum MessageFlags : uint8_t {
-        NONE = 0x00,
-
-        /** Indicating that the sender should not be allowed to depart, and an interrupt should be triggered */
-        DENY_DEPARTURE = 0x01,
-
-        /** Indicating that ERROR or SAFE states and missing heartbeats should trigger an interrupt */
-        TRIGGER_INTERRUPT = 0x02,
-
-        /** Indicating that the current run should me marked as degraded if this sender reports failure or disappears */
-        MARK_DEGRADED = 0x04,
-
-        /* Indicate a extrasystole message */
-        IS_EXTRASYSTOLE = 0x80,
-    };
-
     /**
      * \brief Constructor for a CHP Server (PUB socket)
      *
