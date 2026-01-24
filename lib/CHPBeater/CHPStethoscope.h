@@ -43,7 +43,8 @@ private:
     std::array<int, 16> lives_;
     std::array<uint16_t, 16> heartbeat_period_;
     std::array<long unsigned int, 16> last_heartbeat_;
-    std::array<MessageFlags, 16> flags_;
+    std::array<uint8_t, 16> flags_;
+    std::array<uint8_t, 16> state_;
 
     // Callback for FSM interrupt
     std::function<void(const std::string&)> callback_;
