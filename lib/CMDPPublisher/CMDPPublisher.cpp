@@ -130,7 +130,7 @@ void CMDPPublisher::update_logging_level() {
         // Loop over all subscriptions and see if we have a match for this level:
         for(byte i = 0; i < 8; i++) {
             auto pos = std::find_if(subscriptions_[i].begin(), subscriptions_[i].end(), [topic](auto const& s) {
-                return (topic.rfind(s, 0) == 0);
+                return (s.rfind(topic, 0) == 0);
             });
             if(pos != subscriptions_[i].end()) {
                 LOG(TRACE, "MNTR", "Setting lowest subscription level to " + get_level_identifier(lvl));
