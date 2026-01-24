@@ -37,15 +37,15 @@ bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredSe
     return port < other.port;
 }
 
-CHIRPManager::CHIRPManager(WiFiUDP& udpclient, const std::string& group_name, const std::string& host_name)
-    : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {}
+CHIRPManager::CHIRPManager(const std::string& group_name, const std::string& host_name)
+    : group_id_(md5(group_name)), host_id_(md5(host_name)) {}
 
 bool CHIRPManager::begin() {
     LOG(TRACE,
         "LINK",
         "Starting multicast client on " + std::string(WiFi.localIP().toString().c_str()) + ", Multicast to " +
             std::string(CHIRP_MULTICAST_ADDR.toString().c_str()) + ":" + std::to_string(CHIRP_PORT));
-    udpclient_->beginMulticast(WiFi.localIP(), CHIRP_MULTICAST_ADDR, CHIRP_PORT);
+    udpclient_.beginMulticast(WiFi.localIP(), CHIRP_MULTICAST_ADDR, CHIRP_PORT);
 
     // We need to manually join the defined multicast group
     ip_addr_t multicast_addr;
@@ -114,11 +114,11 @@ void CHIRPManager::UnregisterCallbacks() {
 }
 
 bool CHIRPManager::receive_messages() {
-    auto packet_size = udpclient_->parsePacket();
+    auto packet_size = udpclient_.parsePacket();
     if(!packet_size) {
         return false;
     }
-    LOG(TRACE, "LINK", "Received UDP packet via " + std::string(udpclient_->destinationIP().toString().c_str()));
+    LOG(TRACE, "LINK", "Received UDP packet via " + std::string(udpclient_.destinationIP().toString().c_str()));
 
     if(packet_size != CHIRP_MESSAGE_LENGTH) {
         LOG(TRACE, "LINK", "Received UDP packet with incorrect length " + std::to_string(packet_size) + "- discarding");
@@ -129,9 +129,9 @@ bool CHIRPManager::receive_messages() {
     LOG(TRACE,
         "LINK",
         "Received UDP packet of size " + std::to_string(packet_size) + " from " +
-            std::string(udpclient_->remoteIP().toString().c_str()));
+            std::string(udpclient_.remoteIP().toString().c_str()));
     uint8_t buffer[CHIRP_MESSAGE_LENGTH];
-    udpclient_->read(buffer, CHIRP_MESSAGE_LENGTH);
+    udpclient_.read(buffer, CHIRP_MESSAGE_LENGTH);
 
     // Verify the incoming packet:
     if(memcmp(buffer, CHIRP_IDENTIFIER, 6)) {
@@ -172,7 +172,7 @@ bool CHIRPManager::receive_messages() {
         for(const auto& service : registered_services_) {
             if(service.identifier == service_id) {
                 LOG(TRACE, "LINK", "Found matching registered service, sending OFFER beacon");
-                send_message(MessageType::OFFER, service, udpclient_->remoteIP());
+                send_message(MessageType::OFFER, service, udpclient_.remoteIP());
             }
         }
         return true;
@@ -180,7 +180,7 @@ bool CHIRPManager::receive_messages() {
         // Both OFFER and DEPART need to be passed to the service callback if we have any:
         auto callback = service_callbacks_.find(service_id);
         if(callback != service_callbacks_.end()) {
-            callback->second(type == MessageType::DEPART, udpclient_->remoteIP(), port);
+            callback->second(type == MessageType::DEPART, udpclient_.remoteIP(), port);
         }
     }
     return true;
@@ -212,9 +212,9 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service, IPA
     memcpy(buffer + 40, &port, 2);
 
     // Wrap sending the packet to broadcast address:
-    udpclient_->beginPacket(addr, CHIRP_PORT);
-    udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
-    udpclient_->endPacket();
+    udpclient_.beginPacket(addr, CHIRP_PORT);
+    udpclient_.write(buffer, CHIRP_MESSAGE_LENGTH);
+    udpclient_.endPacket();
 }
 
 void CHIRPManager::send_message(MessageType type, RegisteredService service) {
@@ -243,9 +243,9 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service) {
     memcpy(buffer + 40, &port, 2);
 
     // Wrap sending the packet to broadcast address:
-    udpclient_->beginPacketMulticast(CHIRP_MULTICAST_ADDR, CHIRP_PORT, WiFi.localIP(), 8);
-    udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
-    const auto response = udpclient_->endPacket();
+    udpclient_.beginPacketMulticast(CHIRP_MULTICAST_ADDR, CHIRP_PORT, WiFi.localIP(), 8);
+    udpclient_.write(buffer, CHIRP_MESSAGE_LENGTH);
+    const auto response = udpclient_.endPacket();
     if(response != 1) {
         LOG(DEBUG, "LINK", "Sending multicast packet failed");
     }

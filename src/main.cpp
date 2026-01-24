@@ -24,19 +24,9 @@
 #endif
 
 #include <log.h>
-
-#include <CHIRPManager.h>
 #include <MySatellite.h>
 
-#include <WiFiUdp.h>
-
-// Prepare canonical name:
-std::string canonicalname = "MicroSat." + hostname;
-
-WiFiUDP chirpUDP;
-CHIRPManager chirper(chirpUDP, groupname, canonicalname);
-
-MySatellite satellite(canonicalname);
+MySatellite satellite(groupname, hostname);
 
 void setup() {
 
@@ -48,7 +38,7 @@ void setup() {
 
     // Connecting to WiFi in station-mode only
     WiFi.mode(WIFI_STA);
-    WiFi.setHostname(canonicalname.c_str());
+    WiFi.setHostname(satellite.getName().c_str());
     WiFi.begin(wifi_ssid.c_str(), wifi_password);
 
     while(WiFi.status() != WL_CONNECTED) {
@@ -60,15 +50,6 @@ void setup() {
     // Start satellite
     satellite.begin();
 
-    // Start the CHIRP manager:
-    chirper.begin();
-
-    // Register services - this also sends the OFFER CHIRP beacons
-    chirper.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
-    chirper.RegisterService(CHIRPManager::ServiceIdentifier::CONTROL, satellite.getCommandPort());
-    chirper.RegisterService(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatPort());
-    chirper.RegisterCallback(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatCallback());
-
     const auto ipaddress = std::string(WiFi.localIP().toString().c_str());
     LOGS(INFO, "Connected to WiFi network " + wifi_ssid);
     LOGS(INFO, "To connect, send a CHIRP request beacon to obtain the endpoint information");
@@ -79,9 +60,6 @@ void setup() {
 }
 
 void loop() {
-    // Process CHIRP requests:
-    chirper.update();
-
     // Run satellite & state machine
     satellite.update();
 }

@@ -70,7 +70,7 @@ public:
      */
     bool begin() { return ZMTPSocket::begin(); }
 
-    std::string getHostname() const { return host_name_; }
+    std::string getCanonicalName() const { return canonical_name_; }
 
 private:
     // Register new clients and perform handshake
@@ -83,8 +83,8 @@ private:
     // reply to command
     void send_reply(ZMTPClient* client, MessageType type, std::string reply, std::optional<Payload> payload = {});
 
-    // Host name of this CMDP publisher
-    std::string host_name_ {};
+    // Host name of this node
+    std::string canonical_name_ {};
 
     // Callback for incoming command messages
     std::function<Reply(const std::string& cmd, const Payload& payload)> callback_;

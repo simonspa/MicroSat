@@ -71,9 +71,10 @@ public:
     /**
      * \brief Constructor for a MicroSat Satellite
      *
-     * \param host_name Name of the CSCP host
+     * \param group_name Name of the Constellation group
+     * \param host_name Name of the Satellite
      */
-    Satellite(const std::string& host_name = "");
+    Satellite(const std::string& group_name, const std::string& host_name);
 
     /**
      * \brief Start the Satellite
@@ -104,13 +105,11 @@ public:
      */
     uint16_t getHeartbeatPort() { return chp_heartbeats_.getPort(); }
 
-    std::function<void(bool, IPAddress, uint16_t)> getHeartbeatCallback();
-
     /**
      * \brief Return name of the satellite
      * \return Name
      */
-    std::string getName() const { return cscp_server_.getHostname(); };
+    std::string getName() const { return cscp_server_.getCanonicalName(); };
 
     /**
      * \brief Return version of the satellite
@@ -248,6 +247,13 @@ private:
     bool on_stop(const CSCPServer::Payload&);
     bool on_interrupt(const CSCPServer::Payload&);
     bool on_failure(const CSCPServer::Payload&);
+
+    std::function<void(bool, IPAddress, uint16_t)> getHeartbeatCallback();
+
+    std::string canonical_name_;
+
+    // CHIRP manager
+    CHIRPManager chirper_;
 
     // Command receiver
     CSCPServer cscp_server_;

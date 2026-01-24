@@ -78,7 +78,7 @@ public:
      * \param group_name Name of the Constellation this host belongs to
      * \param host_name Name of this host as identified in the Constellation
      */
-    CHIRPManager(WiFiUDP& udpclient, const std::string& group_name, const std::string& host_name);
+    CHIRPManager(const std::string& group_name, const std::string& host_name);
 
     CHIRPManager(CHIRPManager const&) = delete;
     void operator=(CHIRPManager const&) = delete;
@@ -196,7 +196,7 @@ private:
     std::map<ServiceIdentifier, std::function<void(bool, IPAddress, uint16_t)>> service_callbacks_;
 
     /** UDP client used for communication */
-    WiFiUDP* udpclient_ {nullptr};
+    WiFiUDP udpclient_;
 
     // Identifier for this host, MD5-hashed group and host ids
     MD5Builder group_id_;

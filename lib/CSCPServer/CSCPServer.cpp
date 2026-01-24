@@ -17,7 +17,7 @@
 #include <MsgPack.h>
 #include <TimeLib.h>
 
-CSCPServer::CSCPServer(const std::string& host_name) : ZMTPSocket(Type::REQ, Type::REP), host_name_(host_name) {}
+CSCPServer::CSCPServer(const std::string& host_name) : ZMTPSocket(Type::REQ, Type::REP), canonical_name_(host_name) {}
 
 bool CSCPServer::update() {
     // Handshaking with new clients
@@ -171,7 +171,7 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     // serialize to msgpack
     MsgPack::Packer header_packer;
     header_packer.serialize(
-        CSCP_IDENTIFIER, host_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {});
+        CSCP_IDENTIFIER, canonical_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {});
     ZMTPFrame msg_header {'\x1', header_packer.size(), (const char*)header_packer.data()};
 
     // Third frame: verb

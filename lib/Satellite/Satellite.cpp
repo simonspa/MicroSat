@@ -14,12 +14,13 @@
 
 #include <functional>
 
-Satellite::Satellite(const std::string& host_name)
-    : cscp_server_(host_name), fsm_(&NEW), chp_heartbeats_(host_name),
+Satellite::Satellite(const std::string& group_name, const std::string& host_name)
+    : canonical_name_("MicroSat." + host_name), chirper_(group_name, canonical_name_), cscp_server_(canonical_name_),
+      fsm_(&NEW), chp_heartbeats_(canonical_name_),
       chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)), time_client_(ntp_udp_) {
 
     // Prepare one server listening to incoming subscriptions
-    CMDPPublisher::init(host_name);
+    CMDPPublisher::init(canonical_name_);
 
     // Set up transitions:
     fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
@@ -71,6 +72,15 @@ void Satellite::begin() {
     time_client_.update();
     setTime(time_client_.getEpochTime());
 
+    // Start the CHIRP manager:
+    chirper_.begin();
+
+    // Register services - this also sends the OFFER CHIRP beacons
+    chirper_.RegisterService(CHIRPManager::ServiceIdentifier::MONITORING, CMDPPublisher::getPort());
+    chirper_.RegisterService(CHIRPManager::ServiceIdentifier::CONTROL, this->getCommandPort());
+    chirper_.RegisterService(CHIRPManager::ServiceIdentifier::HEARTBEAT, this->getHeartbeatPort());
+    chirper_.RegisterCallback(CHIRPManager::ServiceIdentifier::HEARTBEAT, this->getHeartbeatCallback());
+
     // Start the log publisher
     CMDPPublisher::begin();
 
@@ -88,6 +98,9 @@ bool Satellite::update() {
     // Update local time
     time_client_.update();
     setTime(time_client_.getEpochTime());
+
+    // Process CHIRP requests:
+    chirper_.update();
 
     // Check for new commands on the CSCP interface and process them
     bool retval = cscp_server_.update();

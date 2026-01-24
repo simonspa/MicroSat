@@ -11,7 +11,7 @@
 
 class MySatellite : public Satellite {
 public:
-    MySatellite(const std::string& host_name = "");
+    MySatellite(const std::string& group_name, const std::string& host_name);
 
 protected:
     void running() override {};
