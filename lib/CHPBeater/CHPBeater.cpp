@@ -30,6 +30,9 @@ bool CHPBeater::update() {
     }
     // FIXME handle millis() rollover!
 
+    // Recalculate heartbeat period, valid for the heartbeat after this one, but announce new period now:
+    recalculate_heartbeat_period();
+
     // Send the heartbeat
     send_heartbeat();
     return true;
@@ -62,7 +65,6 @@ void CHPBeater::handle_connect() {
                 break;
             }
         }
-        recalculate_heartbeat_period();
     }
 }
 
@@ -75,7 +77,6 @@ void CHPBeater::handle_disconnect() {
             clients_[i].stop();
             clients_[i] = ZMTPClient();
             active_clients_--;
-            recalculate_heartbeat_period();
         }
     }
 }
