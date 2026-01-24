@@ -104,9 +104,9 @@ bool ZMTPSocket::perform_handshake(ZMTPClient* client) {
 
 bool ZMTPSocket::verify_incoming_socket_type(char* data, size_t length) {
     if(socket_in_ == Type::PUB) {
-        return (length >= 3) && !std::memcmp(data, "PUB", 3);
+        return ((length == 3) && !std::memcmp(data, "PUB", 3)) || ((length == 4) && !std::memcmp(data, "XPUB", 4));
     } else if(socket_in_ == Type::SUB) {
-        return (length >= 3) && !std::memcmp(data, "SUB", 3);
+        return ((length == 3) && !std::memcmp(data, "SUB", 3)) || ((length == 4) && !std::memcmp(data, "XSUB", 4));
     } else if(socket_in_ == Type::REQ) {
         return (length >= 3) && !std::memcmp(data, "REQ", 3);
     } else if(socket_in_ == Type::REP) {
