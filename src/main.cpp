@@ -53,7 +53,8 @@ void setup() {
     Serial.println();
     LOGS(INFO, "Connecting to " + wifi_ssid);
 
-    // Connecting to WiFi
+    // Connecting to WiFi in station-mode only
+    WiFi.mode(WIFI_STA);
     WiFi.setHostname(canonicalname.c_str());
     WiFi.begin(wifi_ssid.c_str(), wifi_password);
 
@@ -65,6 +66,7 @@ void setup() {
 
     // Start NTP client
     timeClient.begin();
+    timeClient.update();
     setTime(timeClient.getEpochTime());
 
     // Start satellite
