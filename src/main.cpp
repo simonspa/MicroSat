@@ -23,22 +23,15 @@
 #error "Detected neither ESP8266 nor ESP32"
 #endif
 
-#include <TimeLib.h>
-
 #include <log.h>
 
 #include <CHIRPManager.h>
 #include <MySatellite.h>
 
-#include <NTPClient.h>
 #include <WiFiUdp.h>
 
 // Prepare canonical name:
 std::string canonicalname = "MicroSat." + hostname;
-
-// Prepare NTP client to get current time
-WiFiUDP ntpUDP;
-NTPClient timeClient(ntpUDP);
 
 WiFiUDP chirpUDP;
 CHIRPManager chirper(chirpUDP, groupname, canonicalname);
@@ -64,11 +57,6 @@ void setup() {
     }
     Serial.println();
 
-    // Start NTP client
-    timeClient.begin();
-    timeClient.update();
-    setTime(timeClient.getEpochTime());
-
     // Start satellite
     satellite.begin();
 
@@ -91,10 +79,6 @@ void setup() {
 }
 
 void loop() {
-    // Update local time
-    timeClient.update();
-    setTime(timeClient.getEpochTime());
-
     // Process CHIRP requests:
     chirper.update();
 

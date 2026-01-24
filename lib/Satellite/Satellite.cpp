@@ -10,11 +10,13 @@
 #include "Satellite.h"
 #include "log.h"
 
+#include <TimeLib.h>
+
 #include <functional>
 
 Satellite::Satellite(const std::string& host_name)
     : cscp_server_(host_name), fsm_(&NEW), chp_heartbeats_(host_name),
-      chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)) {
+      chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)), time_client_(ntp_udp_) {
 
     // Prepare one server listening to incoming subscriptions
     CMDPPublisher::init(host_name);
@@ -64,6 +66,11 @@ std::function<void(bool, IPAddress, uint16_t)> Satellite::getHeartbeatCallback()
 }
 
 void Satellite::begin() {
+    // Start NTP client
+    time_client_.begin();
+    time_client_.update();
+    setTime(time_client_.getEpochTime());
+
     // Start the log publisher
     CMDPPublisher::begin();
 
@@ -78,6 +85,10 @@ void Satellite::begin() {
 }
 
 bool Satellite::update() {
+    // Update local time
+    time_client_.update();
+    setTime(time_client_.getEpochTime());
+
     // Check for new commands on the CSCP interface and process them
     bool retval = cscp_server_.update();
     // Check if we need to send a heartbeat out

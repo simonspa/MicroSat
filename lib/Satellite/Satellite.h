@@ -15,6 +15,9 @@
 #include <stdint.h>
 #include <string>
 
+#include <NTPClient.h>
+#include <WiFiUdp.h>
+
 #include <CHIRPManager.h>
 #include <CHPBeater.h>
 #include <CHPStethoscope.h>
@@ -253,6 +256,10 @@ private:
     // Heartbeat generator & listener:
     CHPBeater chp_heartbeats_;
     CHPStethoscope chp_listener_;
+
+    // UDP connection for NTP client
+    WiFiUDP ntp_udp_;
+    NTPClient time_client_;
 
     // Status string
     std::string status_ {};
