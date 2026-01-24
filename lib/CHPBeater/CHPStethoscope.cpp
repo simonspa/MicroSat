@@ -78,8 +78,6 @@ bool CHPStethoscope::update() {
             }
 
             if(flags_[i] & MessageFlags::TRIGGER_INTERRUPT) {
-                LOG(TRACE, "CHP", "Remote flags indicate TRIGGER_INTERRUPT");
-
                 // We detected an ERROR or SAFE state - act immediately and go to SAFE mode
                 if(state_[i] == 0xF0 || state_[i] == 0xE0) {
                     const auto state_string = std::string(state_[i] == 0xF0 ? "ERROR" : "SAFE");
