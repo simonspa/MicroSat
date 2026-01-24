@@ -19,13 +19,13 @@
 #define CHP_IDENTIFIER "CHP\x01"
 
 /** Minimal interval between heartbeat messages */
-#define CHP_MIN_INTERVAL 500UL
+#define CHP_MIN_INTERVAL 1500UL
 
 /** Default maximum interval between heartbeat messages */
 #define CHP_MAX_INTERVAL 30000
 
 /** Load factor to scale CHP subscriber weight in interval scaling */
-#define CHP_LOAD_FACTOR 3
+#define CHP_LOAD_FACTOR 4
 
 class CHPBeater : public ZMTPSocket {
 public:
