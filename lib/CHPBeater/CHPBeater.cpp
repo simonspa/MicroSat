@@ -108,7 +108,12 @@ void CHPBeater::send_heartbeat() {
 
     // serialize to msgpack
     MsgPack::Packer heartbeat_packer;
-    heartbeat_packer.serialize(CHP_IDENTIFIER, host_name_.c_str(), timestamp, current_state_code_, heartbeat_period_);
+    heartbeat_packer.serialize(CHP_IDENTIFIER,
+                               host_name_.c_str(),
+                               timestamp,
+                               current_state_code_,
+                               static_cast<uint8_t>(MessageFlags::NONE),
+                               heartbeat_period_);
     ZMTPFrame msg_heartbeat {0, heartbeat_packer.size(), (const char*)heartbeat_packer.data()};
 
     for(byte i = 0; i < 16; i++) {

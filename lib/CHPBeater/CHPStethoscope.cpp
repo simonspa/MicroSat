@@ -32,7 +32,7 @@ bool CHPStethoscope::update() {
                 msg_heartbeat.recv(&clients_[i]);
                 LOG(TRACE,
                     "CHP",
-                    "Received heartbeat frame from client " + clients_[i].getName() + " with flags " +
+                    "Received heartbeat frame from client " + clients_[i].getName() + " with ZMTP flags " +
                         std::to_string(msg_heartbeat.flags));
                 print_msg(&msg_heartbeat);
 
@@ -41,13 +41,14 @@ bool CHPStethoscope::update() {
                 MsgPack::str_t host {};
                 MsgPack::object::timespec timestamp {};
                 uint8_t state {};
+                uint8_t flags {};
 
                 unpacker.feed((uint8_t*)msg_heartbeat.data, msg_heartbeat.size);
-                unpacker.deserialize(identifier, host, timestamp, state, heartbeat_period_[i]);
+                unpacker.deserialize(identifier, host, timestamp, state, flags, heartbeat_period_[i]);
                 LOG(TRACE,
                     "CHP",
-                    "Deserialized heartbeat message state " + std::to_string(state) + " and period " +
-                        std::to_string(heartbeat_period_[i]));
+                    "Deserialized heartbeat message state " + std::to_string(state) + ", flags " + std::to_string(flags) +
+                        ", period " + std::to_string(heartbeat_period_[i]));
 
                 if(!clients_[i].hasName()) {
                     clients_[i].setName(std::string(host.c_str()));
