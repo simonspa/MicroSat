@@ -210,6 +210,10 @@ bool Satellite::on_initialize(const CSCPServer::Payload& payload) {
         return false;
     }
     config_ = Configuration(std::get<Dictionary>(payload));
+
+    // Read own settings:
+    chp_heartbeats_.setMaxHeartbeatInterval(config_.get<long unsigned int>("_max_heartbeat_interval", CHP_MAX_INTERVAL));
+
     initializing(config_);
     return true;
 }

@@ -12,7 +12,7 @@
 
 MySatellite::MySatellite(const std::string& group_name, const std::string& host_name) : Satellite(group_name, host_name) {};
 
-void MySatellite::initializing(const Configuration& config) {
+void MySatellite::initializing(Configuration& config) {
     LOG(INFO, "Houston, this is MySatellite initializing");
 
     if(config.has("key")) {

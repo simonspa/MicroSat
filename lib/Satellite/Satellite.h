@@ -178,7 +178,7 @@ protected:
      *
      * \param config Configuration
      */
-    virtual void initializing(const Configuration& config) {};
+    virtual void initializing(Configuration& config) {};
 
     /**
      * \brief Launching transition action
