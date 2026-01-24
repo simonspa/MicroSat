@@ -80,7 +80,7 @@ void setup() {
     chirper.RegisterCallback(CHIRPManager::ServiceIdentifier::HEARTBEAT, satellite.getHeartbeatCallback());
 
     const auto ipaddress = std::string(WiFi.localIP().toString().c_str());
-    LOGS(INFO, "Connected to WiFi network" + wifi_ssid);
+    LOGS(INFO, "Connected to WiFi network " + wifi_ssid);
     LOGS(INFO, "To connect, send a CHIRP request beacon to obtain the endpoint information");
     LOGS(INFO, "Alternatively, connect directly to " + ipaddress + " with the following ports:");
     LOGS(INFO, "CMDP: " + std::to_string(CMDPPublisher::getPort()));

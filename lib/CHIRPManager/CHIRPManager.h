@@ -16,11 +16,12 @@
 #include <string>
 
 #include <MD5Builder.h>
-#include <Udp.h>
+#include <WiFiUdp.h>
 
 #define CHIRP_MESSAGE_LENGTH 42
 #define CHIRP_IDENTIFIER "CHIRP\x01"
 #define CHIRP_PORT 7123
+#define CHIRP_MULTICAST_ADDR IPAddress(239, 192, 7, 123)
 
 /**
  * \class CHIRPManager
@@ -77,7 +78,7 @@ public:
      * \param group_name Name of the Constellation this host belongs to
      * \param host_name Name of this host as identified in the Constellation
      */
-    CHIRPManager(UDP& udpclient, const std::string& group_name, const std::string& host_name);
+    CHIRPManager(WiFiUDP& udpclient, const std::string& group_name, const std::string& host_name);
 
     CHIRPManager(CHIRPManager const&) = delete;
     void operator=(CHIRPManager const&) = delete;
@@ -161,13 +162,21 @@ public:
 
 private:
     /**
-     * \brief Send a CHIRP broadcast
+     * \brief Send a CHIRP message as multicast
      *
-     * \param type CHIRP broadcast message type
+     * \param type CHIRP message type
      * \param service Service with identifier and port
-     * \param addr Remote IP address to send or broadcast packet to
      */
-    void send_message(MessageType type, RegisteredService service, IPAddress addr = IPAddress(255, 255, 255, 255));
+    void send_message(MessageType type, RegisteredService service);
+
+    /**
+     * \brief Send a CHIRP message directly
+     *
+     * \param type CHIRP message type
+     * \param service Service with identifier and port
+     * \param addr Remote IP address to send packet to
+     */
+    void send_message(MessageType type, RegisteredService service, IPAddress addr);
 
     /**
      * \brief Receive and process a CHIRP broadcast
@@ -187,7 +196,7 @@ private:
     std::map<ServiceIdentifier, std::function<void(bool, IPAddress, uint16_t)>> service_callbacks_;
 
     /** UDP client used for communication */
-    UDP* udpclient_ {nullptr};
+    WiFiUDP* udpclient_ {nullptr};
 
     // Identifier for this host, MD5-hashed group and host ids
     MD5Builder group_id_;

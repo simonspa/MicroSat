@@ -34,11 +34,11 @@ bool CHIRPManager::RegisteredService::operator<(const CHIRPManager::RegisteredSe
     return port < other.port;
 }
 
-CHIRPManager::CHIRPManager(UDP& udpclient, const std::string& group_name, const std::string& host_name)
+CHIRPManager::CHIRPManager(WiFiUDP& udpclient, const std::string& group_name, const std::string& host_name)
     : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {}
 
 bool CHIRPManager::begin() {
-    udpclient_->begin(CHIRP_PORT);
+    udpclient_->beginMulticast(WiFi.localIP(), CHIRP_MULTICAST_ADDR, CHIRP_PORT);
     return true;
 }
 
@@ -174,7 +174,7 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service, IPA
 
     LOG(DEBUG,
         "CHIRP",
-        "Sending CHIRP message of type " + std::to_string((uint8_t)type) + " for service " +
+        "Sending CHIRP direct message of type " + std::to_string((uint8_t)type) + " for service " +
             std::to_string((uint8_t)service.identifier) + " at port " + std::to_string(service.port));
 
     // Prepare CHIRP beacon
@@ -197,6 +197,37 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service, IPA
 
     // Wrap sending the packet to broadcast address:
     udpclient_->beginPacket(addr, CHIRP_PORT);
+    udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
+    udpclient_->endPacket();
+}
+
+void CHIRPManager::send_message(MessageType type, RegisteredService service) {
+
+    LOG(DEBUG,
+        "CHIRP",
+        "Sending CHIRP multicast message of type " + std::to_string((uint8_t)type) + " for service " +
+            std::to_string((uint8_t)service.identifier) + " at port " + std::to_string(service.port));
+
+    // Prepare CHIRP beacon
+    uint8_t buffer[CHIRP_MESSAGE_LENGTH];
+    // Identifier
+    memcpy(buffer, CHIRP_IDENTIFIER, 6);
+    // Message type:
+    memcpy(buffer + 6, &type, 1);
+    // Group Id
+    group_id_.getBytes(buffer + 7);
+    // Host Id
+    host_id_.getBytes(buffer + 23);
+    // Service
+    memcpy(buffer + 39, &service.identifier, 1);
+    // Port
+    auto port = service.port;
+    // Swap bytes for network byte order:
+    port = static_cast<uint16_t>((port << 8U) + (port >> 8U));
+    memcpy(buffer + 40, &port, 2);
+
+    // Wrap sending the packet to broadcast address:
+    udpclient_->beginPacketMulticast(CHIRP_MULTICAST_ADDR, CHIRP_PORT, WiFi.localIP());
     udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
     udpclient_->endPacket();
 }
