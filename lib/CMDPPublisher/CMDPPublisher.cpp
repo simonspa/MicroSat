@@ -30,7 +30,7 @@ void CMDPPublisher::init(const std::string& host_name) {
     Serial.println();
 
     getInstanceImpl(host_name);
-    LOGS(TRACE, "CMDP", "Initializing CMDPPublisher");
+    LOGS(TRACE, "MNTR", "Initializing CMDPPublisher");
 }
 
 bool CMDPPublisher::begin() {
@@ -58,7 +58,7 @@ void CMDPPublisher::handle_connect() {
                 subscriptions_[i].clear();
                 update_logging_level();
 
-                LOGS(DEBUG, "CMDP", "Accepted new connection from client " + new_client.getName());
+                LOGS(DEBUG, "LINK", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
                 break;
@@ -71,7 +71,7 @@ void CMDPPublisher::handle_disconnect() {
     // Stop any clients which disconnect
     for(byte i = 0; i < 8; i++) {
         if(clients_[i].disconnected()) {
-            LOGS(INFO, "CMDP", "Disconnecting from client " + clients_[i].getName());
+            LOGS(INFO, "LINK", "Disconnecting from client " + clients_[i].getName());
 
             clients_[i].stop();
             subscriptions_[i].clear();
@@ -88,7 +88,7 @@ void CMDPPublisher::handle_messages() {
             // Read subscription message - beware, this does not have the COMMAND flag set in the message!
             ZMTPFrame msg;
             msg.recv(&clients_[i]);
-            LOG(TRACE, "CMDP", "Received frame with flags " + std::to_string(msg.flags));
+            LOG(TRACE, "LINK", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
             // Decode message - %d1 is subscribe, %d0 is unsubscribe
@@ -98,7 +98,7 @@ void CMDPPublisher::handle_messages() {
                 subscriptions_[i].insert(topic);
                 update_logging_level();
 
-                LOG(DEBUG, "CMDP", "Client " + std::to_string(i) + " subscribed to topic: " + topic);
+                LOG(DEBUG, "MNTR", "Client " + std::to_string(i) + " subscribed to topic: " + topic);
             } else if(msg.size >= 1 && msg.data[0] == 0) {
                 std::string topic;
                 topic.assign(msg.data + 1, msg.size - 1);
@@ -109,10 +109,10 @@ void CMDPPublisher::handle_messages() {
                 }
                 update_logging_level();
 
-                LOG(DEBUG, "CMDP", "Client " + std::to_string(i) + " unsubscribed from topic: " + topic);
+                LOG(DEBUG, "MNTR", "Client " + std::to_string(i) + " unsubscribed from topic: " + topic);
             } else {
                 LOG(WARNING,
-                    "CMDP",
+                    "LINK",
                     "Unknown message with size " + std::to_string(msg.size) + " and flags " + std::to_string(msg.flags));
             }
         }
@@ -133,14 +133,14 @@ void CMDPPublisher::update_logging_level() {
                 return (topic.rfind(s, 0) == 0);
             });
             if(pos != subscriptions_[i].end()) {
-                LOG(TRACE, "CMDP", "Setting lowest subscription level to " + get_level_identifier(lvl));
+                LOG(TRACE, "MNTR", "Setting lowest subscription level to " + get_level_identifier(lvl));
                 lowest_subscription_level_ = lvl;
                 return;
             }
         }
     }
 
-    LOG(TRACE, "CMDP", "Switching off logging");
+    LOG(TRACE, "MNTR", "Switching off logging");
     lowest_subscription_level_ = Level::OFF;
 }
 
@@ -178,7 +178,7 @@ void CMDPPublisher::log(const Level level,
     if(!name.empty()) {
         topic += name;
     } else {
-        topic += "DEFAULT";
+        topic += "MICROSAT";
     }
     ZMTPFrame msg_topic {'\x1', topic.size(), topic.c_str()};
 
@@ -266,7 +266,7 @@ void CMDPPublisher::log_serial(const Level level,
     if(!name.empty()) {
         Serial.print(name.c_str());
     } else {
-        Serial.print("DEFAULT");
+        Serial.print("MICROSAT");
     }
     Serial.print("] ");
     Serial.println(logmsg.c_str());

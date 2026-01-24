@@ -141,6 +141,8 @@ void unpack_value_msgpack(MsgPack::Unpacker& unpacker, Value& value) {
             }
             value = arr;
         }
+    } else {
+        LOG(CRITICAL, "Cannot unpack MsgPack structure, item is unsupported");
     }
 }
 
@@ -155,7 +157,7 @@ void List::to_msgpack(MsgPack::Packer& packer) const {
 void List::from_msgpack(MsgPack::Unpacker& unpacker) {
     // Unpack map
     if(!unpacker.isArray()) {
-        LOG(WARNING, "MsgPack structure is not an array, aborting unpacking");
+        LOG(CRITICAL, "MsgPack structure is not an array, aborting unpacking");
         return;
     }
 
@@ -181,7 +183,7 @@ void Dictionary::to_msgpack(MsgPack::Packer& packer) const {
 void Dictionary::from_msgpack(MsgPack::Unpacker& unpacker) {
     // Unpack map
     if(!unpacker.isMap()) {
-        LOG(WARNING, "MsgPack structure is not a map, aborting unpacking");
+        LOG(CRITICAL, "MsgPack structure is not a map, aborting unpacking");
         return;
     }
 
@@ -193,7 +195,7 @@ void Dictionary::from_msgpack(MsgPack::Unpacker& unpacker) {
         // Unpack key
         String key;
         if(!unpacker.isStr()) {
-            LOG(WARNING, "MsgPack map key is not a string, aborting unpacking");
+            LOG(CRITICAL, "MsgPack map key is not a string, aborting unpacking");
             return;
         }
         unpacker.unpack(key);

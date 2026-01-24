@@ -32,7 +32,7 @@ bool CHPStethoscope::update() {
                 ZMTPFrame msg_heartbeat = {0};
                 msg_heartbeat.recv(&clients_[i]);
                 LOG(TRACE,
-                    "CHP",
+                    "LINK",
                     "Received heartbeat frame from client " + clients_[i].getName() + " with ZMTP flags " +
                         std::to_string(msg_heartbeat.flags));
                 print_msg(&msg_heartbeat);
@@ -48,7 +48,7 @@ bool CHPStethoscope::update() {
                 unpacker.feed((uint8_t*)msg_heartbeat.data, msg_heartbeat.size);
                 unpacker.deserialize(identifier, host, timestamp, state_[i], flags_[i], heartbeat_period_[i]);
                 LOG(TRACE,
-                    "CHP",
+                    "LINK",
                     "Deserialized heartbeat message state " + std::to_string(state) + ", flags " + std::to_string(flags) +
                         ", period " + std::to_string(heartbeat_period_[i]));
 
@@ -57,7 +57,7 @@ bool CHPStethoscope::update() {
                 }
 
                 LOG(DEBUG,
-                    "CHP",
+                    "LINK",
                     "Received heartbeat from client " + clients_[i].getName() + ", last period was " +
                         std::to_string(millis() - last_heartbeat_[i]));
 
@@ -71,7 +71,7 @@ bool CHPStethoscope::update() {
             if((millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
                 lives_[i]--;
                 LOG(DEBUG,
-                    "CHP",
+                    "LINK",
                     "Missed heartbeat from " + clients_[i].getName() + ", reduced lives to " + std::to_string(lives_[i]));
                 // Update last heartbeat - the missing one:
                 last_heartbeat_[i] = millis();
@@ -81,13 +81,13 @@ bool CHPStethoscope::update() {
                 // We detected an ERROR or SAFE state - act immediately and go to SAFE mode
                 if(state_[i] == 0xF0 || state_[i] == 0xE0) {
                     const auto state_string = std::string(state_[i] == 0xF0 ? "ERROR" : "SAFE");
-                    LOG(WARNING, "CHP", "Detected " + state_string + " state on client " + clients_[i].getName());
+                    LOG(WARNING, "LINK", "Detected " + state_string + " state on client " + clients_[i].getName());
                     callback_("Detected " + state_string + " state on client " + clients_[i].getName());
                 }
 
                 // If the remote has no lives anymore, it's gone and we should go into SAFE mode:
                 if(lives_[i] <= 0) {
-                    LOG(DEBUG, "CHP", "Missed heartbeats from " + clients_[i].getName() + ", no lives left");
+                    LOG(DEBUG, "LINK", "Missed heartbeats from " + clients_[i].getName() + ", no lives left");
                     clients_[i].stop();
                     clients_[i] = ZMTPClient();
                     callback_("No signs of life detected anymore from " + clients_[i].getName());
@@ -100,14 +100,14 @@ bool CHPStethoscope::update() {
 
 void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t port) {
     LOG(DEBUG,
-        "CHP",
+        "LINK",
         "Processing heartbeat callback, message type " + std::string(depart ? "DEPART" : "OFFER") + ", client " +
             std::string(addr.toString().c_str()) + ":" + std::to_string(port));
     if(!depart) {
         // Check if we have this client already:
         for(byte i = 0; i < 16; i++) {
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
-                LOG(DEBUG, "CHP", "Already established connection to this remote client");
+                LOG(DEBUG, "LINK", "Already established connection to this remote client");
                 return;
             }
         }
@@ -116,7 +116,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         ZMTPClient remote_satellite;
         remote_satellite.connect(addr, port);
         if(!perform_handshake(&remote_satellite)) {
-            LOG(DEBUG, "CHP", "Handshake with remote client unsuccessful");
+            LOG(DEBUG, "LINK", "Handshake with remote client unsuccessful");
             return;
         }
 
@@ -124,7 +124,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         ZMTPFrame msg = {0, 1};
         msg.data[0] = 1;
         msg.send(&remote_satellite);
-        LOG(DEBUG, "CHP", "Subscribed to client at " + remote_satellite.getEndpoint());
+        LOG(DEBUG, "LINK", "Subscribed to client at " + remote_satellite.getEndpoint());
 
         // All seems fine, let's store it
         for(byte i = 0; i < 16; i++) {
@@ -136,7 +136,7 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
                 last_heartbeat_[i] = millis();
                 // Default flag from role "DYNAMIC"
                 flags_[i] = MessageFlags::TRIGGER_INTERRUPT;
-                LOG(DEBUG, "CHP", "Added new remote client to slot " + std::to_string(i));
+                LOG(DEBUG, "LINK", "Added new remote client to slot " + std::to_string(i));
                 break;
             }
         }
@@ -144,11 +144,11 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
         // Handle DEPART
         for(byte i = 0; i < 16; i++) {
             if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
-                LOG(DEBUG, "CHP", "Terminating established connection with remote client");
+                LOG(DEBUG, "LINK", "Terminating established connection with remote client");
                 clients_[i].stop();
                 // Oh-oh, this one shouldn't have gone!
                 if(flags_[i] & MessageFlags::DENY_DEPARTURE) {
-                    LOG(WARNING, "CHP", "Client " + clients_[i].getName() + " departed but requested DENY_DEPARTURE");
+                    LOG(WARNING, "LINK", "Client " + clients_[i].getName() + " departed but requested DENY_DEPARTURE");
                     callback_("Client " + clients_[i].getName() + " departed but requested DENY_DEPARTURE");
                 }
 

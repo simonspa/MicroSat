@@ -33,7 +33,7 @@ void CSCPServer::handle_connect() {
     if(new_client) {
         for(byte i = 0; i < 8; i++) {
             if(!clients_[i]) {
-                LOG(DEBUG, "CSCP", "Accepted new connection from client " + new_client.getName());
+                LOG(DEBUG, "CTRL", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
                 break;
@@ -46,7 +46,7 @@ void CSCPServer::handle_disconnect() {
     // Stop any clients which disconnect
     for(byte i = 0; i < 8; i++) {
         if(clients_[i].disconnected()) {
-            LOG(DEBUG, "CSCP", "Disconnecting from client " + clients_[i].getName());
+            LOG(DEBUG, "CTRL", "Disconnecting from client " + clients_[i].getName());
 
             clients_[i].stop();
             clients_[i] = ZMTPClient();
@@ -65,11 +65,11 @@ bool CSCPServer::handle_messages() {
             // Read delimiter frame:
             ZMTPFrame msg_delimiter;
             msg_delimiter.recv(&clients_[i]);
-            LOG(TRACE, "CSCP", "Received delimiter frame with flags " + std::to_string(msg_delimiter.flags));
+            LOG(TRACE, "CTRL", "Received delimiter frame with flags " + std::to_string(msg_delimiter.flags));
             // Check that frame is empty and has SNDMORE flag
             if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
                 LOG(WARNING,
-                    "CSCP",
+                    "CTRL",
                     "Delimiter frame from client " + std::to_string(i) + " is not empty or is missing SNDMORE flag");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid delimiter frame");
                 continue;
@@ -77,13 +77,13 @@ bool CSCPServer::handle_messages() {
             // Read message header
             ZMTPFrame msg_head;
             msg_head.recv(&clients_[i]);
-            LOG(TRACE, "CSCP", "Received message header with flags " + std::to_string(msg_head.flags));
+            LOG(TRACE, "CTRL", "Received message header with flags " + std::to_string(msg_head.flags));
             print_msg(&msg_head);
 
             // Check for SNDMORE flag
             if((msg_head.flags & 0x1) != 1) {
                 LOG(WARNING,
-                    "CSCP",
+                    "CTRL",
                     "Received message header from client " + clients_[i].getName() + " without SNDMORE flag");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid header frame");
                 continue;
@@ -104,14 +104,14 @@ bool CSCPServer::handle_messages() {
             if(type != (int)MessageType::REQUEST) {
                 // We only handle requests - what to reply? required for ZMQ state
                 LOG(WARNING,
-                    "CSCP",
+                    "CTRL",
                     "Received message verb from client " + clients_[i].getName() + " that is not REQUEST type");
                 send_reply(&clients_[i], MessageType::ERROR, "Invalid message verb, expecting REQUEST");
                 continue;
             }
 
             LOG(DEBUG,
-                "CSCP",
+                "CTRL",
                 "Received CSCP REQUEST message from client " + clients_[i].getName() + " with command " + command.c_str() +
                     ", message flags " + std::to_string(msg_verb.flags));
             print_msg(&msg_verb);
@@ -122,7 +122,7 @@ bool CSCPServer::handle_messages() {
             // Check SNDMORE flag:
             Payload payload {};
             if((msg_verb.flags & 0x1) == 1) {
-                LOG(TRACE, "CSCP", "Message has payload:");
+                LOG(TRACE, "CTRL", "Message has payload:");
                 ZMTPFrame msg_payload;
                 msg_payload.recv(&clients_[i]);
                 print_msg(&msg_payload);
@@ -132,18 +132,18 @@ bool CSCPServer::handle_messages() {
                 if(unpacker.isMap()) {
                     Dictionary dict;
                     if(unpacker.deserialize(dict)) {
-                        LOG(DEBUG, "CSCP", "Received payload dictionary with " + std::to_string(dict.size()) + " items");
+                        LOG(DEBUG, "CTRL", "Received payload dictionary with " + std::to_string(dict.size()) + " items");
                         payload = dict;
                     }
                 } else if(unpacker.isStr()) {
                     MsgPack::str_t run;
                     if(unpacker.deserialize(run)) {
-                        LOG(DEBUG, "CSCP", "Received string as payload");
+                        LOG(DEBUG, "CTRL", "Received string as payload");
                         payload = std::string(run.c_str());
                     }
                 } else {
                     LOG(WARNING,
-                        "CSCP",
+                        "CTRL",
                         "Received message payload via CSCP from client " + clients_[i].getName() +
                             " that cannot be decoded");
                     send_reply(&clients_[i], MessageType::INCOMPLETE, "Failed to decode payload.");
@@ -204,7 +204,7 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     } else if(std::holds_alternative<std::string>(payload_val)) {
         payload_packer.serialize(std::get<std::string>(payload_val).c_str());
     } else {
-        LOG(WARNING, "CSCP", "Could not serialize payload");
+        LOG(WARNING, "CTRL", "Could not serialize payload");
     }
 
     ZMTPFrame msg_payload {0, payload_packer.size(), (const char*)payload_packer.data()};

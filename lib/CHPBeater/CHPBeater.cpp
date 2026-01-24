@@ -39,7 +39,7 @@ bool CHPBeater::update() {
 }
 
 void CHPBeater::send_extrasystole(uint8_t state_code) {
-    LOG(DEBUG, "CHP", "Received extrasystole request for code " + std::to_string((int)state_code));
+    LOG(DEBUG, "LINK", "Received extrasystole request for code " + std::to_string((int)state_code));
     current_state_code_ = state_code;
     send_heartbeat();
 }
@@ -49,7 +49,7 @@ void CHPBeater::recalculate_heartbeat_period() {
     heartbeat_period_ = std::min(
         max_heartbeat_period_,
         std::max(CHP_MIN_INTERVAL, static_cast<long unsigned int>(CHP_MIN_INTERVAL * std::sqrt(sub) * CHP_LOAD_FACTOR)));
-    LOG(DEBUG, "CHP", "Recalculated heartbeat interval to " + std::to_string(heartbeat_period_) + "ms");
+    LOG(DEBUG, "LINK", "Recalculated heartbeat interval to " + std::to_string(heartbeat_period_) + "ms");
 }
 
 void CHPBeater::handle_connect() {
@@ -58,7 +58,7 @@ void CHPBeater::handle_connect() {
     if(new_client) {
         for(byte i = 0; i < 16; i++) {
             if(!clients_[i]) {
-                LOG(DEBUG, "CHP", "Accepted new connection from client " + new_client.getName());
+                LOG(DEBUG, "LINK", "Accepted new connection from client " + new_client.getName());
 
                 clients_[i] = new_client;
                 active_clients_++;
@@ -72,7 +72,7 @@ void CHPBeater::handle_disconnect() {
     // Stop any clients which disconnect
     for(byte i = 0; i < 16; i++) {
         if(clients_[i].disconnected()) {
-            LOG(DEBUG, "CHP", "Disconnecting from client " + clients_[i].getName());
+            LOG(DEBUG, "LINK", "Disconnecting from client " + clients_[i].getName());
 
             clients_[i].stop();
             clients_[i] = ZMTPClient();
@@ -89,12 +89,12 @@ void CHPBeater::handle_messages() {
             // Read frame:
             ZMTPFrame msg = {0};
             msg.recv(&clients_[i]);
-            LOG(TRACE, "CHP", "Received frame with flags " + std::to_string(msg.flags));
+            LOG(TRACE, "LINK", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
             // Decode message - %d1 is subscribe, %d0 is unsubscribe
             if(msg.size == 1 && msg.data[0] == 1) {
-                LOG(DEBUG, "CHP", "Client " + clients_[i].getName() + " subscribed to heartbeats");
+                LOG(DEBUG, "LINK", "Client " + clients_[i].getName() + " subscribed to heartbeats");
             }
         }
     }
@@ -127,7 +127,7 @@ void CHPBeater::send_heartbeat() {
         msg_heartbeat.send(&clients_[i]);
 
         LOG(DEBUG,
-            "CHP",
+            "LINK",
             "Sent heartbeat with state " + std::to_string((int)current_state_code_) + " period " +
                 std::to_string(heartbeat_period_) + " to client " + clients_[i].getName() +
                 ", time: " + std::to_string(last_heartbeat_sent_));

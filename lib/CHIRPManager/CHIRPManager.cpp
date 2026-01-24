@@ -42,7 +42,7 @@ CHIRPManager::CHIRPManager(WiFiUDP& udpclient, const std::string& group_name, co
 
 bool CHIRPManager::begin() {
     LOG(TRACE,
-        "CHIRP",
+        "LINK",
         "Starting multicast client on " + std::string(WiFi.localIP().toString().c_str()) + ", Multicast to " +
             std::string(CHIRP_MULTICAST_ADDR.toString().c_str()) + ":" + std::to_string(CHIRP_PORT));
     udpclient_->beginMulticast(WiFi.localIP(), CHIRP_MULTICAST_ADDR, CHIRP_PORT);
@@ -52,7 +52,7 @@ bool CHIRPManager::begin() {
     multicast_addr.addr = static_cast<uint32_t>(CHIRP_MULTICAST_ADDR);
     // Or join with WiFi.localIP()? Neither works...
     if(igmp_joingroup(IP_ADDR_ANY, &multicast_addr) != ERR_OK) {
-        LOG(DEBUG, "CHIRP", "Issue joining multicast group");
+        LOG(DEBUG, "LINK", "Issue joining multicast group");
     }
 
     return true;
@@ -119,16 +119,16 @@ bool CHIRPManager::receive_messages() {
     if(!packet_size) {
         return false;
     }
-    LOG(TRACE, "CHIRP", "Received UDP packet via " + std::string(udpclient_->destinationIP().toString().c_str()));
+    LOG(TRACE, "LINK", "Received UDP packet via " + std::string(udpclient_->destinationIP().toString().c_str()));
 
     if(packet_size != CHIRP_MESSAGE_LENGTH) {
-        LOG(TRACE, "CHIRP", "Received UDP packet with incorrect length " + std::to_string(packet_size) + "- discarding");
+        LOG(TRACE, "LINK", "Received UDP packet with incorrect length " + std::to_string(packet_size) + "- discarding");
         return false;
     }
 
     // Read packet from buffer
     LOG(TRACE,
-        "CHIRP",
+        "LINK",
         "Received UDP packet of size " + std::to_string(packet_size) + " from " +
             std::string(udpclient_->remoteIP().toString().c_str()));
     uint8_t buffer[CHIRP_MESSAGE_LENGTH];
@@ -136,10 +136,10 @@ bool CHIRPManager::receive_messages() {
 
     // Verify the incoming packet:
     if(memcmp(buffer, CHIRP_IDENTIFIER, 6)) {
-        LOG(TRACE, "CHIRP", "Received UDP packet with incorrect protocol identifier - discarding");
+        LOG(TRACE, "LINK", "Received UDP packet with incorrect protocol identifier - discarding");
         return false;
     }
-    LOG(TRACE, "CHIRP", "Received CHIRP beacon with identifier " + std::string(CHIRP_IDENTIFIER));
+    LOG(TRACE, "LINK", "Received CHIRP beacon with identifier " + std::string(CHIRP_IDENTIFIER));
 
     // Read message type:
     auto type = MessageType(buffer[6]);
@@ -148,10 +148,10 @@ bool CHIRPManager::receive_messages() {
     byte my_group[16];
     group_id_.getBytes(my_group);
     if(memcmp(buffer + 7, my_group, 16)) {
-        LOG(TRACE, "CHIRP", "Received CHIRP beacon from different group ID - discarding");
+        LOG(TRACE, "LINK", "Received CHIRP beacon from different group ID - discarding");
         return true;
     }
-    LOG(DEBUG, "CHIRP", "CHIRP beacon has matching group ID " + std::string(group_id_.toString().c_str()));
+    LOG(DEBUG, "LINK", "CHIRP beacon has matching group ID " + std::string(group_id_.toString().c_str()));
 
     // Read service id:
     auto service_id = ServiceIdentifier(buffer[39]);
@@ -159,20 +159,20 @@ bool CHIRPManager::receive_messages() {
     // Read port number, network byte ordering - MSB first
     uint16_t port = static_cast<std::uint8_t>((int)buffer[41]) + static_cast<std::uint16_t>(((int)buffer[40]) << 8U);
     LOG(DEBUG,
-        "CHIRP",
+        "LINK",
         "Received CHIRP beacon with type " + std::to_string((uint8_t)type) + " for service " +
             std::to_string((uint8_t)service_id) + " at port " + std::to_string(port));
 
     // Handle REQUEST beacons by sending the corresponding OFFER
     if(type == MessageType::REQUEST) {
         if(port != 0) {
-            LOG(WARNING, "CHIRP", "Received REQUEST beacon with non-zero port number");
+            LOG(WARNING, "LINK", "Received REQUEST beacon with non-zero port number");
         }
 
         // Try to find a matching service and send offer:
         for(const auto& service : registered_services_) {
             if(service.identifier == service_id) {
-                LOG(TRACE, "CHIRP", "Found matching registered service, sending OFFER beacon");
+                LOG(TRACE, "LINK", "Found matching registered service, sending OFFER beacon");
                 send_message(MessageType::OFFER, service, udpclient_->remoteIP());
             }
         }
@@ -190,7 +190,7 @@ bool CHIRPManager::receive_messages() {
 void CHIRPManager::send_message(MessageType type, RegisteredService service, IPAddress addr) {
 
     LOG(DEBUG,
-        "CHIRP",
+        "LINK",
         "Sending CHIRP direct message of type " + std::to_string((uint8_t)type) + " for service " +
             std::to_string((uint8_t)service.identifier) + " at port " + std::to_string(service.port));
 
@@ -221,7 +221,7 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service, IPA
 void CHIRPManager::send_message(MessageType type, RegisteredService service) {
 
     LOG(DEBUG,
-        "CHIRP",
+        "LINK",
         "Sending CHIRP multicast message of type " + std::to_string((uint8_t)type) + " for service " +
             std::to_string((uint8_t)service.identifier) + " at port " + std::to_string(service.port));
 
@@ -248,6 +248,6 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service) {
     udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
     const auto response = udpclient_->endPacket();
     if(response != 1) {
-        LOG(DEBUG, "CHIRP", "Sending multicast packet failed");
+        LOG(DEBUG, "LINK", "Sending multicast packet failed");
     }
 }
