@@ -9,6 +9,9 @@
 
 #include "CHIRPManager.h"
 
+#include <lwip/igmp.h>
+#include <lwip/ip_addr.h>
+
 #include "log.h"
 
 MD5Builder md5(std::string str) {
@@ -38,7 +41,20 @@ CHIRPManager::CHIRPManager(WiFiUDP& udpclient, const std::string& group_name, co
     : udpclient_(&udpclient), group_id_(md5(group_name)), host_id_(md5(host_name)) {}
 
 bool CHIRPManager::begin() {
+    LOG(TRACE,
+        "CHIRP",
+        "Starting multicast client on " + std::string(WiFi.localIP().toString().c_str()) + ", Multicast to " +
+            std::string(CHIRP_MULTICAST_ADDR.toString().c_str()) + ":" + std::to_string(CHIRP_PORT));
     udpclient_->beginMulticast(WiFi.localIP(), CHIRP_MULTICAST_ADDR, CHIRP_PORT);
+
+    // We need to manually join the defined multicast group
+    ip_addr_t multicast_addr;
+    multicast_addr.addr = static_cast<uint32_t>(CHIRP_MULTICAST_ADDR);
+    // Or join with WiFi.localIP()? Neither works...
+    if(igmp_joingroup(IP_ADDR_ANY, &multicast_addr) != ERR_OK) {
+        LOG(DEBUG, "CHIRP", "Issue joining multicast group");
+    }
+
     return true;
 }
 
@@ -103,6 +119,7 @@ bool CHIRPManager::receive_messages() {
     if(!packet_size) {
         return false;
     }
+    LOG(TRACE, "CHIRP", "Received UDP packet via " + std::string(udpclient_->destinationIP().toString().c_str()));
 
     if(packet_size != CHIRP_MESSAGE_LENGTH) {
         LOG(TRACE, "CHIRP", "Received UDP packet with incorrect length " + std::to_string(packet_size) + "- discarding");
@@ -227,7 +244,10 @@ void CHIRPManager::send_message(MessageType type, RegisteredService service) {
     memcpy(buffer + 40, &port, 2);
 
     // Wrap sending the packet to broadcast address:
-    udpclient_->beginPacketMulticast(CHIRP_MULTICAST_ADDR, CHIRP_PORT, WiFi.localIP());
+    udpclient_->beginPacketMulticast(CHIRP_MULTICAST_ADDR, CHIRP_PORT, WiFi.localIP(), 8);
     udpclient_->write(buffer, CHIRP_MESSAGE_LENGTH);
-    udpclient_->endPacket();
+    const auto response = udpclient_->endPacket();
+    if(response != 1) {
+        LOG(DEBUG, "CHIRP", "Sending multicast packet failed");
+    }
 }
