@@ -134,9 +134,10 @@ void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t 
                 clients_[i] = remote_satellite;
                 lives_[i] = 3;
                 // Add graceful initial heartbeat period:
-                heartbeat_period_[i] = 30000;
+                heartbeat_period_[i] = CHP_MAX_INTERVAL;
                 last_heartbeat_[i] = millis();
-                flags_[i] = MessageFlags::NONE;
+                // Default flag from role "DYNAMIC"
+                flags_[i] = MessageFlags::TRIGGER_INTERRUPT;
                 LOG(DEBUG, "CHP", "Added new remote client to slot " + std::to_string(i));
                 break;
             }
