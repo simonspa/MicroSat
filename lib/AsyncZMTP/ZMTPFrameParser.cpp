@@ -1,0 +1,133 @@
+#include "ZMTPFrameParser.h"
+#include "log.h"
+#include "ZMTPTypes.h"
+
+#include <algorithm>
+#include <cstring>
+#include <string>
+#include <utility>
+
+ZMTPFrameParser::ZMTPFrameParser()
+    : state_(PARSE_FLAGS), bytes_needed_(1), bytes_parsed_(0), max_frame_size_(ZMTP_DEFAULT_MAX_FRAME_SIZE) {
+    std::memset(size_buffer_, 0, sizeof(size_buffer_));
+}
+
+ZMTPFrameParser::~ZMTPFrameParser() {}
+
+void ZMTPFrameParser::reset() {
+    state_ = PARSE_FLAGS;
+    bytes_needed_ = 1;
+    bytes_parsed_ = 0;
+    current_frame_ = ZMTPFrame();
+    std::memset(size_buffer_, 0, sizeof(size_buffer_));
+}
+
+bool ZMTPFrameParser::parse(const uint8_t* data, size_t len, ZMTPFrame** out_frame) {
+    size_t offset = 0;
+
+    while(offset < len) {
+        size_t consumed = 0;
+        bool frame_complete = false;
+
+        switch(state_) {
+        case PARSE_FLAGS: frame_complete = parseFlags(data + offset, len - offset, consumed); break;
+        case PARSE_SIZE_SHORT:
+        case PARSE_SIZE_LONG: frame_complete = parseSize(data + offset, len - offset, consumed); break;
+        case PARSE_DATA: frame_complete = parseData(data + offset, len - offset, consumed); break;
+        }
+
+        offset += consumed;
+
+        if(frame_complete) {
+            LOG(TRACE,
+                "LINK",
+                "Completed frame with flags " + std::to_string(current_frame_.flags) + ", size " +
+                    std::to_string(current_frame_.size));
+            // Transfer ownership to caller
+            *out_frame = new ZMTPFrame(std::move(current_frame_));
+            reset();
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool ZMTPFrameParser::parseFlags(const uint8_t* data, size_t len, size_t& consumed) {
+    if(len < 1) {
+        consumed = 0;
+        return false;
+    }
+
+    current_frame_.flags = data[0];
+    consumed = 1;
+
+    // Determine next state based on LONG flag
+    if(current_frame_.flags & ZMTP_FLAG_LONG) {
+        state_ = PARSE_SIZE_LONG;
+        bytes_needed_ = 8;
+    } else {
+        state_ = PARSE_SIZE_SHORT;
+        bytes_needed_ = 1;
+    }
+
+    bytes_parsed_ = 0;
+    return false;
+}
+
+bool ZMTPFrameParser::parseSize(const uint8_t* data, size_t len, size_t& consumed) {
+    size_t to_copy = std::min(len, bytes_needed_ - bytes_parsed_);
+    std::memcpy(size_buffer_ + bytes_parsed_, data, to_copy);
+    bytes_parsed_ += to_copy;
+    consumed = to_copy;
+
+    if(bytes_parsed_ == bytes_needed_) {
+        // Size is complete
+        if(state_ == PARSE_SIZE_LONG) {
+            uint64_t net_size;
+            std::memcpy(&net_size, size_buffer_, 8);
+            current_frame_.size = static_cast<size_t>(ntohll(net_size));
+        } else {
+            current_frame_.size = size_buffer_[0];
+        }
+
+        // Check frame size limit
+        if(current_frame_.size > max_frame_size_) {
+            LOG(CRITICAL, "LINK", "Frame too large: " + std::to_string(current_frame_.size) + "b");
+            reset();
+            return false;
+        }
+
+        // Allocate data buffer
+        if(current_frame_.size > 0) {
+            current_frame_.allocate(current_frame_.size);
+            if(!current_frame_.data) {
+                LOG(CRITICAL, "LINK", "Frame allocation failed");
+                reset();
+                return false;
+            }
+            state_ = PARSE_DATA;
+            bytes_parsed_ = 0;
+            bytes_needed_ = current_frame_.size;
+        } else {
+            // Zero-length frame is complete
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool ZMTPFrameParser::parseData(const uint8_t* data, size_t len, size_t& consumed) {
+    size_t to_copy = std::min(len, bytes_needed_ - bytes_parsed_);
+    std::memcpy(current_frame_.data + bytes_parsed_, data, to_copy);
+    bytes_parsed_ += to_copy;
+    consumed = to_copy;
+
+    if(bytes_parsed_ == bytes_needed_) {
+        // Frame is complete
+        return true;
+    }
+
+    return false;
+}
