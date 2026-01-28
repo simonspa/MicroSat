@@ -101,6 +101,15 @@ bool ZMTPFrame::send(AsyncClient* client) {
         return false;
     }
 
+    // Check if we can add data to the buffer
+    size_t frame_overhead = 1 + (isLong() ? 8 : 1); // flags + size field
+    size_t total_size = frame_overhead + size;
+
+    if(client->space() < total_size) {
+        // Not enough space in send buffer
+        return false;
+    }
+
     // Write flags
     client->add(reinterpret_cast<const char*>(&flags), 1);
 

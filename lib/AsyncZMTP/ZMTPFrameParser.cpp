@@ -48,6 +48,11 @@ bool ZMTPFrameParser::parse(const uint8_t* data, size_t len, ZMTPFrame** out_fra
             reset();
             return true;
         }
+
+        // If no bytes were consumed, we need more data
+        if(consumed == 0) {
+            break;
+        }
     }
 
     return false;
