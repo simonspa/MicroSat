@@ -24,8 +24,8 @@ bool CHPBeater::update() {
     handle_disconnect();
     handle_messages();
 
-    // Check if we need to send a heartbeat just now - send one every half period to be safe:
-    if((millis() - last_heartbeat_sent_) < heartbeat_period_ / 2) {
+    // Check if we need to send a heartbeat just now - send the next 20% earlier
+    if((millis() - last_heartbeat_sent_) < (heartbeat_period_ * 8 / 10)) {
         return false;
     }
     // FIXME handle millis() rollover!

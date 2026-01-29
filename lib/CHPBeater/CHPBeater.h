@@ -68,7 +68,7 @@ public:
 
     std::string getHostname() const { return host_name_; }
 
-    void setMaxHeartbeatInterval(long unsigned int interval) { max_heartbeat_period_ = interval; }
+    void setMaxHeartbeatInterval(long unsigned int interval) { max_heartbeat_period_ = 1000 * interval; }
     void setRole();
 
     void send_extrasystole(uint8_t state_code);
