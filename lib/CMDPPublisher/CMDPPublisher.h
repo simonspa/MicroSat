@@ -9,32 +9,27 @@
 
 #pragma once
 
-#include "ZMTPSocket.h"
+#include "AsyncZMTPServer.h"
+#include "log.h"
+#include "ZMTPFrame.h"
+#include "ZMTPTypes.h"
 
-#include <array>
-#include <set>
-#include <stdint.h>
+#include <map>
 #include <string>
+#include <vector>
 
 #define CMDP_IDENTIFIER "CMDP\x01"
 
-// Set default log level for serial logging of not overwritten by build flag
-#ifndef LOG_LEVEL_SERIAL
-#define LOG_LEVEL_SERIAL DEBUG
-#endif
+class CMDPPublisher : public AsyncZMTPServer<ZMTPSocketType::PUB, ZMTPSocketType::SUB> {
+    using CMDPClient = AsyncZMTPClient<ZMTPSocketType::PUB, ZMTPSocketType::SUB>;
 
-class CMDPPublisher : public ZMTPSocket {
-public:
-    enum class Level : int {
-        TRACE = 0,
-        DEBUG = 1,
-        INFO = 2,
-        WARNING = 3,
-        STATUS = 4,
-        CRITICAL = 5,
-        OFF = 6,
+    /* Subscription management with topic prefix matching */
+    struct Subscription {
+        std::string prefix;
+        CMDPClient* client;
     };
 
+public:
     /**
      * \brief Return singleton instance of the logger
      * \return Logger instance
@@ -48,37 +43,36 @@ public:
      */
     static void init(const std::string& host_name);
 
-    CMDPPublisher(CMDPPublisher const&) = delete;
-    void operator=(CMDPPublisher const&) = delete;
-
     /**
-     * \brief Start the CMDP publisher
-     * \details This method should be called in the setup() function of the main program.
-     * \return Boolean indicating the success of the operation
+     * @brief Start the CMDP publisher
+     * @details This method should be called in the setup() function of the main program.
+     * @return Boolean indicating the success of the operation
      */
     static bool begin();
 
-    /**
-     * \brief Updating of the CMDP publisher
-     * \details This method handles all connections and incoming messages and therefore needs to be called in every
-     * iteration of the main program loop() function. It will register new clients and perform the ZMTP 3.0 handshake
-     * with them, it will listen to incoming subscription messages from clients and update the subscription database
-     * accordingly, and it will close orphaned client connection after disconnect and clear their subscriptions.
-     *
-     * \return Boolean indicating the success of the operation
-     */
-    static bool update();
+    /* Disallow copying, default destructor */
+    CMDPPublisher(CMDPPublisher const&) = delete;
+    void operator=(CMDPPublisher const&) = delete;
+    virtual ~CMDPPublisher() = default;
 
     /**
-     * \brief Get the port this CMDP protocol is communicating over
-     *
-     * \return Used CMDP port
+     * @brief Get current lowest subscribed log level
+     * @details This is used to evaluate the logging macros and abort logging early
+     * @return Lowest subscribed log level from CMDP or serial
+     */
+    static Log::Level getCurrentLevel() {
+        return std::min(Log::Level::LOG_LEVEL_SERIAL, getInstance().lowest_subscription_level_);
+    }
+
+    /**
+     * @brief Get the port this CMDP protocol is communicating over
+     * @return Used CMDP port
      */
     static uint16_t getPort();
 
     /**
-     * \brief Send a log message via CMDP to all connected and subscribed peers
-     * \details This method takes a string, assembles a full CMDPv1-compliant log message consisting of three frames
+     * @brief Send a log message via CMDP to all connected and subscribed peers
+     * @details This method takes a string, assembles a full CMDPv1-compliant log message consisting of three frames
      * (topic, header, payload) and sends it to all connected peers which have a corresponding topic subscription.
      *
      * Clients without subscription are skipped, i.e. the messages are not sent over the network.
@@ -88,14 +82,14 @@ public:
      *
      * The MsgPack library is used to pack the header frame of the CMDP messages.
      *
-     * \param level String setting the log level
-     * \param file The file name of the file containing the log message
-     * \param function The function containing the log message
-     * \param line The line number of the log message
-     * \param name Name of the logger, added to the topic string
-     * \param logmsg Log message to be sent as payload
+     * @param level String setting the log level
+     * @param file The file name of the file containing the log message
+     * @param function The function containing the log message
+     * @param line The line number of the log message
+     * @param name Name of the logger, added to the topic string
+     * @param logmsg Log message to be sent as payload
      */
-    void log(const Level level,
+    void log(const Log::Level level,
              const std::string& file,
              const __FlashStringHelper* function,
              uint32_t line,
@@ -103,86 +97,62 @@ public:
              const std::string& logmsg);
 
     /**
-     * \brief Send a log message via CMDP to all connected and subscribed peers
+     * @brief Print a log message on the serial interface
      *
-     * \param level String setting the log level
-     * \param file The file name of the file containing the log message
-     * \param function The function containing the log message
-     * \param line The line number of the log message
-     * \param logmsg Log message to be sent as payload
+     * @param level String setting the log level
+     * @param file The file name of the file containing the log message
+     * @param function The function containing the log message
+     * @param line The line number of the log message
+     * @param name Name of the logger, added to the topic string
+     * @param logmsg Log message to be sent as payload
      */
-    void log(const Level level,
-             const std::string& file,
-             const __FlashStringHelper* function,
-             uint32_t line,
-             const std::string& logmsg);
-
-    /**
-     * \brief Print a log message on the serial interface
-     *
-     * \param level String setting the log level
-     * \param file The file name of the file containing the log message
-     * \param function The function containing the log message
-     * \param line The line number of the log message
-     * \param name Name of the logger, added to the topic string
-     * \param logmsg Log message to be sent as payload
-     */
-    void log_serial(const Level level,
+    void log_serial(const Log::Level level,
                     const std::string& file,
                     const __FlashStringHelper* function,
                     uint32_t line,
                     const std::string& name,
                     const std::string& logmsg);
 
-    /**
-     * \brief Print a log message on the serial interface
-     *
-     * \param level String setting the log level
-     * \param file The file name of the file containing the log message
-     * \param function The function containing the log message
-     * \param line The line number of the log message
-     * \param logmsg Log message to be sent as payload
-     */
-    void log_serial(const Level level,
-                    const std::string& file,
-                    const __FlashStringHelper* function,
-                    uint32_t line,
-                    const std::string& logmsg);
+protected:
+    /* Override to handle subscription frames from SUB clients */
+    void onFrameReceived(CMDPClient* client, ZMTPFrame* frame) override;
 
-    static Level getCurrentLevel() { return std::min(Level::LOG_LEVEL_SERIAL, getInstance().lowest_subscription_level_); }
+    /* Override to clear subscriptions for disconnected clients */
+    void onClientDisconnected(CMDPClient* client) override;
 
 private:
+    /* Obtain the CMDPPublisher instance */
     static CMDPPublisher& getInstanceImpl(const std::string& host_name = "");
 
+    /* Send the notification messages with all log topics - sends currently a static list */
+    void send_log_notification(CMDPClient* client);
+
+    /* Update the global logging level from the lowest subscription level we have */
+    void update_logging_level();
+
     /**
-     * \brief Constructor for a CMDPv1 publisher
-     * \details This class allow to publish CMDPv1 messages and receive topic subscriptions from multiple clients.
+     * @brief Constructor for a CMDPv1 publisher
+     * @details This class allow to publish CMDPv1 messages and receive topic subscriptions from multiple clients.
      * The TimeLib is used to deduce the local time of sending, if non time is set, the time since start-up of
      * the device will be sent.
      *
-     * \param host_name Name of the CMDP host
+     * @param host_name Name of the CMDP host
      */
     CMDPPublisher(const std::string& host_name = "");
 
-    // Register new clients and perform handshake
-    void handle_connect();
-    // Handle all incoming messages from clients (subscriptions, unsubscription, ...)
-    void handle_messages();
-    // Clean up after client disconnect, clear subscriptions
-    void handle_disconnect();
+    /* Process subscription messages */
+    void handle_subscription(CMDPClient* client, bool subscribe, const std::string& topic);
 
-    // Update the global logging level from the lowest subscription level we have
-    void update_logging_level();
+    /* Check if a topic matches a subscription topic prefix */
+    bool topic_matches(const std::string& topic, const std::string& subscription_prefix) const;
 
-    void send_log_notification(ZMTPClient* client);
+private:
+    /* Subscription list with topic prefix and client */
+    std::vector<Subscription> subscriptions_;
 
-    std::string get_level_identifier(const Level lvl);
+    /* Lowest currently active log level */
+    Log::Level lowest_subscription_level_ {Log::Level::OFF};
 
-    // Host name of this CMDP publisher
-    std::string host_name_ {};
-
-    // List of clients for opened connections
-    std::array<ZMTPClient, 8> clients_;
-    std::array<std::set<std::string>, 8> subscriptions_;
-    Level lowest_subscription_level_ {Level::OFF};
+    /* Host name of the CMDP node */
+    std::string host_name_;
 };
