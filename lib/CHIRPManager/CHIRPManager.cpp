@@ -9,6 +9,8 @@
 
 #include "CHIRPManager.h"
 
+#include <Arduino.h>
+#include <ESP8266WiFi.h>
 #include <lwip/igmp.h>
 #include <lwip/ip_addr.h>
 
