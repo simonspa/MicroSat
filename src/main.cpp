@@ -23,6 +23,7 @@
 #error "Detected neither ESP8266 nor ESP32"
 #endif
 
+#include <CMDPPublisher.h>
 #include <log.h>
 #include <MySatellite.h>
 
@@ -46,12 +47,12 @@ void setup() {
         Serial.print(".");
     }
     Serial.println();
+    LOGS(INFO, "Connected to WiFi network " + wifi_ssid);
 
     // Start satellite
     satellite.begin();
 
     const auto ipaddress = std::string(WiFi.localIP().toString().c_str());
-    LOGS(INFO, "Connected to WiFi network " + wifi_ssid);
     LOGS(INFO, "To connect, send a CHIRP request beacon to obtain the endpoint information");
     LOGS(INFO, "Alternatively, connect directly to " + ipaddress + " with the following ports:");
     LOGS(INFO, "CMDP: " + std::to_string(CMDPPublisher::getPort()));
