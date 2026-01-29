@@ -104,10 +104,8 @@ bool Satellite::update() {
     // Process CHIRP requests:
     chirper_.update();
 
-    // Check for new commands on the CSCP interface and process them
-    bool retval = cscp_server_.update();
     // Check if we need to send a heartbeat out
-    retval |= chp_heartbeats_.update();
+    bool retval = chp_heartbeats_.update();
     // Process incoming heartbeats
     retval |= chp_listener_.update();
 

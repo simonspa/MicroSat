@@ -9,8 +9,11 @@
 
 #pragma once
 
-#include <Configuration.h>
-#include "ZMTPSocket.h"
+#include "AsyncZMTPServer.h"
+#include "Configuration.h"
+#include "log.h"
+#include "ZMTPFrame.h"
+#include "ZMTPTypes.h"
 
 #include <array>
 #include <optional>
@@ -20,7 +23,9 @@
 
 #define CSCP_IDENTIFIER "CSCP\x01"
 
-class CSCPServer : public ZMTPSocket {
+class CSCPServer : public AsyncZMTPServer<ZMTPSocketType::REP, ZMTPSocketType::REQ> {
+    using CSCPClient = AsyncZMTPClient<ZMTPSocketType::REP, ZMTPSocketType::REQ>;
+
 public:
     /** Enum describing the type of CSCP1 message */
     enum class MessageType : std::uint8_t {
@@ -54,41 +59,41 @@ public:
         callback_ = std::bind(function_pointer, object_pointer, std::placeholders::_1, std::placeholders::_2);
     }
 
-    /**
-     * \brief Updating of the CSCP server
-     * \details This method handles all connections and incoming messages and therefore needs to be called in every
-     * iteration of the main program loop() function. It will register new clients and perform the ZMTP 3.0 handshake
-     * with them, it will listen to incoming request messages from clients and send replies.
-     *
-     * \return Boolean indicating the success of the operation
-     */
-    bool update();
-
-    /**
-     * \brief Start the CSCP server
-     * \return Boolean indicating the success of the operation
-     */
-    bool begin() { return ZMTPSocket::begin(); }
-
     std::string getCanonicalName() const { return canonical_name_; }
 
 private:
-    // Register new clients and perform handshake
-    void handle_connect();
-    // Handle all incoming request messages from clients
-    bool handle_messages();
-    // Clean up after client disconnect
-    void handle_disconnect();
+    /**
+     * @brief Callback for new clients that connected
+     * @details This callback can be overridden by concrete server implementations to process new clients connecting
+     *
+     * @param client The newly connected client
+     */
+    void onClientConnected(CSCPClient* client) override;
+
+    /**
+     * @brief Callback for clients that disconnect
+     * @details This callback can be overridden by concrete server implementations to process clients disconnecting.
+     *
+     * @param client The client disconnecting
+     */
+    void onClientDisconnected(CSCPClient* client) override;
+
+    /**
+     * @brief Callback for the reception of multi-frame messages
+     * @details This callback can be overridden by server implementations to receive data in full multi-frame messages.
+     *
+     * @param client Client this message was received from
+     * @param frames Vector of ZMTP frames forming a full message
+     */
+    void onMessageReceived(CSCPClient* client, std::vector<ZMTPFrame>& frames) override;
 
     // reply to command
-    void send_reply(ZMTPClient* client, MessageType type, std::string reply, std::optional<Payload> payload = {});
+    void
+    send_reply(CSCPClient* client, MessageType type, const std::string& reply, const std::optional<Payload>& payload = {});
 
     // Host name of this node
     std::string canonical_name_ {};
 
     // Callback for incoming command messages
     std::function<Reply(const std::string& cmd, const Payload& payload)> callback_;
-
-    // List of clients for opened connections
-    std::array<ZMTPClient, 8> clients_;
 };

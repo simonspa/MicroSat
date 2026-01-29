@@ -17,153 +17,94 @@
 #include <MsgPack.h>
 #include <TimeLib.h>
 
-CSCPServer::CSCPServer(const std::string& host_name) : ZMTPSocket(Type::REQ, Type::REP), canonical_name_(host_name) {}
+CSCPServer::CSCPServer(const std::string& host_name)
+    : AsyncZMTPServer<ZMTPSocketType::REP, ZMTPSocketType::REQ>(), canonical_name_(host_name) {}
 
-bool CSCPServer::update() {
-    // Handshaking with new clients
-    handle_connect();
-    handle_disconnect();
-
-    return handle_messages();
+void CSCPServer::onClientConnected(CSCPClient* client) {
+    LOG(DEBUG, "CTRL", "Accepted new connection from client " + client->getName() + " at " + client->getEndpoint());
 }
 
-void CSCPServer::handle_connect() {
-    // Accept new clients as soon as they have sent their greeting
-    auto new_client = query_clients();
-    if(new_client) {
-        for(byte i = 0; i < 8; i++) {
-            if(!clients_[i]) {
-                LOG(DEBUG, "CTRL", "Accepted new connection from client " + new_client.getName());
+void CSCPServer::onClientDisconnected(CSCPClient* client) {
+    LOG(DEBUG, "CTRL", "Disconnecting from client " + client->getName() + " at " + client->getEndpoint());
+}
 
-                clients_[i] = new_client;
-                break;
-            }
-        }
+void CSCPServer::onMessageReceived(CSCPClient* client, std::vector<ZMTPFrame>& frames) {
+
+    if(frames.size() < 3) {
+        send_reply(client, MessageType::ERROR, "Invalid command message, less than three frames");
     }
-}
 
-void CSCPServer::handle_disconnect() {
-    // Stop any clients which disconnect
-    for(byte i = 0; i < 8; i++) {
-        if(clients_[i].disconnected()) {
-            LOG(DEBUG, "CTRL", "Disconnecting from client " + clients_[i].getName());
+    // Ignore delimiter frame
+    // Read message header
+    LOG(TRACE, "CTRL", "Received message header with flags " + std::to_string(frames[1].flags));
+    // FIXME do we need to set the name?
 
-            clients_[i].stop();
-            clients_[i] = ZMTPClient();
-        }
+    // Read message verb and unpack it
+    MsgPack::Unpacker unpacker;
+    int type {};
+    MsgPack::str_t command;
+    unpacker.feed((uint8_t*)frames[2].data, frames[2].size);
+    unpacker.deserialize(type, command);
+
+    // Decode message header
+    if(type != (int)MessageType::REQUEST) {
+        // We only handle requests - what to reply? required for ZMQ state
+        LOG(WARNING, "CTRL", "Received message verb from client " + client->getName() + " that is not REQUEST type");
+        send_reply(client, MessageType::ERROR, "Invalid message verb, expecting REQUEST");
+        return;
     }
-}
 
-bool CSCPServer::handle_messages() {
-    bool saw_message = false;
+    LOG(DEBUG,
+        "CTRL",
+        "Received CSCP REQUEST message from client " + client->getName() + " with command " + command.c_str() +
+            ", message flags " + std::to_string(frames[2].flags));
 
-    // Work with any client that wants something
-    for(byte i = 0; i < 8; i++) {
-        if(clients_[i].connected() && clients_[i].available()) {
-            saw_message = true;
+    // Transform to lower-case:
+    std::transform(command.begin(), command.end(), command.begin(), ::tolower);
 
-            // Read delimiter frame:
-            ZMTPFrame msg_delimiter;
-            msg_delimiter.recv(&clients_[i]);
-            LOG(TRACE, "CTRL", "Received delimiter frame with flags " + std::to_string(msg_delimiter.flags));
-            // Check that frame is empty and has SNDMORE flag
-            if(msg_delimiter.size != 0 || (msg_delimiter.flags & 0x1) != 1) {
-                LOG(WARNING,
-                    "CTRL",
-                    "Delimiter frame from client " + std::to_string(i) + " is not empty or is missing SNDMORE flag");
-                send_reply(&clients_[i], MessageType::ERROR, "Invalid delimiter frame");
-                continue;
+    // Check SNDMORE flag:
+    Payload payload {};
+
+    if(frames.size() == 4) {
+        LOG(TRACE, "CTRL", "Message has payload:");
+
+        // Let's decode the payload:
+        unpacker.feed((uint8_t*)frames[3].data, frames[3].size);
+        if(unpacker.isMap()) {
+            Dictionary dict;
+            if(unpacker.deserialize(dict)) {
+                LOG(DEBUG, "CTRL", "Received payload dictionary with " + std::to_string(dict.size()) + " items");
+                payload = dict;
             }
-            // Read message header
-            ZMTPFrame msg_head;
-            msg_head.recv(&clients_[i]);
-            LOG(TRACE, "CTRL", "Received message header with flags " + std::to_string(msg_head.flags));
-            print_msg(&msg_head);
-
-            // Check for SNDMORE flag
-            if((msg_head.flags & 0x1) != 1) {
-                LOG(WARNING,
-                    "CTRL",
-                    "Received message header from client " + clients_[i].getName() + " without SNDMORE flag");
-                send_reply(&clients_[i], MessageType::ERROR, "Invalid header frame");
-                continue;
+        } else if(unpacker.isStr()) {
+            MsgPack::str_t run;
+            if(unpacker.deserialize(run)) {
+                LOG(DEBUG, "CTRL", "Received string as payload");
+                payload = std::string(run.c_str());
             }
-
-            // Read message verb and unpack it
-            ZMTPFrame msg_verb;
-            msg_verb.recv(&clients_[i]);
-
-            MsgPack::Unpacker unpacker;
-
-            int type {};
-            MsgPack::str_t command;
-            unpacker.feed((uint8_t*)msg_verb.data, msg_verb.size);
-            unpacker.deserialize(type, command);
-
-            // Decode message header
-            if(type != (int)MessageType::REQUEST) {
-                // We only handle requests - what to reply? required for ZMQ state
-                LOG(WARNING,
-                    "CTRL",
-                    "Received message verb from client " + clients_[i].getName() + " that is not REQUEST type");
-                send_reply(&clients_[i], MessageType::ERROR, "Invalid message verb, expecting REQUEST");
-                continue;
-            }
-
-            LOG(DEBUG,
+        } else {
+            LOG(WARNING,
                 "CTRL",
-                "Received CSCP REQUEST message from client " + clients_[i].getName() + " with command " + command.c_str() +
-                    ", message flags " + std::to_string(msg_verb.flags));
-            print_msg(&msg_verb);
-
-            // Transform to lower-case:
-            std::transform(command.begin(), command.end(), command.begin(), ::tolower);
-
-            // Check SNDMORE flag:
-            Payload payload {};
-            if((msg_verb.flags & 0x1) == 1) {
-                LOG(TRACE, "CTRL", "Message has payload:");
-                ZMTPFrame msg_payload;
-                msg_payload.recv(&clients_[i]);
-                print_msg(&msg_payload);
-
-                // Let's decode the payload:
-                unpacker.feed((uint8_t*)msg_payload.data, msg_payload.size);
-                if(unpacker.isMap()) {
-                    Dictionary dict;
-                    if(unpacker.deserialize(dict)) {
-                        LOG(DEBUG, "CTRL", "Received payload dictionary with " + std::to_string(dict.size()) + " items");
-                        payload = dict;
-                    }
-                } else if(unpacker.isStr()) {
-                    MsgPack::str_t run;
-                    if(unpacker.deserialize(run)) {
-                        LOG(DEBUG, "CTRL", "Received string as payload");
-                        payload = std::string(run.c_str());
-                    }
-                } else {
-                    LOG(WARNING,
-                        "CTRL",
-                        "Received message payload via CSCP from client " + clients_[i].getName() +
-                            " that cannot be decoded");
-                    send_reply(&clients_[i], MessageType::INCOMPLETE, "Failed to decode payload.");
-                    return saw_message;
-                }
-            }
-
-            // Run callback for this command and then process the reply:
-            auto [reply_type, reply_verb, reply_payload] = callback_(std::string(command.c_str()), payload);
-            send_reply(&clients_[i], reply_type, reply_verb, reply_payload);
+                "Received message payload via CSCP from client " + client->getName() + " that cannot be decoded");
+            send_reply(client, MessageType::INCOMPLETE, "Failed to decode payload.");
+            return;
         }
     }
-    return saw_message;
+
+    // Run callback for this command and then process the reply:
+    auto [reply_type, reply_verb, reply_payload] = callback_(std::string(command.c_str()), payload);
+    send_reply(client, reply_type, reply_verb, reply_payload);
 }
 
-// FIXME copies currently :/
-void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string reply, std::optional<Payload> payload) {
+void CSCPServer::send_reply(CSCPClient* client,
+                            MessageType type,
+                            const std::string& reply,
+                            const std::optional<Payload>& payload) {
+
+    std::vector<ZMTPFrame> message;
 
     // First frame: empty delimiter
-    ZMTPFrame empty {'\x1'}; // SNDMORE
+    message.emplace_back(ZMTP_FLAG_MORE, 0);
 
     // Second frame: header, msgpack
     MsgPack::object::timespec timestamp {now(), static_cast<uint32_t>(millis() % 1000) * 1000000};
@@ -172,42 +113,35 @@ void CSCPServer::send_reply(ZMTPClient* client, MessageType type, std::string re
     MsgPack::Packer header_packer;
     header_packer.serialize(
         CSCP_IDENTIFIER, canonical_name_.c_str(), timestamp, MsgPack::map_t<MsgPack::str_t, MsgPack::str_t> {});
-    ZMTPFrame msg_header {'\x1', header_packer.size(), (const char*)header_packer.data()};
+    message.emplace_back(ZMTP_FLAG_MORE, (const char*)header_packer.data(), header_packer.size());
 
     // Third frame: verb
     MsgPack::Packer verb_packer;
     verb_packer.serialize((int)type, reply.c_str());
-    ZMTPFrame msg_verb {0, verb_packer.size(), (const char*)verb_packer.data()};
+    message.emplace_back(0, (const char*)verb_packer.data(), verb_packer.size());
+
     if(payload.has_value()) {
-        msg_verb.flags = '\x1'; // SNDMORE
-    }
-    print_msg(&msg_verb);
+        // SNDMORE flag is automatically set when using sendMessage
 
-    // Send multimessage to this peer:
-    empty.send(client);
-    msg_header.send(client);
-    msg_verb.send(client);
+        // Fourth frame: payload
 
-    // Fourth frame: payload
-    if(!payload.has_value()) {
-        return;
-    }
+        const auto payload_val = payload.value();
+        MsgPack::Packer payload_packer;
+        if(std::holds_alternative<Dictionary>(payload_val)) {
+            payload_packer.serialize(std::get<Dictionary>(payload_val));
+        } else if(std::holds_alternative<List>(payload_val)) {
+            payload_packer.serialize(std::get<List>(payload_val));
+        } else if(std::holds_alternative<Value>(payload_val)) {
+            pack_value_msgpack(payload_packer, std::get<Value>(payload_val));
+        } else if(std::holds_alternative<std::string>(payload_val)) {
+            payload_packer.serialize(std::get<std::string>(payload_val).c_str());
+        } else {
+            LOG(WARNING, "CTRL", "Could not serialize payload");
+        }
 
-    const auto payload_val = payload.value();
-    MsgPack::Packer payload_packer;
-    if(std::holds_alternative<Dictionary>(payload_val)) {
-        payload_packer.serialize(std::get<Dictionary>(payload_val));
-    } else if(std::holds_alternative<List>(payload_val)) {
-        payload_packer.serialize(std::get<List>(payload_val));
-    } else if(std::holds_alternative<Value>(payload_val)) {
-        pack_value_msgpack(payload_packer, std::get<Value>(payload_val));
-    } else if(std::holds_alternative<std::string>(payload_val)) {
-        payload_packer.serialize(std::get<std::string>(payload_val).c_str());
-    } else {
-        LOG(WARNING, "CTRL", "Could not serialize payload");
+        message.emplace_back(0, (const char*)payload_packer.data(), payload_packer.size());
     }
 
-    ZMTPFrame msg_payload {0, payload_packer.size(), (const char*)payload_packer.data()};
-    print_msg(&msg_payload);
-    msg_payload.send(client);
+    // Send multi-frame message to this peer:
+    sendMessage(client, message);
 }

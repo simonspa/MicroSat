@@ -22,6 +22,7 @@
 #endif
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn> class AsyncZMTPServer;
@@ -72,6 +73,10 @@ public:
      */
     AsyncClient* getTcpClient() { return tcp_client_; }
 
+    bool hasName() const { return name_.empty(); }
+    void setName(const std::string& name) { name_ = name; }
+    const std::string& getName() const { return name_; }
+
     /**
      * @brief Get string representation of the client endpoint
      * @return Endpoint string
@@ -102,6 +107,9 @@ private:
 
     /* Current client state */
     State state_;
+
+    /* Name of the client */
+    std::string name_ {};
 
     /* Handshake states */
     zmtp_greeting_t outgoing_greeting_;
