@@ -11,7 +11,14 @@
 #include "ZMTPTypes.h"
 
 #include <cstring>
+
+#if defined(ESP8266)
 #include <ESPAsyncTCP.h>
+#elif defined(ESP32)
+#include <AsyncTCP.h>
+#else
+#error "Detected neither ESP8266 nor ESP32"
+#endif
 
 ZMTPFrame::ZMTPFrame() : flags(0), size(0), data(nullptr), owns_data(false) {}
 
