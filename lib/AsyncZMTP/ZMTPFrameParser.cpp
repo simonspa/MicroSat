@@ -51,10 +51,10 @@ bool ZMTPFrameParser::parse(const uint8_t* data, size_t len, ZMTPFrame** out_fra
         bytes_consumed += consumed;
 
         if(frame_complete) {
-            LOG(TRACE,
-                "LINK",
-                "Completed frame with flags " + std::to_string(current_frame_.flags) + ", size " +
-                    std::to_string(current_frame_.size));
+            LOGS(TRACE,
+                 "LINK",
+                 "Completed frame with flags " + std::to_string(current_frame_.flags) + ", size " +
+                     std::to_string(current_frame_.size));
             // Transfer ownership to caller
             *out_frame = new ZMTPFrame(std::move(current_frame_));
 
@@ -69,7 +69,7 @@ bool ZMTPFrameParser::parse(const uint8_t* data, size_t len, ZMTPFrame** out_fra
         }
     }
 
-    LOG(TRACE, "LINK", "No complete frame built, consumed " + std::to_string(bytes_consumed) + " bytes, waiting for more");
+    LOGS(TRACE, "LINK", "No complete frame built, consumed " + std::to_string(bytes_consumed) + " bytes, waiting for more");
     return false;
 }
 

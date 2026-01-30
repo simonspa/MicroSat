@@ -15,10 +15,9 @@
 #include <cstring>
 
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
-AsyncZMTPClient<SocketOut, SocketIn>::AsyncZMTPClient(AsyncClient* tcp_client,
-                                                      AsyncZMTPServer<SocketOut, SocketIn>* server)
-    : tcp_client_(tcp_client), server_(server), state_(GREETING_SIGNATURE),
-      greeting_bytes_received_(0), handshake_bytes_received_(0) {
+AsyncZMTPClient<SocketOut, SocketIn>::AsyncZMTPClient(AsyncClient* tcp_client, AsyncZMTPServer<SocketOut, SocketIn>* server)
+    : tcp_client_(tcp_client), server_(server), state_(GREETING_SIGNATURE), greeting_bytes_received_(0),
+      handshake_bytes_received_(0) {
 
     init_greeting();
     std::memset(&incoming_greeting_, 0, sizeof(incoming_greeting_));
@@ -83,12 +82,12 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::processHandshakeData(const uint8_t* d
             if(greeting_bytes_received_ == sizeof(incoming_greeting_.signature)) {
                 // Verify signature
                 if(std::memcmp(incoming_greeting_.signature, outgoing_greeting_.signature, 10) != 0) {
-                    LOG(WARNING, "ZMTP", "Invalid signature from " + getEndpoint());
+                    LOG(WARNING, "LINK", "Invalid signature from " + getEndpoint());
                     state_ = DISCONNECTED;
                     return false;
                 }
 
-                LOG(TRACE, "ZMTP", "Verified signature from " + getEndpoint());
+                LOG(TRACE, "LINK", "Verified signature from " + getEndpoint());
                 greeting_bytes_received_ = 0;
                 advance_handshake();
             }
@@ -100,7 +99,7 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::processHandshakeData(const uint8_t* d
 
             // Verify major version
             if(incoming_greeting_.version[0] != outgoing_greeting_.version[0]) {
-                LOG(WARNING, "ZMTP", "Incompatible version from " + getEndpoint());
+                LOG(WARNING, "LINK", "Incompatible version from " + getEndpoint());
                 state_ = DISCONNECTED;
                 return false;
             }
@@ -110,7 +109,7 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::processHandshakeData(const uint8_t* d
 
         case GREETING_VERSION_MINOR: {
             incoming_greeting_.version[1] = data[offset++];
-            LOG(TRACE, "ZMTP", "Verified version match from " + getEndpoint());
+            LOG(TRACE, "LINK", "Verified version match from " + getEndpoint());
             advance_handshake();
             break;
         }
@@ -143,7 +142,7 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::processHandshakeData(const uint8_t* d
             offset += to_copy;
 
             if(greeting_bytes_received_ == sizeof(incoming_greeting_.filler)) {
-                LOG(TRACE, "ZMTP", "Received complete greeting from " + getEndpoint());
+                LOG(TRACE, "LINK", "Received complete greeting from " + getEndpoint());
                 greeting_bytes_received_ = 0;
 
                 // Send READY command
@@ -186,7 +185,7 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::processHandshakeData(const uint8_t* d
                 if(handshake_bytes_received_ >= header_size + frame_size) {
                     if(verify_ready()) {
                         state_ = CONNECTED;
-                        LOG(INFO, "ZMTP", "Client " + getEndpoint() + " connected successfully");
+                        LOG(INFO, "LINK", "Client " + getEndpoint() + " connected successfully");
                         server_->onClientConnected(this);
 
                         // After consuming the READY command, check if there's more data
@@ -194,13 +193,13 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::processHandshakeData(const uint8_t* d
                         if(handshake_bytes_received_ > handshake_consumed) {
                             // We have extra data beyond the READY frame
                             size_t extra = handshake_bytes_received_ - handshake_consumed;
-                            LOG(TRACE, "ZMTP", "Processing " + std::to_string(extra) + " remaining bytes after handshake");
+                            LOGS(TRACE, "LINK", "Processing " + std::to_string(extra) + " remaining bytes after handshake");
                             processConnectedData(handshake_buffer_ + handshake_consumed, extra);
                         }
 
                         return true;
                     } else {
-                        LOG(WARNING, "ZMTP", "Invalid READY command from " + getEndpoint());
+                        LOG(WARNING, "LINK", "Invalid READY command from " + getEndpoint());
                         state_ = DISCONNECTED;
                         return false;
                     }
@@ -216,8 +215,7 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::processHandshakeData(const uint8_t* d
     return state_ == CONNECTED;
 }
 
-template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
-void AsyncZMTPClient<SocketOut, SocketIn>::advance_handshake() {
+template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn> void AsyncZMTPClient<SocketOut, SocketIn>::advance_handshake() {
     switch(state_) {
     case GREETING_SIGNATURE:
         state_ = GREETING_VERSION_MAJOR;
@@ -276,8 +274,7 @@ template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn> bool AsyncZMTPClien
     return ready.send(tcp_client_);
 }
 
-template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
-bool AsyncZMTPClient<SocketOut, SocketIn>::verify_ready() {
+template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn> bool AsyncZMTPClient<SocketOut, SocketIn>::verify_ready() {
     // Parse the handshake buffer
     uint8_t flags = handshake_buffer_[0];
 
@@ -353,7 +350,7 @@ bool AsyncZMTPClient<SocketOut, SocketIn>::verify_ready() {
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
 void AsyncZMTPClient<SocketOut, SocketIn>::processConnectedData(const uint8_t* data, size_t len) {
 
-    LOG(TRACE, "LINK", "Processing incoming data with length " + std::to_string(len));
+    LOGS(TRACE, "LINK", "Processing incoming data with length " + std::to_string(len));
     if(state_ != CONNECTED) {
         return; // Don't process data if not connected
     }
@@ -368,25 +365,25 @@ void AsyncZMTPClient<SocketOut, SocketIn>::processConnectedData(const uint8_t* d
         // Parser will consume data incrementally
         if(frame_parser_.parse(data + offset, len - offset, &frame, consumed)) {
             if(frame) {
-                LOG(TRACE,
-                    "ZMTP",
-                    "Frame parsed: flags=" + std::to_string(frame->flags) + " size=" + std::to_string(frame->size));
+                LOGS(TRACE,
+                     "LINK",
+                     "Frame parsed: flags=" + std::to_string(frame->flags) + " size=" + std::to_string(frame->size));
                 // Pass frame to server (server takes ownership)
                 server_->handleFrameReceived(this, frame);
             } else {
                 // FIXME should not happen can probably remove.
             }
             offset += consumed;
-            LOG(TRACE,
-                "LINK",
-                "Consumed " + std::to_string(consumed) + " bytes, offset " + std::to_string(offset) + ", len " +
-                    std::to_string(len));
+            LOGS(TRACE,
+                 "LINK",
+                 "Consumed " + std::to_string(consumed) + " bytes, offset " + std::to_string(offset) + ", len " +
+                     std::to_string(len));
         } else {
             // No complete frame available yet, parser is waiting for more data
-            LOG(TRACE,
-                "ZMTP",
-                "Parser needs more data, consumed=" + std::to_string(consumed) +
-                    " remaining=" + std::to_string(len - offset));
+            LOGS(TRACE,
+                 "LINK",
+                 "Parser needs more data, consumed=" + std::to_string(consumed) +
+                     " remaining=" + std::to_string(len - offset));
             break;
         }
     }

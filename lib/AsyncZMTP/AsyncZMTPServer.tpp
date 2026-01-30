@@ -19,8 +19,7 @@ template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
 AsyncZMTPServer<SocketOut, SocketIn>::AsyncZMTPServer(uint16_t port) : server_(nullptr), port_(port) {}
 
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
-AsyncZMTPServer<SocketOut, SocketIn>::AsyncZMTPServer()
-    : server_(nullptr), port_(random(49152, 65535)) {}
+AsyncZMTPServer<SocketOut, SocketIn>::AsyncZMTPServer() : server_(nullptr), port_(random(49152, 65535)) {}
 
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn> AsyncZMTPServer<SocketOut, SocketIn>::~AsyncZMTPServer() {
     end();
@@ -120,7 +119,7 @@ void AsyncZMTPServer<SocketOut, SocketIn>::onNewClient(AsyncClient* tcp_client) 
         },
         client);
 
-    LOG(TRACE, "ZMTP", "New client from " + client->getEndpoint());
+    LOG(TRACE, "LINK", "New client at " + client->getEndpoint());
 
     // Start handshake
     client->startHandshake();
@@ -137,10 +136,10 @@ void AsyncZMTPServer<SocketOut, SocketIn>::onClientData(AsyncZMTPClient<SocketOu
 
     const uint8_t* bytes = static_cast<const uint8_t*>(data);
 
-    LOG(TRACE,
-        "ZMTP",
-        "Received " + std::to_string(len) + " bytes from client " + client->getEndpoint() + " in state " +
-            std::to_string(client->state_));
+    LOGS(TRACE,
+         "LINK",
+         "Received " + std::to_string(len) + " bytes from client " + client->getEndpoint() + " in state " +
+             std::to_string(client->state_));
 
     if(client->state_ != AsyncZMTPClient<SocketOut, SocketIn>::CONNECTED) {
         // Still in handshake
@@ -149,17 +148,17 @@ void AsyncZMTPServer<SocketOut, SocketIn>::onClientData(AsyncZMTPClient<SocketOu
         // Only disconnect if handshake explicitly failed (not just incomplete)
         if(!success && client->state_ == AsyncZMTPClient<SocketOut, SocketIn>::DISCONNECTED) {
             // Handshake failed
-            LOG(WARNING, "ZMTP", "Handshake failed for " + client->getEndpoint());
+            LOG(WARNING, "LINK", "Handshake failed for " + client->getEndpoint());
             if(client->getTcpClient() && client->getTcpClient()->connected()) {
                 client->getTcpClient()->close();
             }
         } else if(client->state_ == AsyncZMTPClient<SocketOut, SocketIn>::CONNECTED) {
             // Handshake just completed
-            LOG(TRACE, "ZMTP", "Handshake completed, client is now CONNECTED");
+            LOG(TRACE, "LINK", "Handshake completed, client is now CONNECTED");
         }
     } else {
         // Connected, process frames
-        LOG(TRACE, "LINK", "Processing client data");
+        LOGS(TRACE, "LINK", "Processing client data");
         client->processConnectedData(bytes, len);
     }
 }
@@ -171,7 +170,7 @@ void AsyncZMTPServer<SocketOut, SocketIn>::onClientDisconnect(AsyncZMTPClient<So
         return;
     }
 
-    LOG(TRACE, "ZMTP", "Client disconnected: " + client->getEndpoint());
+    LOG(TRACE, "LINK", "Client disconnected: " + client->getEndpoint());
 
     // Call user callback if client was connected
     if(client->state_ == AsyncZMTPClient<SocketOut, SocketIn>::CONNECTED) {
@@ -218,7 +217,7 @@ void AsyncZMTPServer<SocketOut, SocketIn>::handleFrameReceived(AsyncZMTPClient<S
 
     // Check if client is still connected
     if(client->state_ != AsyncZMTPClient<SocketOut, SocketIn>::CONNECTED) {
-        LOG(TRACE, "ZMTP", "Discarding frame from non-connected client " + client->getEndpoint());
+        LOG(TRACE, "LINK", "Discarding frame from non-connected client " + client->getEndpoint());
         delete frame;
         return;
     }
@@ -226,7 +225,7 @@ void AsyncZMTPServer<SocketOut, SocketIn>::handleFrameReceived(AsyncZMTPClient<S
     // Check frame size limit
     if(frame->size > ZMTP_DEFAULT_MAX_FRAME_SIZE) {
         LOG(WARNING,
-            "ZMTP",
+            "LINK",
             "Frame too large from " + client->getEndpoint() + ": " + std::to_string(frame->size) + " bytes");
         delete frame;
         if(client->getTcpClient() && client->getTcpClient()->connected()) {
