@@ -94,7 +94,7 @@ void CHPBeater::handle_messages() {
             // Read frame:
             ZMTPFrame msg = {0};
             msg.recv(&clients_[i]);
-            LOG(TRACE, "LINK", "Received frame with flags " + std::to_string(msg.flags));
+            LOGS(TRACE, "LINK", "Received frame with flags " + std::to_string(msg.flags));
             print_msg(&msg);
 
             // Decode message - %d1 is subscribe, %d0 is unsubscribe
@@ -129,7 +129,7 @@ void CHPBeater::send_heartbeat(bool extrasystole) {
         // Send message to this peer:
         msg_heartbeat.send(&clients_[i]);
 
-        LOG(DEBUG,
+        LOG(TRACE,
             "LINK",
             "Sent heartbeat with state " + std::to_string((int)current_state_code_) + " period " +
                 std::to_string(heartbeat_period_) + " to client " + clients_[i].getName() +
