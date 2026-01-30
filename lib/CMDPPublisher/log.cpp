@@ -43,7 +43,7 @@ void Log::log(const Log::Level level,
               uint32_t line,
               const std::string& logmsg) {
 
-    CMDPPublisher::getInstance().log(level, file, function, line, {}, logmsg);
+    CMDPPublisher::getInstance().log(level, file, function, line, "MICROSAT", logmsg);
 }
 
 void Log::log_serial(const Log::Level level,
@@ -62,5 +62,5 @@ void Log::log_serial(const Log::Level level,
                      uint32_t line,
                      const std::string& logmsg) {
 
-    CMDPPublisher::getInstance().log_serial(level, file, function, line, {}, logmsg);
+    CMDPPublisher::getInstance().log_serial(level, file, function, line, "MICROSAT", logmsg);
 }

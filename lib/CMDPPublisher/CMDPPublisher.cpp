@@ -200,17 +200,16 @@ void CMDPPublisher::log(const Log::Level level,
 
     // check if we are above the minimum logging level:
     if(level < lowest_subscription_level_) {
-        Serial.println("NOPE: subscription level");
         return;
     }
 
     // Build topic
     std::string topic;
-    topic.reserve(4 + 8 + (name.empty() ? 8 : name.size()) + 1);
+    topic.reserve(4 + 8 + name.size() + 1);
     topic += "LOG/";
     topic += Log::getLevelIdentifier(level);
     topic += "/";
-    topic += (name.empty() ? "MICROSAT" : name);
+    topic += name;
 
     // Find all clients with matching subscriptions
     std::vector<CMDPClient*> matched_clients;
@@ -225,7 +224,6 @@ void CMDPPublisher::log(const Log::Level level,
     }
 
     if(matched_clients.empty()) {
-        Serial.println("NOPE: no clients");
         return;
     }
 
@@ -265,12 +263,10 @@ void CMDPPublisher::log(const Log::Level level,
     // Send topic frame + message frames to all matched subscribers
     for(auto* client : matched_clients) {
         if(!client->isConnected()) {
-            Serial.println("NOPE: not connected");
             continue;
         }
 
         // Send message frames
-        Serial.println("YOPE: out");
         sendMessage(client, message);
     }
 }
@@ -301,11 +297,7 @@ void CMDPPublisher::log_serial(const Log::Level level,
     Serial.print(buff);
 
     Serial.print("[");
-    if(!name.empty()) {
-        Serial.print(name.c_str());
-    } else {
-        Serial.print("DEFAULT");
-    }
+    Serial.print(name.c_str());
     Serial.print("] ");
     Serial.println(logmsg.c_str());
 }
