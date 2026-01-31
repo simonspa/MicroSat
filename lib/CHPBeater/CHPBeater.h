@@ -9,7 +9,9 @@
 
 #pragma once
 
-#include "ZMTPSocket.h"
+#include "AsyncZMTPServer.h"
+#include "ZMTPFrame.h"
+#include "ZMTPTypes.h"
 
 #include <array>
 #include <set>
@@ -44,7 +46,9 @@ enum MessageFlags : uint8_t {
     IS_EXTRASYSTOLE = 0x80,
 };
 
-class CHPBeater : public ZMTPSocket {
+class CHPBeater : public AsyncZMTPServer<ZMTPSocketType::PUB, ZMTPSocketType::SUB> {
+    using CHPClient = AsyncZMTPClient<ZMTPSocketType::PUB, ZMTPSocketType::SUB>;
+
 public:
     /**
      * \brief Constructor for a CHP Server (PUB socket)
@@ -64,8 +68,6 @@ public:
      */
     bool update();
 
-    bool begin() { return ZMTPSocket::begin(); }
-
     std::string getHostname() const { return host_name_; }
 
     void setMaxHeartbeatInterval(long unsigned int interval) { max_heartbeat_period_ = 1000 * interval; }
@@ -73,14 +75,17 @@ public:
 
     void send_extrasystole(uint8_t state_code);
 
-private:
-    // Register new clients and perform handshake
-    void handle_connect();
-    // Handle all incoming request messages from clients
-    void handle_messages();
-    // Clean up after client disconnect
-    void handle_disconnect();
+protected:
+    /* Override to update heartbeat interval */
+    void onClientDisconnected(CHPClient* client) override;
 
+    /* Override to update heartbeat interval */
+    void onClientConnected(CHPClient* client) override;
+
+    /* Override to handle subscription frames from SUB clients */
+    void onFrameReceived(CHPClient* client, ZMTPFrame* frame) override;
+
+private:
     void send_heartbeat(bool extrasystole);
 
     void recalculate_heartbeat_period();
@@ -96,8 +101,4 @@ private:
     // FIXME allow configuration
     long unsigned int max_heartbeat_period_ {CHP_MAX_INTERVAL * 1000};
     long unsigned int heartbeat_period_ {CHP_MAX_INTERVAL * 1000};
-
-    // List of clients for opened connections
-    std::array<ZMTPClient, 16> clients_;
-    uint8_t active_clients_ {};
 };
