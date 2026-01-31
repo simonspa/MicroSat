@@ -45,6 +45,7 @@ void setup() {
     while(WiFi.status() != WL_CONNECTED) {
         delay(500);
         Serial.print(".");
+        yield();
     }
     Serial.println();
     LOGS(INFO, "Connected to WiFi network " + wifi_ssid);

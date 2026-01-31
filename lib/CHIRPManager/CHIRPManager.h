@@ -27,6 +27,7 @@
 #include <string>
 
 // CHIRP protocol constants
+constexpr uint8_t CHIRP_TTL = 8;
 constexpr uint16_t CHIRP_PORT = 7123;
 constexpr size_t CHIRP_MESSAGE_LENGTH = 42;
 constexpr char CHIRP_IDENTIFIER[6] = {'C', 'H', 'I', 'R', 'P', '\x01'};

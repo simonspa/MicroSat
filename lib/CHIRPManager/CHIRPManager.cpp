@@ -13,6 +13,9 @@
 #include <algorithm>
 #include <cstring>
 
+#include <lwip/igmp.h>
+#include <lwip/ip_addr.h>
+
 static MD5Builder md5(std::string str) {
     // CHIRP MD5 identifier are built from lower-case host name
     std::transform(str.begin(), str.end(), str.begin(), ::tolower);
@@ -52,9 +55,17 @@ bool CHIRPManager::begin() {
             std::string(CHIRP_MULTICAST_ADDR.toString().c_str()) + ":" + std::to_string(CHIRP_PORT));
 
     // Listen on multicast address
-    if(!udp_.listenMulticast(CHIRP_MULTICAST_ADDR, CHIRP_PORT)) {
+    if(!udp_.listenMulticast(CHIRP_MULTICAST_ADDR, CHIRP_PORT, CHIRP_TTL)) {
         LOG(CRITICAL, "LINK", "Failed to start AsyncUDP multicast listener");
         return false;
+    }
+
+    // We need to manually join the defined multicast group
+    ip_addr_t multicast_addr;
+    multicast_addr.addr = static_cast<uint32_t>(CHIRP_MULTICAST_ADDR);
+
+    if(igmp_joingroup(IP_ADDR_ANY, &multicast_addr) != ERR_OK) {
+        LOG(CRITICAL, "LINK", "Issue joining multicast group");
     }
 
     // Register packet handler (this is the async part!)
@@ -251,5 +262,6 @@ void CHIRPManager::sendMessage(MessageType type, RegisteredService service) {
     memcpy(buffer + 40, &port, 2);
 
     // Send multicast packet
-    udp_.broadcastTo(buffer, CHIRP_MESSAGE_LENGTH, CHIRP_PORT);
+    udp_.writeTo(buffer, CHIRP_MESSAGE_LENGTH, CHIRP_MULTICAST_ADDR, CHIRP_PORT);
+    // udp_.broadcastTo(buffer, CHIRP_MESSAGE_LENGTH, CHIRP_PORT);
 }
