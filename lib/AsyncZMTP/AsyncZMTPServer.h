@@ -58,6 +58,12 @@ public:
      */
     uint16_t getPort() const { return port_; }
 
+    /**
+     * @brief Get number of connected clients
+     * @return Total client count
+     */
+    size_t getClientCount() const { return clients_.size(); }
+
 protected:
     /**
      * @brief Callback for new clients that connected
