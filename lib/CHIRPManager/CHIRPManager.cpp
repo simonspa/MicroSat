@@ -233,8 +233,11 @@ void CHIRPManager::sendMessage(MessageType type, RegisteredService service, IPAd
     port = static_cast<uint16_t>((port << 8U) + (port >> 8U));
     memcpy(buffer + 40, &port, 2);
 
+    AsyncUDPMessage msg;
+    msg.write(buffer, CHIRP_MESSAGE_LENGTH);
+
     // Send unicast packet
-    udp_.writeTo(buffer, CHIRP_MESSAGE_LENGTH, addr, CHIRP_PORT);
+    udp_.sendTo(msg, addr, CHIRP_PORT);
 }
 
 void CHIRPManager::sendMessage(MessageType type, RegisteredService service) {
@@ -261,7 +264,10 @@ void CHIRPManager::sendMessage(MessageType type, RegisteredService service) {
     port = static_cast<uint16_t>((port << 8U) + (port >> 8U));
     memcpy(buffer + 40, &port, 2);
 
+    AsyncUDPMessage msg;
+    msg.write(buffer, CHIRP_MESSAGE_LENGTH);
+
     // Send multicast packet
-    udp_.writeTo(buffer, CHIRP_MESSAGE_LENGTH, CHIRP_MULTICAST_ADDR, CHIRP_PORT);
+    udp_.sendTo(msg, CHIRP_MULTICAST_ADDR, CHIRP_PORT);
     // udp_.broadcastTo(buffer, CHIRP_MESSAGE_LENGTH, CHIRP_PORT);
 }
