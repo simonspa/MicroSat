@@ -101,9 +101,6 @@ bool Satellite::update() {
     time_client_.update();
     setTime(time_client_.getEpochTime());
 
-    // Process CHIRP requests:
-    chirper_.update();
-
     // Check if we need to send a heartbeat out
     bool retval = chp_heartbeats_.update();
     // Process incoming heartbeats

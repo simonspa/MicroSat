@@ -1,37 +1,48 @@
 /**
  * @file
- * @brief Minimalist Constellation CHIRP client
+ * @brief MicroSat Asynchronous CHIRP Manager
  *
- * @copyright Copyright (c) 2024 DESY and the Constellation authors.
+ * @copyright Copyright (c) 2024-2026 DESY and the Constellation authors.
  * This software is distributed under the terms of the EUPL-1.2 License, copied verbatim in the file "LICENSE.md".
  * SPDX-License-Identifier: EUPL-1.2
  */
 
 #pragma once
 
+#include <Arduino.h>
+#include <MD5Builder.h>
+
+// AsyncUDP is available on both ESP8266 and ESP32
+#ifdef ESP32
+#include <AsyncUDP.h>
+#include <WiFi.h>
+#else
+#include <ESP8266WiFi.h>
+#include <ESPAsyncUDP.h>
+#endif
+
 #include <functional>
 #include <map>
 #include <set>
-#include <stdint.h>
 #include <string>
 
-#include <MD5Builder.h>
-#include <WiFiUdp.h>
+// CHIRP protocol constants
+constexpr uint16_t CHIRP_PORT = 7123;
+constexpr size_t CHIRP_MESSAGE_LENGTH = 42;
+constexpr char CHIRP_IDENTIFIER[6] = {'C', 'H', 'I', 'R', 'P', '\x01'};
 
-#define CHIRP_MESSAGE_LENGTH 42
-#define CHIRP_IDENTIFIER "CHIRP\x01"
-#define CHIRP_PORT 7123
-#define CHIRP_MULTICAST_ADDR IPAddress(239, 192, 7, 123)
+// Multicast address for CHIRP
+const IPAddress CHIRP_MULTICAST_ADDR(239, 192, 7, 123); // 239.255.L.C
 
 /**
- * \class CHIRPManager
- * \brief Minimalist implementation of a CHIRP client
+ * @class CHIRPManager
+ * @brief Minimalist asynchronous implementation of a CHIRP client
  *
- * \details This class implements a CHIRP client which can be used to send OFFER and DEPART beacons and react to REQUEST
- * beacons. It currently does *not* allow to send REQUEST beacons or react to DEPART beacons. This means the implementation
- * is limited to offering services but not consuming or discovering other services.
+ * @details This class implements a CHIRP client which can be used to send OFFER and DEPART beacons and react to REQUEST
+ * beacons.
  */
 class CHIRPManager {
+public:
     /** CHIRP message type */
     enum class MessageType : uint8_t {
         /** A message with REQUEST type indicates that CHIRP hosts should reply with an OFFER */
@@ -71,134 +82,123 @@ public:
         bool operator<(const RegisteredService& other) const;
     };
 
+    /* Service callback: (is_depart, ip_address, port) */
+    using ServiceCallback = std::function<void(bool, IPAddress, uint16_t)>;
+
     /**
-     * \brief Constructor for a CHIRP manager
+     * @brief Constructor for a CHIRP manager
      *
-     * \param udpclient UDP client to use for communication
-     * \param group_name Name of the Constellation this host belongs to
-     * \param host_name Name of this host as identified in the Constellation
+     * @param group_name Name of the Constellation this host belongs to
+     * @param host_name Name of this host as identified in the Constellation
      */
     CHIRPManager(const std::string& group_name, const std::string& host_name);
-
-    CHIRPManager(CHIRPManager const&) = delete;
-    void operator=(CHIRPManager const&) = delete;
+    ~CHIRPManager();
 
     /**
-     * \brief Start the CHIRP manager
-     * \details This method should be called in the setup() function of the main program.
+     * @brief Start the CHIRP manager
+     * @details This method should be called in the setup() function of the main program.
      *
-     * \return Boolean indicating the success of the operation
+     * @return Boolean indicating the success of the operation
      */
     bool begin();
 
     /**
-     * \brief Updating of the CHIRP manager
-     * \details This method handles all outgoing and incoming CHIRP messages and therefore needs to be called in every
-     * iteration of the main program loop() function.
+     * @brief Register a service offered by the host in the manager
      *
-     * \return Boolean indicating the success of the operation
-     */
-    bool update();
-
-    /**
-     * \brief Register a service offered by the host in the manager
-     *
-     * \details Calling this function sends a CHIRP broadcast with OFFER type, and registers the service such that the
+     * @details Calling this function sends a CHIRP broadcast with OFFER type, and registers the service such that the
      * manager responds to CHIRP broadcasts with REQUEST type and the corresponding service identifier.
      *
-     * \param service_id Service identifier of the offered service
-     * \param port Port of the offered service
-     * \retval true if the service was registered
-     * \retval false if the service was already registered
+     * @param service_id Service identifier of the offered service
+     * @param port Port of the offered service
+     * @retval true if the service was registered
+     * @retval false if the service was already registered
      */
     bool RegisterService(ServiceIdentifier service_id, uint16_t port);
 
     /**
-     * \brief Unregister a previously registered service offered by the host in the manager
+     * @brief Unregister a previously registered service offered by the host in the manager
      *
-     * \details Calling this function sends a CHIRP broadcast with DEPART type and removes the service from the manager.
+     * @details Calling this function sends a CHIRP broadcast with DEPART type and removes the service from the manager.
      *
-     * \param service_id Service identifier of the previously offered service
-     * \param port Port of the previously offered service
-     * \retval true If the service was unregistered
-     * \retval false If the service was never registered
+     * @param service_id Service identifier of the previously offered service
+     * @param port Port of the previously offered service
+     * @retval true If the service was unregistered
+     * @retval false If the service was never registered
      */
     bool UnregisterService(ServiceIdentifier service_id, uint16_t port);
 
     /**
-     * \brief Unregisters all offered services registered in the manager
+     * @brief Unregisters all offered services registered in the manager
      *
-     * \details Equivalent to calling `UnregisterService` for every registered service.
+     * @details Equivalent to calling `UnregisterService` for every registered service.
      */
     void UnregisterServices();
 
     /**
-     * \brief Register a callback for incoming service beacons
+     * @brief Register a callback for incoming service beacons
      *
-     * \param service_id Service identifier of the requested service
-     * \param function Callback function to be processed when OFFER beacon for this service was received
-     * \retval true if the callback was registered
-     * \retval false if a callback for this service was already registered
+     * @param service_id Service identifier of the requested service
+     * @param callback Callback function to be processed when OFFER beacon for this service was received
+     * @retval true if the callback was registered
+     * @retval false if a callback for this service was already registered
      */
-    bool RegisterCallback(ServiceIdentifier service_id, std::function<void(bool, IPAddress, uint16_t)> function);
+    bool RegisterCallback(ServiceIdentifier service_id, ServiceCallback callback);
 
     /**
-     * \brief Unregister a previously registered service callback
+     * @brief Unregister a previously registered service callback
      *
-     * \details Calling this function removes the callback for incoming OFFER beacons for the given service from the manager.
+     * @details Calling this function removes the callback for incoming OFFER beacons for the given service from the manager.
      *
-     * \param service_id Service identifier of the previously registered callback
-     * \retval true If the callback was unregistered
-     * \retval false If the callback was never registered
+     * @param service_id Service identifier of the previously registered callback
+     * @retval true If the callback was unregistered
+     * @retval false If the callback was never registered
      */
     bool UnregisterCallback(ServiceIdentifier service_id);
 
     /**
-     * \brief Unregisters all callbacks registered in the manager
+     * @brief Unregisters all callbacks registered in the manager
      *
-     * \details Equivalent to calling `UnregisterCallback` for every registered callback.
+     * @details Equivalent to calling `UnregisterCallback` for every registered callback.
      */
     void UnregisterCallbacks();
 
 private:
     /**
-     * \brief Send a CHIRP message as multicast
+     * @brief Receive and process CHIRP broadcast messages
      *
-     * \param type CHIRP message type
-     * \param service Service with identifier and port
+     * @details This method will process received CHIRP broadcast messages such as REQUESTs and respond with appropriate
+     * CHIRP messages asynchronously
      */
-    void send_message(MessageType type, RegisteredService service);
+    void onPacket(AsyncUDPPacket& packet);
 
     /**
-     * \brief Send a CHIRP message directly
+     * @brief Send a CHIRP message as multicast
      *
-     * \param type CHIRP message type
-     * \param service Service with identifier and port
-     * \param addr Remote IP address to send packet to
+     * @param type CHIRP message type
+     * @param service Service with identifier and port
      */
-    void send_message(MessageType type, RegisteredService service, IPAddress addr);
+    void sendMessage(MessageType type, RegisteredService service);
 
     /**
-     * \brief Receive and process a CHIRP broadcast
+     * @brief Send a CHIRP message directly as unicast
      *
-     * \details This method will process received CHIRP broadcast messages such as REQUESTs and respond with appropriate
-     * CHIRP messages
-     *
-     * \retval true If a CHIRP beacon was received and processed correctly
-     * \retval false If no CHIRP beacon was received or it was malformed
+     * @param type CHIRP message type
+     * @param service Service with identifier and port
+     * @param addr Remote IP address to send packet to
      */
-    bool receive_messages();
+    void sendMessage(MessageType type, RegisteredService service, IPAddress addr);
 
-    /** Set of registered services */
-    std::set<RegisteredService> registered_services_;
-
-    /** Service callbacks for incoming OFFER beacons */
-    std::map<ServiceIdentifier, std::function<void(bool, IPAddress, uint16_t)>> service_callbacks_;
-
-    /** UDP client used for communication */
-    WiFiUDP udpclient_;
-
-    // Identifier for this host, MD5-hashed group and host ids
+private:
+    // Group and host identifiers
     MD5Builder group_id_;
     MD5Builder host_id_;
+
+    // AsyncUDP instance
+    AsyncUDP udp_;
+
+    // Registered services (services we provide)
+    std::set<RegisteredService> registered_services_;
+
+    // Service callbacks (services we're looking for)
+    std::map<ServiceIdentifier, ServiceCallback> service_callbacks_;
 };
