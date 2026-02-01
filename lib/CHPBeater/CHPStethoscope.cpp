@@ -1,160 +1,153 @@
 /**
  * @file
- * @brief MicroSat CHP receiver implementation
+ * @brief MicroSat CHP Receiver Implementation
  *
- * @copyright Copyright (c) 2024 DESY and the Constellation authors.
+ * @copyright Copyright (c) 2024-2026 DESY and the Constellation authors.
  * This software is distributed under the terms of the EUPL-1.2 License, copied verbatim in the file "LICENSE.md".
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-#include <utility>
-
-#include "CHPBeater.h"
 #include "CHPStethoscope.h"
-
+#include <MsgPack.h>
 #include "log.h"
 
-#include <MsgPack.h>
+CHPStethoscope::CHPStethoscope(std::function<void(const std::string&)> callback) : callback_(std::move(callback)) {}
 
-CHPStethoscope::CHPStethoscope(std::function<void(const std::string&)> callback)
-    : ZMTPSocket(Type::PUB, Type::SUB), callback_(callback) {}
+CHPStethoscope::Key CHPStethoscope::make_key(IPAddress addr, uint16_t port) {
+    return {static_cast<uint32_t>(addr), port};
+}
+
+CHPStethoscope::Remote* CHPStethoscope::find_remote(IPAddress addr, uint16_t port) {
+    auto it = remotes_.find(make_key(addr, port));
+    return (it != remotes_.end()) ? &it->second : nullptr;
+}
+
+void CHPStethoscope::onConnected(IPAddress addr, uint16_t port) {
+    Remote& remote = remotes_[make_key(addr, port)];
+    remote.addr = addr;
+    remote.port = port;
+    remote.lives = 3;
+    remote.heartbeat_period = CHP_MAX_INTERVAL * 1000;
+    remote.flags = MessageFlags::TRIGGER_INTERRUPT;
+    remote.last_heartbeat = millis();
+
+    LOG(DEBUG, "LINK", "New remote client connected: " + std::string(addr.toString().c_str()) + ":" + std::to_string(port));
+}
+
+void CHPStethoscope::onMessageReceived(IPAddress addr, uint16_t port, const std::vector<ZMTPFrame>& frames) {
+    auto* remote = find_remote(addr, port);
+    if(!remote) {
+        return;
+    }
+
+    if(frames.empty() || !frames[0].data || frames[0].size == 0) {
+        return;
+    }
+
+    MsgPack::Unpacker unpacker;
+    MsgPack::str_t identifier {};
+    MsgPack::str_t host {};
+    MsgPack::object::timespec timestamp {};
+
+    unpacker.feed((uint8_t*)frames[0].data, frames[0].size);
+    unpacker.deserialize(identifier, host, timestamp, remote->last_state, remote->flags, remote->heartbeat_period);
+
+    LOGS(TRACE,
+         "LINK",
+         "Deserialized heartbeat from " + std::string(addr.toString().c_str()) + ":" + std::to_string(port) +
+             " — state=" + std::to_string(remote->last_state) + " flags=" + std::to_string(remote->flags) +
+             " period=" + std::to_string(remote->heartbeat_period));
+
+    // Replenish lives, update last heartbeat time tag
+    remote->lives = 3;
+    remote->last_heartbeat = millis();
+
+    // Check for any anomalous states
+    if(remote->flags & MessageFlags::TRIGGER_INTERRUPT) {
+        // ERROR or SAFE state detected — act immediately
+        if(remote->last_state == 0xF0 || remote->last_state == 0xE0) {
+            const std::string state_string = (remote->last_state == 0xF0) ? "ERROR" : "SAFE";
+            LOG(WARNING,
+                "LINK",
+                "Detected " + state_string + " state on client " + std::string(remote->addr.toString().c_str()) + ":" +
+                    std::to_string(remote->port));
+            callback_("Detected " + state_string + " state on client " + std::string(remote->addr.toString().c_str()) + ":" +
+                      std::to_string(remote->port));
+        }
+    }
+}
+
+void CHPStethoscope::onDeparted(IPAddress addr, uint16_t port) {
+    auto* remote = find_remote(addr, port);
+    if(!remote) {
+        return;
+    }
+
+    // check if departure is allowed
+    if(remote->flags & MessageFlags::DENY_DEPARTURE) {
+        LOG(WARNING,
+            "LINK",
+            "Client " + std::string(addr.toString().c_str()) + ":" + std::to_string(port) +
+                " departed but requested DENY_DEPARTURE");
+        callback_("Client " + std::string(addr.toString().c_str()) + ":" + std::to_string(port) +
+                  " departed but requested DENY_DEPARTURE");
+    }
+
+    remotes_.erase(make_key(addr, port));
+}
+
+std::vector<const CHPStethoscope::Remote*> CHPStethoscope::getRemotes() const {
+    std::vector<const Remote*> out;
+    out.reserve(remotes_.size());
+    for(const auto& pair : remotes_) {
+        out.push_back(&pair.second);
+    }
+    return out;
+}
 
 bool CHPStethoscope::update() {
+    // Snapshot the keys so that remove_client() inside the loop does not invalidate iterator
+    std::vector<Key> keys;
+    keys.reserve(remotes_.size());
+    for(const auto& pair : remotes_) {
+        keys.push_back(pair.first);
+    }
 
-    // Loop over all clients
-    for(byte i = 0; i < 16; i++) {
-        if(clients_[i].active()) {
+    for(const Key& key : keys) {
+        auto it = remotes_.find(key);
+        if(it == remotes_.end()) {
+            continue;
+        }
 
-            // Check for pending heartbeats and update
-            if(clients_[i].connected() && clients_[i].available()) {
+        Remote& remote = it->second;
 
-                // Read heartbeat message
-                ZMTPFrame msg_heartbeat = {0};
-                msg_heartbeat.recv(&clients_[i]);
-                LOGS(TRACE,
-                     "LINK",
-                     "Received heartbeat frame from client " + clients_[i].getName() + " with ZMTP flags " +
-                         std::to_string(msg_heartbeat.flags));
-                print_msg(&msg_heartbeat);
+        // Check for a missed heartbeat
+        // FIXME millis rollover!
+        if((millis() - remote.last_heartbeat) > remote.heartbeat_period) {
+            remote.lives--;
+            remote.last_heartbeat = millis();
 
-                MsgPack::Unpacker unpacker;
-                MsgPack::str_t identifier {};
-                MsgPack::str_t host {};
-                MsgPack::object::timespec timestamp {};
-                uint8_t state {};
-                uint8_t flags {};
+            LOG(DEBUG,
+                "LINK",
+                "Missed heartbeat from " + std::string(remote.addr.toString().c_str()) + ":" + std::to_string(remote.port) +
+                    ", lives=" + std::to_string(remote.lives));
+        }
 
-                // Unpack and update stored values
-                unpacker.feed((uint8_t*)msg_heartbeat.data, msg_heartbeat.size);
-                unpacker.deserialize(identifier, host, timestamp, state_[i], flags_[i], heartbeat_period_[i]);
-                LOGS(TRACE,
-                     "LINK",
-                     "Deserialized heartbeat message state " + std::to_string(state) + ", flags " + std::to_string(flags) +
-                         ", period " + std::to_string(heartbeat_period_[i]));
-
-                if(!clients_[i].hasName()) {
-                    clients_[i].setName(std::string(host.c_str()));
-                }
-
-                LOG(TRACE,
-                    "LINK",
-                    "Received heartbeat from client " + clients_[i].getName() + ", last period was " +
-                        std::to_string(millis() - last_heartbeat_[i]));
-
-                // Reset live counter and update last heartbeat
-                lives_[i] = 3;
-                last_heartbeat_[i] = millis();
-            }
-
-            // Now check if we saw a missing heartbeat and subtract a life
-            // FIXME millis rollover!
-            if((millis() - last_heartbeat_[i]) > heartbeat_period_[i]) {
-                lives_[i]--;
+        // No lives left — client is gone
+        if(remote.lives <= 0) {
+            if(remote.flags & MessageFlags::TRIGGER_INTERRUPT) {
                 LOG(DEBUG,
                     "LINK",
-                    "Missed heartbeat from " + clients_[i].getName() + ", reduced lives to " + std::to_string(lives_[i]));
-                // Update last heartbeat - the missing one:
-                last_heartbeat_[i] = millis();
-            }
+                    "No lives left for " + std::string(remote.addr.toString().c_str()) + ":" + std::to_string(remote.port));
+                callback_("No signs of life detected anymore from " + std::string(remote.addr.toString().c_str()) + ":" +
+                          std::to_string(remote.port));
 
-            if(flags_[i] & MessageFlags::TRIGGER_INTERRUPT) {
-                // We detected an ERROR or SAFE state - act immediately and go to SAFE mode
-                if(state_[i] == 0xF0 || state_[i] == 0xE0) {
-                    const auto state_string = std::string(state_[i] == 0xF0 ? "ERROR" : "SAFE");
-                    LOG(WARNING, "LINK", "Detected " + state_string + " state on client " + clients_[i].getName());
-                    callback_("Detected " + state_string + " state on client " + clients_[i].getName());
-                }
-
-                // If the remote has no lives anymore, it's gone and we should go into SAFE mode:
-                if(lives_[i] <= 0) {
-                    LOG(DEBUG, "LINK", "Missed heartbeats from " + clients_[i].getName() + ", no lives left");
-                    clients_[i].stop();
-                    clients_[i] = ZMTPClient();
-                    callback_("No signs of life detected anymore from " + clients_[i].getName());
-                }
+                IPAddress addr = remote.addr;
+                uint16_t port = remote.port;
+                remotes_.erase(key);
+                remove_client(addr, port);
             }
         }
     }
     return true;
-}
-
-void CHPStethoscope::handle_subscriptions(bool depart, IPAddress addr, uint16_t port) {
-    LOG(DEBUG,
-        "LINK",
-        "Processing heartbeat callback, message type " + std::string(depart ? "DEPART" : "OFFER") + ", client " +
-            std::string(addr.toString().c_str()) + ":" + std::to_string(port));
-    if(!depart) {
-        // Check if we have this client already:
-        for(byte i = 0; i < 16; i++) {
-            if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
-                LOG(DEBUG, "LINK", "Already established connection to this remote client");
-                return;
-            }
-        }
-
-        // Let's try to handshake:
-        ZMTPClient remote_satellite;
-        remote_satellite.connect(addr, port);
-        if(!perform_handshake(&remote_satellite)) {
-            LOG(DEBUG, "LINK", "Handshake with remote client unsuccessful");
-            return;
-        }
-
-        // Let's subscribe to heartbeats (empty topic):
-        ZMTPFrame msg = {0, 1};
-        msg.data[0] = 1;
-        msg.send(&remote_satellite);
-        LOG(DEBUG, "LINK", "Subscribed to client at " + remote_satellite.getEndpoint());
-
-        // All seems fine, let's store it
-        for(byte i = 0; i < 16; i++) {
-            if(!clients_[i]) {
-                clients_[i] = remote_satellite;
-                lives_[i] = 3;
-                // Add graceful initial heartbeat period:
-                heartbeat_period_[i] = CHP_MAX_INTERVAL;
-                last_heartbeat_[i] = millis();
-                // Default flag from role "DYNAMIC"
-                flags_[i] = MessageFlags::TRIGGER_INTERRUPT;
-                LOG(DEBUG, "LINK", "Added new remote client to slot " + std::to_string(i));
-                break;
-            }
-        }
-    } else {
-        // Handle DEPART
-        for(byte i = 0; i < 16; i++) {
-            if(clients_[i] && clients_[i].remoteIP() == addr && clients_[i].remotePort() == port) {
-                LOG(DEBUG, "LINK", "Terminating established connection with remote client");
-                clients_[i].stop();
-                // Oh-oh, this one shouldn't have gone!
-                if(flags_[i] & MessageFlags::DENY_DEPARTURE) {
-                    LOG(WARNING, "LINK", "Client " + clients_[i].getName() + " departed but requested DENY_DEPARTURE");
-                    callback_("Client " + clients_[i].getName() + " departed but requested DENY_DEPARTURE");
-                }
-
-                clients_[i] = ZMTPClient();
-                break;
-            }
-        }
-    }
 }
