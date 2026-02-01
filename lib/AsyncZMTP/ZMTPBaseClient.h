@@ -74,7 +74,7 @@ public:
      * @brief Get string representation of the client endpoint
      * @return Endpoint string
      */
-    std::string getEndpoint() const;
+    virtual std::string getEndpoint() const;
 
     bool hasName() const { return name_.empty(); }
     void setName(const std::string& name) { name_ = name; }

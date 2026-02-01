@@ -110,7 +110,8 @@ void AsyncZMTPPoolClient<SocketOut, SocketIn>::tcpOnData(void* arg, AsyncClient*
 
     if(!self->isConnected()) {
         // Still handshaking – feed the base state machine
-        if(!self->processHandshakeData(bytes, len) && self->getState() == ZMTPBase<SocketOut, SocketIn>::DISCONNECTED) {
+        if(!self->processHandshakeData(bytes, len) &&
+           self->getState() == ZMTPBaseClient<SocketOut, SocketIn>::DISCONNECTED) {
 
             LOG(WARNING, "LINK", "Handshake failed for " + self->getEndpoint());
             if(self->tcp_client_ && self->tcp_client_->connected()) {
@@ -149,7 +150,7 @@ void AsyncZMTPPoolClient<SocketOut, SocketIn>::onHandshakeComplete() {
 
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
 void AsyncZMTPPoolClient<SocketOut, SocketIn>::onConnectedData(const uint8_t* data, size_t len) {
-    if(this->getState() != ZMTPBase<SocketOut, SocketIn>::CONNECTED) {
+    if(this->getState() != ZMTPBaseClient<SocketOut, SocketIn>::CONNECTED) {
         return;
     }
 
@@ -190,7 +191,7 @@ void AsyncZMTPPoolClient<SocketOut, SocketIn>::onConnectedData(const uint8_t* da
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
 bool AsyncZMTPPoolClient<SocketOut, SocketIn>::sendSubscription(const uint8_t* topic, size_t topic_len) {
     auto* tcp = getTcpClient();
-    if(this->getState() != ZMTPBase<SocketOut, SocketIn>::CONNECTED || !tcp || !tcp->connected()) {
+    if(this->getState() != ZMTPBaseClient<SocketOut, SocketIn>::CONNECTED || !tcp || !tcp->connected()) {
         return false;
     }
 

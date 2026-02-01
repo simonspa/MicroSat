@@ -93,5 +93,9 @@ inline size_t socketTypeStringLength(ZMTPSocketType type) {
 inline bool verifySocketType(const char* data, size_t length, ZMTPSocketType expected) {
     const char* expected_str = socketTypeToString(expected);
     size_t expected_len = socketTypeStringLength(expected);
-    return (length >= expected_len) && (std::memcmp(data, expected_str, expected_len) == 0);
+    // If length matches, compare directly (usual situation)
+    bool direct_match = (length == expected_len) && (std::memcmp(data, expected_str, expected_len) == 0);
+    // If length is larger, compare with one offset, this matches PUB with XPUB and SUB with XSUB
+    bool sub_match = (length > expected_len) && (std::memcmp(data + 1, expected_str, expected_len) == 0);
+    return direct_match || sub_match;
 }
