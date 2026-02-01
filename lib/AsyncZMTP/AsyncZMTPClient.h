@@ -9,38 +9,20 @@
 
 #pragma once
 
-#include "ZMTPFrame.h"
-#include "ZMTPFrameParser.h"
-#include "ZMTPTypes.h"
-
-#if defined(ESP8266)
-#include <ESPAsyncTCP.h>
-#elif defined(ESP32)
-#include <AsyncTCP.h>
-#else
-#error "Detected neither ESP8266 nor ESP32"
-#endif
-
-#include <cstdint>
-#include <string>
-#include <vector>
+#include "ZMTPBaseClient.h"
 
 template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn> class AsyncZMTPServer;
 
-template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn> class AsyncZMTPClient {
+/**
+ * @brief Server-accepted ZMTP client.
+ * @details This client is created by a ZMTP server which owns the connection. It represents a remote client connected to a
+ * local server, where the server created the TCP connection and provides the socket. Uses the handshake logic from the base
+ * client implementation.
+ */
+template <ZMTPSocketType SocketOut, ZMTPSocketType SocketIn>
+class AsyncZMTPClient : public ZMTPBaseClient<SocketOut, SocketIn> {
 public:
-    /* Client state */
-    enum State {
-        GREETING_SIGNATURE,
-        GREETING_VERSION_MAJOR,
-        GREETING_VERSION_MINOR,
-        GREETING_MECHANISM,
-        GREETING_AS_SERVER,
-        GREETING_FILLER,
-        HANDSHAKE_READY,
-        CONNECTED,
-        DISCONNECTED
-    };
+    template <ZMTPSocketType SO, ZMTPSocketType SI> friend class AsyncZMTPServer;
 
     /**
      * @brief Constructor
@@ -49,95 +31,26 @@ public:
      * @param tcp_client [description]
      * @param server [description]
      */
-    AsyncZMTPClient(AsyncClient* tcp_client, AsyncZMTPServer<SocketOut, SocketIn>* server);
-
-    /* Default destructor */
-    ~AsyncZMTPClient() = default;
+    explicit AsyncZMTPClient(AsyncClient* tcp_client, AsyncZMTPServer<SocketOut, SocketIn>* server);
 
     /**
-     * @brief Get the satellite state
-     * @details Will be either in greeting ceremony, connected or disconnected
-     * @return Current state of the satellite
-     */
-    State getState() const { return state_; }
-
-    /**
-     * @brief Helper to check if the client is in connected state
-     * @return True if connected
-     */
-    bool isConnected() const { return state_ == CONNECTED; }
-
-    /**
-     * @brief Accessor for the underlying AsyncClient
+     * @brief Accessor for the underlying AsyncClient of the TCP connection
      * @return Pointer to AsyncClient
      */
-    AsyncClient* getTcpClient() { return tcp_client_; }
-
-    bool hasName() const { return name_.empty(); }
-    void setName(const std::string& name) { name_ = name; }
-    const std::string& getName() const { return name_; }
-
-    /**
-     * @brief Get string representation of the client endpoint
-     * @return Endpoint string
-     */
-    std::string getEndpoint() const;
-
-    /**
-     * @brief Sending method for frames to this client
-     *
-     * @param frame ZMTP frame to be sent
-     * @return True if sent successfully
-     */
-    bool sendFrame(const ZMTPFrame& frame);
-
-    /**
-     * @brief Start the handshake procedure
-     */
-    void startHandshake();
+    AsyncClient* getTcpClient() const override { return tcp_client_; }
 
 private:
-    friend class AsyncZMTPServer<SocketOut, SocketIn>;
+    /* Callback for completed handshake */
+    void onHandshakeComplete() override;
 
-    /* Underlying AsyncLient */
+    /* Callback for data received after connecting */
+    void onConnectedData(const uint8_t* data, size_t len) override;
+
+    /* The underlying AsyncClient holding the TCP connection */
     AsyncClient* tcp_client_;
 
     /* Related AsyncZMTPServer */
     AsyncZMTPServer<SocketOut, SocketIn>* server_;
-
-    /* Current client state */
-    State state_;
-
-    /* Name of the client */
-    std::string name_ {};
-
-    /* Handshake states */
-    zmtp_greeting_t outgoing_greeting_;
-    zmtp_greeting_t incoming_greeting_;
-    size_t greeting_bytes_received_;
-    size_t handshake_bytes_received_;
-    uint8_t handshake_buffer_[256];
-
-    /* Frame parser */
-    ZMTPFrameParser frame_parser_;
-
-    /* Process incoming data during handshake */
-    bool processHandshakeData(const uint8_t* data, size_t len);
-
-    /* Process incoming data when connected */
-    void processConnectedData(const uint8_t* data, size_t len);
-
-    /* Send READY command */
-    bool send_ready();
-
-    /* Verify received READY command */
-    bool verify_ready();
-
-    /* Initialize outgoing greeting */
-    void init_greeting();
-
-    /* Transition to next handshake state */
-    void advance_handshake();
 };
 
 #include "AsyncZMTPClient.tpp"
