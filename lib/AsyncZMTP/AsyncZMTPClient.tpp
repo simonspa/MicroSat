@@ -53,7 +53,6 @@ void AsyncZMTPClient<SocketOut, SocketIn>::onConnectedData(const uint8_t* data, 
                      std::to_string(len));
         } else {
             // No complete frame available yet, parser is waiting for more data
-
             LOGS(TRACE,
                  "LINK",
                  "Parser needs more data, consumed=" + std::to_string(consumed) +
