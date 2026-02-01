@@ -26,8 +26,10 @@ bool CHPBeater::update() {
     }
     // FIXME handle millis() rollover!
 
-    // Recalculate heartbeat period, valid for the heartbeat after this one, but announce new period now:
-    recalculate_heartbeat_period();
+    // No clients connected, no need to send heartbeats:
+    if(getClientCount() == 0) {
+        return false;
+    }
 
     // Send the heartbeat
     send_heartbeat(false);
@@ -55,12 +57,22 @@ void CHPBeater::recalculate_heartbeat_period() {
 
 void CHPBeater::onClientDisconnected(CHPClient* client) {
     LOG(DEBUG, "LINK", "Disconnecting from client " + client->getEndpoint());
-    // recalculate_heartbeat_period();
+
+    // Recalculate heartbeat period, valid for the heartbeat after this one, but announce new period now:
+    recalculate_heartbeat_period();
+
+    // Send extrasystole to inform about the new period:
+    send_heartbeat(true);
 }
 
 void CHPBeater::onClientConnected(CHPClient* client) {
     LOG(DEBUG, "LINK", "Accepted new connection from client " + client->getEndpoint());
-    // recalculate_heartbeat_period();
+
+    // Recalculate heartbeat period, valid for the heartbeat after this one, but announce new period now:
+    recalculate_heartbeat_period();
+
+    // Send extrasystole to inform about the new period:
+    send_heartbeat(true);
 }
 
 void CHPBeater::onFrameReceived(CHPClient* client, ZMTPFrame* frame) {
