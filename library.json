@@ -1,0 +1,49 @@
+{
+  "name": "MicroSat",
+  "version": "0.1.0",
+  "description": "A minimalist satellite for micro controllers to connect to the Constellation DAQ framework",
+  "keywords": "constellation, data acquisition, satellite",
+  "repository":
+  {
+    "type": "git",
+    "url": "https://gitlab.desy.de/constellation/microsat.git"
+  },
+  "authors":
+  [
+    {
+      "name": "Simon Spannagel",
+      "email": "simon.spannagel@desy.de",
+      "maintainer": true
+    }
+  ],
+  "license": "EUPL-1.2",
+  "homepage": "https://constellation.pages.desy.de/",
+  "platforms": ["espressif8266", "espressif32"],
+  "frameworks": ["arduino"],
+  "dependencies": [
+    {
+      "name": "hideakitai/MsgPack",
+      "version": "^0.4.2"
+    },
+    {
+       "name": "arduino-libraries/NTPClient",
+       "version": "^3.2.1"
+     },
+     {
+      "name": "paulstoffregen/Time",
+      "version": "^1.6.1"
+    },
+    {
+      "name": "me-no-dev/ESPAsyncUDP",
+      "platform": "espressif8266"
+    },
+    {
+      "name": "ESP32Async/ESPAsyncTCP",
+      "platform": "espressif8266"
+    },
+    {
+      "name": "ESP32Async/AsyncTCP",
+      "platform": "espressif32"
+    }
+  ]
+}
