@@ -159,7 +159,7 @@ void AsyncZMTPServer<SocketOut, SocketIn>::onClientData(AsyncZMTPClient<SocketOu
     } else {
         // Connected, process frames
         LOGS(TRACE, "LINK", "Processing client data");
-        client->processConnectedData(bytes, len);
+        client->onConnectedData(bytes, len);
     }
 }
 
