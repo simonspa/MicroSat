@@ -21,7 +21,7 @@
 #include "chirp/CHIRPManager.h"
 #include "config/Configuration.h"
 #include "cscp/CSCPServer.h"
-#include "FSM.h"
+#include "fsm/FSM.h"
 #include "heartbeat/CHPBeater.h"
 #include "heartbeat/CHPStethoscope.h"
 
