@@ -114,7 +114,7 @@ public:
      * \details This version is auto-generated from git describe by the build system
      * \return Version string
      */
-    std::string getVersion() const { return std::string(GIT_VERSION); };
+    std::string getVersion() const;
 
     /**
      * \brief Returns human-readable name of the current state

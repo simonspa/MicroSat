@@ -54,6 +54,10 @@ BaseSatellite::BaseSatellite(const std::string& group_name, const std::string& h
     fsm_.setTransitionCallback(&CHPBeater::send_extrasystole, &chp_heartbeats_);
 }
 
+std::string BaseSatellite::getVersion() const {
+    return std::string(GIT_VERSION);
+}
+
 void BaseSatellite::enable_reconfiguration() {
     fsm_.registerTransition(&ORBIT, &ORBIT, (int)Trigger::TRG_RECONFIGURE, &BaseSatellite::on_reconfigure, this);
     can_reconfigure_ = true;
