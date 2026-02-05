@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "CHPBeater.h"
-
 #include "log.h"
 
 #include <MsgPack.h>

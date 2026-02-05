@@ -8,8 +8,7 @@
  */
 
 #include "Satellite.h"
-
-#include <CMDPPublisher.h>
+#include "cmdp/CMDPPublisher.h"
 #include "log.h"
 
 #include <TimeLib.h>

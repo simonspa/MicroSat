@@ -18,14 +18,12 @@
 #include <NTPClient.h>
 #include <WiFiUdp.h>
 
-#include <CHIRPManager.h>
-#include <CHPBeater.h>
-#include <CHPStethoscope.h>
-
-#include <Configuration.h>
-
-#include "CSCPServer.h"
+#include "chirp/CHIRPManager.h"
+#include "config/Configuration.h"
+#include "cscp/CSCPServer.h"
 #include "FSM.h"
+#include "heartbeat/CHPBeater.h"
+#include "heartbeat/CHPStethoscope.h"
 
 /**
  * \class Satellite

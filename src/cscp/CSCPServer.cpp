@@ -7,15 +7,15 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-#include <utility>
-
-#include "Configuration.h"
 #include "CSCPServer.h"
 
+#include "config/Configuration.h"
 #include "log.h"
 
 #include <MsgPack.h>
 #include <TimeLib.h>
+
+#include <utility>
 
 CSCPServer::CSCPServer(const std::string& host_name)
     : AsyncZMTPServer<ZMTPSocketType::REP, ZMTPSocketType::REQ>(), canonical_name_(host_name) {}

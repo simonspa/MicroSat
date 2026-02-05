@@ -9,9 +9,10 @@
 
 #pragma once
 
-#include "AsyncZMTPClientPool.h"
-#include "CHIRPManager.h"
 #include "CHPBeater.h"
+
+#include "chirp/CHIRPManager.h"
+#include "zmtp/AsyncZMTPClientPool.h"
 
 #include <functional>
 #include <map>

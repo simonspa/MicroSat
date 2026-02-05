@@ -9,13 +9,12 @@
 
 #pragma once
 
-#include <Configuration.h>
-
 #include <functional>
 #include <string>
 #include <vector>
 
-#include "CSCPServer.h"
+#include "config/Configuration.h"
+#include "cscp/CSCPServer.h"
 
 class FSM {
 public:

@@ -23,7 +23,7 @@
 #error "Detected neither ESP8266 nor ESP32"
 #endif
 
-#include <CMDPPublisher.h>
+#include <cmdp/CMDPPublisher.h>
 #include <log.h>
 #include <MySatellite.h>
 

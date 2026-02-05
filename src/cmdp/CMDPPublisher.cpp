@@ -13,7 +13,7 @@
 #include <MsgPack.h>
 #include <TimeLib.h>
 
-#include "ZMTPFrame.h"
+#include "zmtp/ZMTPFrame.h"
 
 CMDPPublisher::CMDPPublisher(const std::string& host_name)
     : AsyncZMTPServer<ZMTPSocketType::PUB, ZMTPSocketType::SUB>(), host_name_(host_name) {}

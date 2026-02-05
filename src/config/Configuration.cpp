@@ -8,7 +8,6 @@
  */
 
 #include "Configuration.h"
-
 #include "log.h"
 
 #include <chrono>

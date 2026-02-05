@@ -8,7 +8,7 @@
  */
 
 #include "log.h"
-#include "CMDPPublisher.h"
+#include "cmdp/CMDPPublisher.h"
 
 std::string Log::getLevelIdentifier(const Log::Level lvl) {
 

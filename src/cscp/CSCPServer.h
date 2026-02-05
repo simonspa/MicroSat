@@ -9,11 +9,11 @@
 
 #pragma once
 
-#include "AsyncZMTPServer.h"
-#include "Configuration.h"
+#include "config/Configuration.h"
 #include "log.h"
-#include "ZMTPFrame.h"
-#include "ZMTPTypes.h"
+#include "zmtp/AsyncZMTPServer.h"
+#include "zmtp/ZMTPFrame.h"
+#include "zmtp/ZMTPTypes.h"
 
 #include <array>
 #include <optional>
