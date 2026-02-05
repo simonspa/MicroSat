@@ -11,10 +11,6 @@
 
 #include <string>
 
-// Define log level:
-#define DEBUGLOG_DEFAULT_LOG_LEVEL_DEBUG
-#include <DebugLog.h>
-
 #if defined(ESP8266)
 #include <ESP8266WiFi.h>
 #elif defined(ESP32)
