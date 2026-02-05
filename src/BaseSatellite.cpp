@@ -1,13 +1,13 @@
 /**
  * @file
- * @brief MicroSat Satellite implementation
+ * @brief MicroSat Base Satellite implementation
  *
  * @copyright Copyright (c) 2024 DESY and the Constellation authors.
  * This software is distributed under the terms of the EUPL-1.2 License, copied verbatim in the file "LICENSE.md".
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-#include "Satellite.h"
+#include "BaseSatellite.h"
 #include "cmdp/CMDPPublisher.h"
 #include "log.h"
 
@@ -15,51 +15,51 @@
 
 #include <functional>
 
-Satellite::Satellite(const std::string& group_name, const std::string& host_name)
+BaseSatellite::BaseSatellite(const std::string& group_name, const std::string& host_name)
     : canonical_name_("MicroSat." + host_name), chirper_(group_name, canonical_name_), cscp_server_(canonical_name_),
       fsm_(&NEW), chp_heartbeats_(canonical_name_),
-      chp_listener_(std::bind(&Satellite::interrupt, this, std::placeholders::_1)), time_client_(ntp_udp_) {
+      chp_listener_(std::bind(&BaseSatellite::interrupt, this, std::placeholders::_1)), time_client_(ntp_udp_) {
 
     // Prepare one server listening to incoming subscriptions
     CMDPPublisher::init(canonical_name_);
 
     // Set up transitions:
-    fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
-    fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &Satellite::on_launch, this);
-    fsm_.registerTransition(&ORBIT, &INIT, (int)Trigger::TRG_LAND, &Satellite::on_land, this);
-    fsm_.registerTransition(&ORBIT, &RUN, (int)Trigger::TRG_START, &Satellite::on_start, this);
-    fsm_.registerTransition(&RUN, &ORBIT, (int)Trigger::TRG_STOP, &Satellite::on_stop, this);
+    fsm_.registerTransition(&NEW, &INIT, (int)Trigger::TRG_INITIALIZE, &BaseSatellite::on_initialize, this);
+    fsm_.registerTransition(&INIT, &ORBIT, (int)Trigger::TRG_LAUNCH, &BaseSatellite::on_launch, this);
+    fsm_.registerTransition(&ORBIT, &INIT, (int)Trigger::TRG_LAND, &BaseSatellite::on_land, this);
+    fsm_.registerTransition(&ORBIT, &RUN, (int)Trigger::TRG_START, &BaseSatellite::on_start, this);
+    fsm_.registerTransition(&RUN, &ORBIT, (int)Trigger::TRG_STOP, &BaseSatellite::on_stop, this);
 
     // Failure mode transitions:
-    fsm_.registerTransition(&ORBIT, &SAFE, (int)Trigger::TRG_INTERRUPT, &Satellite::on_interrupt, this);
-    fsm_.registerTransition(&RUN, &SAFE, (int)Trigger::TRG_INTERRUPT, &Satellite::on_interrupt, this);
+    fsm_.registerTransition(&ORBIT, &SAFE, (int)Trigger::TRG_INTERRUPT, &BaseSatellite::on_interrupt, this);
+    fsm_.registerTransition(&RUN, &SAFE, (int)Trigger::TRG_INTERRUPT, &BaseSatellite::on_interrupt, this);
 
-    fsm_.registerTransition(&NEW, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
-    fsm_.registerTransition(&INIT, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
-    fsm_.registerTransition(&ORBIT, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
-    fsm_.registerTransition(&RUN, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
-    fsm_.registerTransition(&SAFE, &ERROR, (int)Trigger::TRG_FAILURE, &Satellite::on_failure, this);
+    fsm_.registerTransition(&NEW, &ERROR, (int)Trigger::TRG_FAILURE, &BaseSatellite::on_failure, this);
+    fsm_.registerTransition(&INIT, &ERROR, (int)Trigger::TRG_FAILURE, &BaseSatellite::on_failure, this);
+    fsm_.registerTransition(&ORBIT, &ERROR, (int)Trigger::TRG_FAILURE, &BaseSatellite::on_failure, this);
+    fsm_.registerTransition(&RUN, &ERROR, (int)Trigger::TRG_FAILURE, &BaseSatellite::on_failure, this);
+    fsm_.registerTransition(&SAFE, &ERROR, (int)Trigger::TRG_FAILURE, &BaseSatellite::on_failure, this);
 
     // Recovery transitions - nothing to do from SAFE to INIT
     fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_RECOVER);
-    fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
+    fsm_.registerTransition(&SAFE, &INIT, (int)Trigger::TRG_INITIALIZE, &BaseSatellite::on_initialize, this);
     // Recovery transitions - same to do as initialization from ERROR to INIT
-    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_RESET, &Satellite::on_initialize, this);
-    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_INITIALIZE, &Satellite::on_initialize, this);
+    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_RESET, &BaseSatellite::on_initialize, this);
+    fsm_.registerTransition(&ERROR, &INIT, (int)Trigger::TRG_INITIALIZE, &BaseSatellite::on_initialize, this);
 
     // Now register our command handler callback with the CSCP server:
-    cscp_server_.setCallback(&Satellite::handleCommand, this);
+    cscp_server_.setCallback(&BaseSatellite::handleCommand, this);
 
     // Register the state-change handler with the heartbeat generator:
     fsm_.setTransitionCallback(&CHPBeater::send_extrasystole, &chp_heartbeats_);
 }
 
-void Satellite::enable_reconfiguration() {
-    fsm_.registerTransition(&ORBIT, &ORBIT, (int)Trigger::TRG_RECONFIGURE, &Satellite::on_reconfigure, this);
+void BaseSatellite::enable_reconfiguration() {
+    fsm_.registerTransition(&ORBIT, &ORBIT, (int)Trigger::TRG_RECONFIGURE, &BaseSatellite::on_reconfigure, this);
     can_reconfigure_ = true;
 }
 
-std::function<void(bool, IPAddress, uint16_t)> Satellite::getHeartbeatCallback() {
+std::function<void(bool, IPAddress, uint16_t)> BaseSatellite::getHeartbeatCallback() {
     return std::bind(&CHPStethoscope::handle_subscriptions,
                      &chp_listener_,
                      std::placeholders::_1,
@@ -67,7 +67,7 @@ std::function<void(bool, IPAddress, uint16_t)> Satellite::getHeartbeatCallback()
                      std::placeholders::_3);
 }
 
-void Satellite::begin() {
+void BaseSatellite::begin() {
     // Start NTP client
     time_client_.begin();
     time_client_.update();
@@ -95,7 +95,7 @@ void Satellite::begin() {
     LOG(STATUS, "Starting satellite " + getName());
 }
 
-bool Satellite::update() {
+bool BaseSatellite::update() {
     // Update local time
     time_client_.update();
     setTime(time_client_.getEpochTime());
@@ -112,7 +112,7 @@ bool Satellite::update() {
 }
 
 std::tuple<CSCPServer::MessageType, std::string, std::optional<CSCPServer::Payload>>
-Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& payload) {
+BaseSatellite::handleCommand(const std::string& command, const CSCPServer::Payload& payload) {
 
     LOG(DEBUG, "CTRL", "Processing transition or command " + command);
 
@@ -185,21 +185,21 @@ Satellite::handleCommand(const std::string& command, const CSCPServer::Payload& 
     return {CSCPServer::MessageType::INVALID, "Invalid transition for current state", {}};
 }
 
-void Satellite::interrupt(const std::string& status) {
+void BaseSatellite::interrupt(const std::string& status) {
     if(fsm_.trigger((int)Trigger::TRG_INTERRUPT)) {
         setStatus(status);
         LOG(WARNING, "CTRL", "Interrupting operation: " + status);
     }
 }
 
-void Satellite::fail(const std::string& status) {
+void BaseSatellite::fail(const std::string& status) {
     if(fsm_.trigger((int)Trigger::TRG_FAILURE)) {
         setStatus(status);
         LOG(CRITICAL, "CTRL", "Critical failure: " + status);
     }
 }
 
-bool Satellite::on_initialize(const CSCPServer::Payload& payload) {
+bool BaseSatellite::on_initialize(const CSCPServer::Payload& payload) {
     if(!std::holds_alternative<Dictionary>(payload)) {
         return false;
     }
@@ -212,17 +212,17 @@ bool Satellite::on_initialize(const CSCPServer::Payload& payload) {
     return true;
 }
 
-bool Satellite::on_launch(const CSCPServer::Payload&) {
+bool BaseSatellite::on_launch(const CSCPServer::Payload&) {
     launching();
     return true;
 }
 
-bool Satellite::on_land(const CSCPServer::Payload&) {
+bool BaseSatellite::on_land(const CSCPServer::Payload&) {
     landing();
     return true;
 }
 
-bool Satellite::on_reconfigure(const CSCPServer::Payload& payload) {
+bool BaseSatellite::on_reconfigure(const CSCPServer::Payload& payload) {
     if(!std::holds_alternative<Dictionary>(payload)) {
         return false;
     }
@@ -232,7 +232,7 @@ bool Satellite::on_reconfigure(const CSCPServer::Payload& payload) {
     return true;
 }
 
-bool Satellite::on_start(const CSCPServer::Payload& payload) {
+bool BaseSatellite::on_start(const CSCPServer::Payload& payload) {
     if(!std::holds_alternative<std::string>(payload)) {
         return false;
     }
@@ -241,16 +241,16 @@ bool Satellite::on_start(const CSCPServer::Payload& payload) {
     return true;
 }
 
-bool Satellite::on_stop(const CSCPServer::Payload&) {
+bool BaseSatellite::on_stop(const CSCPServer::Payload&) {
     stopping();
     return true;
 }
 
-bool Satellite::on_interrupt(const CSCPServer::Payload&) {
+bool BaseSatellite::on_interrupt(const CSCPServer::Payload&) {
     interrupting();
     return true;
 }
-bool Satellite::on_failure(const CSCPServer::Payload&) {
+bool BaseSatellite::on_failure(const CSCPServer::Payload&) {
     failing();
     return true;
 }
