@@ -10,13 +10,11 @@ import subprocess
 
 Import("env")
 
-def get_firmware_specifier_build_flag():
+def get_firmware_version():
     ret = subprocess.run(["git", "describe", "--tags"], stdout=subprocess.PIPE, text=True)
     build_version = ret.stdout.strip()
-    build_flag = "-DGIT_VERSION=\\\"" + build_version + "\\\""
     print ("Firmware Revision: " + build_version)
-    return (build_flag)
+    return (build_version)
 
-env.Append(
-    BUILD_FLAGS=[get_firmware_specifier_build_flag()]
-)
+version = get_firmware_version()
+env.Append(CPPDEFINES=[("MICROSAT_VERSION", f'\\"{version}\\"')])

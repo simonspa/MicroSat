@@ -18,22 +18,20 @@
 #include <NTPClient.h>
 #include <WiFiUdp.h>
 
-#include <CHIRPManager.h>
-#include <CHPBeater.h>
-#include <CHPStethoscope.h>
-
-#include <Configuration.h>
-
-#include "CSCPServer.h"
-#include "FSM.h"
+#include "chirp/CHIRPManager.h"
+#include "config/Configuration.h"
+#include "cscp/CSCPServer.h"
+#include "fsm/FSM.h"
+#include "heartbeat/CHPBeater.h"
+#include "heartbeat/CHPStethoscope.h"
 
 /**
- * \class Satellite
+ * \class BaseSatellite
  * \brief Base class for MicroSat Satellite
  * \details This class controls the MicroSat satellite, holds its finite state machine as well as the relevant communication
  * services such as CSCP and CHP. Implementations of MicroSat satellites should inherit from this class.
  */
-class Satellite {
+class BaseSatellite {
 private:
     /**
      * \class Trigger
@@ -57,14 +55,14 @@ private:
      * Map of transition names and their triggers exposed to the command server. These transitions can be triggered remotely.
      */
     std::map<std::string, Trigger> transitions {
-        {"initialize",  Satellite::Trigger::TRG_INITIALIZE },
-        {"launch",      Satellite::Trigger::TRG_LAUNCH     },
-        {"land",        Satellite::Trigger::TRG_LAND       },
-        {"reconfigure", Satellite::Trigger::TRG_RECONFIGURE},
-        {"start",       Satellite::Trigger::TRG_START      },
-        {"stop",        Satellite::Trigger::TRG_STOP       },
-        {"recover",     Satellite::Trigger::TRG_RECOVER    },
-        {"reset",       Satellite::Trigger::TRG_RESET      },
+        {"initialize",  BaseSatellite::Trigger::TRG_INITIALIZE },
+        {"launch",      BaseSatellite::Trigger::TRG_LAUNCH     },
+        {"land",        BaseSatellite::Trigger::TRG_LAND       },
+        {"reconfigure", BaseSatellite::Trigger::TRG_RECONFIGURE},
+        {"start",       BaseSatellite::Trigger::TRG_START      },
+        {"stop",        BaseSatellite::Trigger::TRG_STOP       },
+        {"recover",     BaseSatellite::Trigger::TRG_RECOVER    },
+        {"reset",       BaseSatellite::Trigger::TRG_RESET      },
     };
 
 public:
@@ -74,7 +72,7 @@ public:
      * \param group_name Name of the Constellation group
      * \param host_name Name of the Satellite
      */
-    Satellite(const std::string& group_name, const std::string& host_name);
+    BaseSatellite(const std::string& group_name, const std::string& host_name);
 
     /**
      * \brief Start the Satellite
@@ -116,7 +114,7 @@ public:
      * \details This version is auto-generated from git describe by the build system
      * \return Version string
      */
-    std::string getVersion() const { return std::string(GIT_VERSION); };
+    std::string getVersion() const;
 
     /**
      * \brief Returns human-readable name of the current state
@@ -166,65 +164,15 @@ protected:
      */
     void enable_reconfiguration();
 
-    /**
-     * \brief The state callback for the RUN state of the satellite
-     * \details This method should be overridden by satellite implementations and perform the actual measurement
-     */
-    virtual void running() {};
-
-    /**
-     * \brief Initialization transition action
-     * \details This method should be overridden by satellite implementations to perform initialization
-     *
-     * \param config Configuration
-     */
-    virtual void initializing(Configuration& config) {};
-
-    /**
-     * \brief Launching transition action
-     * \details This method should be overridden by satellite implementations to perform launching
-     */
-    virtual void launching() {};
-
-    /**
-     * \brief Landing transition action
-     * \details This method should be overridden by satellite implementations to perform landing
-     */
-    virtual void landing() {};
-
-    /**
-     * \brief Reconfiguration transition action
-     * \details This method should be overridden by satellite implementations to perform reconfiguration
-     *
-     * \param config Configuration
-     */
-    virtual void reconfiguring(const Configuration& config) {};
-
-    /**
-     * \brief Starting transition action
-     * \details This method should be overridden by satellite implementations to perform starting
-     *
-     * \param run_identifier Run identifier string
-     */
-    virtual void starting(const std::string& run_identifier) {};
-
-    /**
-     * \brief Stopping transition action
-     * \details This method should be overridden by satellite implementations to perform stopping
-     */
-    virtual void stopping() {};
-
-    /**
-     * \brief Interrupting transition action
-     * \details This method should be overridden by satellite implementations to perform interrupting to SAFE mode
-     */
-    virtual void interrupting() {};
-
-    /**
-     * \brief Failure transition action
-     * \details This method should be overridden by satellite implementations to perform failure to ERROR mode
-     */
-    virtual void failing() {};
+    virtual void running() = 0;
+    virtual void initializing(Configuration& config) = 0;
+    virtual void launching() = 0;
+    virtual void landing() = 0;
+    virtual void reconfiguring(const Configuration& config) = 0;
+    virtual void starting(const std::string& run_identifier) = 0;
+    virtual void stopping() = 0;
+    virtual void interrupting() = 0;
+    virtual void failing() = 0;
 
 private:
     /**
@@ -277,7 +225,7 @@ private:
     FSM::State NEW {"NEW", 0x10};
     FSM::State INIT {"INIT", 0x20};
     FSM::State ORBIT {"ORBIT", 0x30};
-    FSM::State RUN {"RUN", 0x40, &Satellite::running, this};
+    FSM::State RUN {"RUN", 0x40, &BaseSatellite::running, this};
     FSM::State SAFE {"SAFE", 0xE0};
     FSM::State ERROR {"ERROR", 0xF0};
 };

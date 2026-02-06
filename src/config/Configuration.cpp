@@ -8,8 +8,9 @@
  */
 
 #include "Configuration.h"
-
 #include "log.h"
+
+#include <MsgPack.h>
 
 #include <chrono>
 #include <cstdint>
