@@ -17,7 +17,12 @@
 #include <variant>
 #include <vector>
 
-#include <MsgPack.h>
+/* Forward-declare MsgPack to avoid inclusion */
+namespace arduino::msgpack {
+    class Packer;
+    class Unpacker;
+} // namespace arduino::msgpack
+namespace MsgPack = arduino::msgpack;
 
 /** Check if a type can be held by a variant */
 template <class T, class U> struct is_one_of;
