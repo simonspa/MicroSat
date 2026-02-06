@@ -20,6 +20,12 @@
   "homepage": "https://constellation.pages.desy.de/",
   "platforms": ["espressif8266", "espressif32"],
   "frameworks": ["arduino"],
+  "build": {
+    "flags": [
+      "-DDEBUGLOG_DEFAULT_LOG_LEVEL_TRACE"
+    ],
+    "extraScript": "firmware_version.py"
+  },
   "dependencies": [
     {
       "owner": "hideakitai",

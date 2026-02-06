@@ -55,7 +55,7 @@ BaseSatellite::BaseSatellite(const std::string& group_name, const std::string& h
 }
 
 std::string BaseSatellite::getVersion() const {
-    return std::string(GIT_VERSION);
+    return std::string(MICROSAT_VERSION);
 }
 
 void BaseSatellite::enable_reconfiguration() {
