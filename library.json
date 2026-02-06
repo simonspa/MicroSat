@@ -22,28 +22,34 @@
   "frameworks": ["arduino"],
   "dependencies": [
     {
-      "name": "hideakitai/MsgPack",
+      "owner": "hideakitai",
+      "name": "MsgPack",
       "version": "^0.4.2"
     },
     {
-       "name": "arduino-libraries/NTPClient",
-       "version": "^3.2.1"
+      "owner": "arduino-libraries",
+      "name": "NTPClient",
+      "version": "^3.2.1"
      },
      {
-      "name": "paulstoffregen/Time",
+      "owner": "paulstoffregen",
+      "name": "Time",
       "version": "^1.6.1"
     },
     {
-      "name": "me-no-dev/ESPAsyncUDP",
-      "platform": "espressif8266"
+      "owner": "me-no-dev",
+      "name": "ESPAsyncUDP",
+      "platforms": "espressif8266"
     },
     {
-      "name": "ESP32Async/ESPAsyncTCP",
-      "platform": "espressif8266"
+      "owner": "ESP32Async",
+      "name": "ESPAsyncTCP",
+      "platforms": "espressif8266"
     },
     {
-      "name": "ESP32Async/AsyncTCP",
-      "platform": "espressif32"
+      "owner": "ESP32Async",
+      "name": "AsyncTCP",
+      "platforms": "espressif32"
     }
   ]
 }
